@@ -10,10 +10,14 @@ import { formatAmount } from "@/lib/utils"
  *
  * La bande est rendue avant l'arrivée des chiffres, à sa hauteur finale : sans cela, tout ce qui suit descendrait d'un
  * coup au moment où ils arrivent. Un chiffre à zéro n'est pas affiché (une langue sans épreuve inédite, par exemple).
+ *
+ * Les Fiches EduKora ont pris la place des matières (2026-11-29) : c'est ce que les publications des réseaux sociaux
+ * mettent en avant, et « 26 matières » était l'argument le plus faible des quatre. Quatre chiffres, pas cinq : la grille
+ * en a deux par ligne sur un téléphone et quatre au-delà, un cinquième resterait seul sur sa ligne.
  */
 export function BandePreuves({ chiffres }: {
   /** `undefined` tant que les chiffres se chargent. */
-  chiffres: { epreuves: number; cours: number; matieres: number; inedites?: number } | undefined
+  chiffres: { epreuves: number; cours: number; fiches?: number; inedites?: number } | undefined
 }) {
   useI18n()
   const pluriel = (n: number) => (n > 1 ? 2 : 1)
@@ -21,7 +25,7 @@ export function BandePreuves({ chiffres }: {
     ? [
         { valeur: chiffres.epreuves, libelle: tn("accueil.stat_epreuves", pluriel(chiffres.epreuves)) },
         { valeur: chiffres.cours, libelle: t("accueil.stat_cours") },
-        { valeur: chiffres.matieres, libelle: tn("accueil.stat_matieres", pluriel(chiffres.matieres)) },
+        { valeur: chiffres.fiches ?? 0, libelle: tn("accueil.stat_fiches", pluriel(chiffres.fiches ?? 0)) },
         { valeur: chiffres.inedites ?? 0, libelle: tn("accueil.stat_inedites", pluriel(chiffres.inedites ?? 0)) },
       ].filter((ligne) => ligne.valeur > 0)
     : null
@@ -33,8 +37,10 @@ export function BandePreuves({ chiffres }: {
         <h2 id="accueil-preuves" className="font-display text-2xl font-semibold sm:text-3xl">
           {t("accueil.preuves_titre", { site: SITE_NAME })}
         </h2>
-        {/* min-h : la place des chiffres, réservée pendant leur chargement (deux rangées sur un téléphone, une au-delà). */}
-        <dl className="mt-7 grid min-h-[13.5rem] grid-cols-2 content-start gap-x-6 gap-y-8 sm:mt-9 sm:min-h-[6.75rem] sm:grid-cols-4">
+        {/* min-h : la place des chiffres, réservée pendant leur chargement (deux rangées sur un téléphone, une au-delà).
+            Mesurée avec le libellé le plus long, celui des fiches : deux lignes sur un téléphone et à partir de 1024 px,
+            trois lignes vers 640 px, où les colonnes sont les plus étroites. */}
+        <dl className="mt-7 grid min-h-[13.5rem] grid-cols-2 content-start gap-x-6 gap-y-8 sm:mt-9 sm:min-h-[8.625rem] sm:grid-cols-4 lg:min-h-[7.75rem]">
           {lignes?.map(({ valeur, libelle }) => (
             <div key={libelle} className="flex flex-col-reverse justify-end gap-2">
               <dt className="text-sm leading-snug text-brand-deep-muted sm:text-base">{libelle}</dt>

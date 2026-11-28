@@ -472,7 +472,8 @@ export interface AvisEnvoye {
 export interface AccueilVitrine {
   epreuves: number
   cours: number
-  matieres: number
+  /** Fiches EduKora publiées du pays, dans la langue de l'interface, chacune comptée une fois. */
+  fiches: number
   temoignages: Temoignage[]
 }
 

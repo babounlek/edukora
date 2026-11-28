@@ -304,7 +304,7 @@ function CatalogueVitrine({ decouverte = false }: { decouverte?: boolean }) {
   // Les chiffres de la bande de preuves : ceux de l'API de l'accueil, plus le nombre d'épreuves inédites du pays. Ce
   // dernier vient de la liste que l'en-tête demande déjà (même clé de cache) : aucune requête de plus.
   const chiffresPreuves = accueil
-    ? { epreuves: accueil.epreuves, cours: accueil.cours, matieres: accueil.matieres, inedites: ineditesDuPays?.count }
+    ? { epreuves: accueil.epreuves, cours: accueil.cours, fiches: accueil.fiches, inedites: ineditesDuPays?.count }
     : undefined
 
   // Fiche complète de cette même épreuve : apercu_enonce_markdown (l'unique question

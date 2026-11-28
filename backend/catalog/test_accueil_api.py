@@ -1,5 +1,7 @@
 """La route unique de l'accueil (voir catalog.accueil_api) : ses chiffres sont ceux des listes, par construction."""
-from django.test import TestCase
+from django.test import TestCase, override_settings
+
+from memos.models import Memo, StatutMemo
 
 from .models import Country, Cours, Cursus, Examen, Lesson, LessonType, StatutContenu, Subject, Temoignage
 
@@ -33,14 +35,35 @@ class AccueilApiTests(TestCase):
             accueil = self._accueil(langue)
             epreuves = self.client.get(f"/catalog/lessons/?country=cm&langue={langue}").json()
             cours = self.client.get(f"/catalog/cours/?country=cm&langue={langue}").json()
-            matieres = self.client.get(f"/catalog/subjects/?country=cm&langue={langue}").json()
             self.assertEqual(accueil["epreuves"], epreuves["count"], langue)
             self.assertEqual(accueil["cours"], cours["count"], langue)
-            self.assertEqual(accueil["matieres"], len(matieres), langue)
 
     def test_chaque_langue_a_ses_epreuves(self):
         self.assertEqual(self._accueil("fr")["epreuves"], 2)
         self.assertEqual(self._accueil("en")["epreuves"], 1)
+
+    @override_settings(MEMOS_MONTRER_BROUILLONS=False)
+    def test_les_fiches_publiees_du_pays_dans_sa_langue_comptees_une_fois(self):
+        maths = Subject.objects.get(code="ACC_MATHS")
+        anglais = Subject.objects.get(code="ACC_GCE")
+        bepc = Cursus.objects.get(country__code="CM", examen=Examen.BEPC, series=None)
+        gce = Cursus.objects.get(country__code="CM", examen=Examen.GCE_OL, series=None)
+        probatoire, _ = Cursus.objects.get_or_create(country=bepc.country, examen=Examen.PROBATOIRE, series=None)
+
+        def fiche(sujet, terme, *examens, publiee=True):
+            statut = StatutMemo.PUBLIE if publiee else StatutMemo.BROUILLON
+            memo = Memo.objects.create(
+                subject=sujet, terme=terme, definition="Quelques lignes.", statut=statut, relu_par_enseignant=publiee,
+            )
+            memo.cursus.add(*examens)
+
+        fiche(maths, "Pythagore", bepc, probatoire)  # deux examens : comptée une fois
+        fiche(maths, "Thalès", bepc)
+        fiche(maths, "Brouillon", bepc, publiee=False)
+        fiche(anglais, "Pythagoras", gce)
+        self.assertEqual(self._accueil("fr")["fiches"], 2)
+        self.assertEqual(self._accueil("en")["fiches"], 1)
+        self.assertEqual(self.client.get("/catalog/accueil/?country=sn&langue=fr").json()["fiches"], 0)
 
     def test_les_temoignages_sont_ceux_de_la_route_publique(self):
         Temoignage.objects.create(auteur_nom="Awa", contenu="Très utile.", est_publie=True)

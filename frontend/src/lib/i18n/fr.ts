@@ -225,6 +225,8 @@ export const fr = {
   "accueil.preuves_titre": "Ce que tu trouves sur {site}",
   "accueil.stat_inedites_one": "épreuve inédite",
   "accueil.stat_inedites_other": "épreuves inédites",
+  "accueil.stat_fiches_one": "fiche avec les années où c'est tombé",
+  "accueil.stat_fiches_other": "fiches avec les années où c'est tombé",
   "accueil.cadre_methode": "La méthode expliquée à chaque étape",
   "accueil.cadre_methode_1": "Méthode",
   "accueil.cadre_methode_2": "Étapes",

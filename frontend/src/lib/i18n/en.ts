@@ -219,6 +219,8 @@ export const en: Partial<Record<CleI18n, string>> = {
   "accueil.preuves_titre": "What you'll find on {site}",
   "accueil.stat_inedites_one": "original paper",
   "accueil.stat_inedites_other": "original papers",
+  "accueil.stat_fiches_one": "sheet with the years it came up",
+  "accueil.stat_fiches_other": "sheets with the years they came up",
   "accueil.cadre_methode": "The method explained at every step",
   "accueil.cadre_methode_1": "Method",
   "accueil.cadre_methode_2": "Steps",
