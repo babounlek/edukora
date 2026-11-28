@@ -27,6 +27,7 @@ Commandes, depuis `D:\edukora` (Python : celui de `video-facebook`, il a Playwri
 
 ```
 node scripts/publications/reserve.mjs docs-relecture/publications
+node scripts/publications/planning-facebook-chaine.mjs docs-relecture/publications
 node scripts/publications/construire.mjs docs-relecture/publications/semaines/<semaine>          [--actualiser | --verifier]
 video-facebook/.venv/Scripts/python.exe scripts/publications/photographier.py docs-relecture/publications/semaines/<semaine>
 video-facebook/.venv/Scripts/python.exe scripts/publications/filmer.py docs-relecture/publications/semaines/<semaine> [j1-cle …]
@@ -59,6 +60,18 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
   de chaque scène (demande de l'utilisateur : le nom de domaine doit se voir tout au long de la vidéo). Elle est muette : le son se choisit
   dans TikTok au moment de publier (sa bibliothèque y est autorisée ; une musique ajoutée par nous ne le serait pas
   forcément). Pas de voix de synthèse : elle lirait mal les formules.
+
+## La page Facebook et la chaîne WhatsApp (semaines francophones)
+
+Le moteur s'en charge. Les liens de `legendes.md` portent `?src=facebook`. Quand `legendes.md` est écrit et les images
+faites, relancer `construire.mjs` écrit `legendes-chaine-whatsapp.md` (liens `?src=whatsapp-chaine`) ;
+`photographier.py` fait dans `chaine/` les images sans « Réponds à ce statut » (`chaine.py`). Une chaîne n'a ni réponses
+à un statut ni commentaires : relis la version tirée, et si le moteur s'arrête sur une tournure, corrige `legendes.md`
+ou `chaine.mjs`. Comme les légendes, elle n'est écrite qu'une fois : ensuite elle se corrige à la main. Une correction
+de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne.
+
+À la fin, `planning-facebook-chaine.mjs` refait `planning-facebook-chaine.csv` (page et chaîne, sans le GCE), en
+gardant les statuts saisis. S'il refuse d'écrire parce qu'une ligne suivie disparaîtrait, ne force pas : dis-le.
 
 ## Le GCE (anglophone)
 
@@ -196,7 +209,7 @@ datée (« ce 11 février ») est à retoucher si la date bouge.
 
 ### 6. Finir
 
-Relance `reserve.mjs` (la semaine y apparaît), puis `construire.mjs … --verifier` : il doit dire que site, instantané et
+Relance `planning-facebook-chaine.mjs` (semaine francophone), puis `reserve.mjs` (la semaine y apparaît), puis `construire.mjs … --verifier` : il doit dire que site, instantané et
 légendes concordent. Dans ton compte rendu : la semaine et ses dates, les 5 fiches, les vues signalées, les points pour
 l'enseignant, et que rien n'est publié. Les images sont dans `images/4x5/` (Facebook, Instagram) et `images/9x16/`
 (statuts, stories), les vidéos dans `videos/` (TikTok ; un `.jpg` à côté de chaque vidéo peut servir de couverture).

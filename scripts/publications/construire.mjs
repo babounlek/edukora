@@ -12,6 +12,7 @@ import { createRequire } from "node:module"
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, dirname, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { adapter, marquer, nonMarques } from "./chaine.mjs"
 
 const SITE = "https://edukora.africa"
 const ici = dirname(fileURLToPath(import.meta.url))
@@ -99,6 +100,19 @@ if (mode === "verifier") {
   else if (readFileSync(tiktok, "utf8").includes("⟦")) lignes.push("legendes-tiktok.md : des passages ⟦…⟧ encore à écrire")
   const manquantes = S.fiches.map((f, k) => `videos/j${k + 1}-${f.cle}.mp4`).filter((v) => !existsSync(resolve(dossier, v)))
   if (manquantes.length) lignes.push(`vidéos TikTok absentes (filmer.py) : ${manquantes.join(", ")}`)
+  if (S.langue !== "en" && existsSync(legendes)) {
+    const chaine = resolve(dossier, "legendes-chaine-whatsapp.md")
+    const sansMarque = nonMarques(readFileSync(legendes, "utf8"), "facebook")
+    if (sansMarque.length) lignes.push(`legendes.md : ${sansMarque.length} lien(s) sans ?src=facebook (node chaine.mjs)`)
+    if (!existsSync(chaine)) lignes.push("legendes-chaine-whatsapp.md absent : lancer chaine.mjs")
+    else {
+      const texte = readFileSync(chaine, "utf8")
+      if (nonMarques(texte, "whatsapp-chaine").length) lignes.push("version chaîne : lien(s) sans ?src=whatsapp-chaine")
+      const images = [...texte.matchAll(/`((?:chaine|images)\/[^`]+\.png)`/g)].map((m) => m[1])
+      const absentes = images.filter((f) => !existsSync(resolve(dossier, f)))
+      if (absentes.length) lignes.push(`version chaîne : images absentes (chaine.py) : ${absentes.join(", ")}`)
+    }
+  }
   console.log(lignes.length ? "À reprendre avant de publier :\n- " + lignes.join("\n- ") : "Site, instantané et légendes concordent.")
   process.exit(lignes.length ? 1 : 0)
 }
@@ -856,6 +870,11 @@ if (!existsSync(legendes)) {
   writeFileSync(legendes, L.join("\n"))
   console.log("legendes.md : brouillon écrit, passages ⟦…⟧ à compléter")
 } else console.log("legendes.md existe déjà : non touché")
+
+// Semaine francophone : liens marqués pour Facebook, puis version de la chaîne WhatsApp une fois les légendes écrites.
+// La chaîne reprend les noms des images : elle n'est tirée que s'il y en a (après photographier.py).
+if (!EN && existsSync(resolve(dossier, "images"))) console.log(`Facebook et chaîne : ${adapter(dossier)}`)
+else if (!EN) writeFileSync(legendes, marquer(readFileSync(legendes, "utf8"), "facebook"))
 
 // ---------------------------------------------------------------- légendes TikTok, tirées des légendes du matin
 // TikTok : une vidéo par jour, du lundi au vendredi. L'accroche et les hashtags du jour viennent de legendes.md, une fois

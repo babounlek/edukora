@@ -6,6 +6,7 @@ qui déborde et le signale, puis assemble les vues 4:5 en un PDF pour l'enseigna
 
 Il faut Playwright (le venv de video-facebook l'a) : ..\\..\\video-facebook\\.venv\\Scripts\\python.exe
 """
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -106,3 +107,6 @@ with sync_playwright() as p:
     onglet.pdf(path=str(SEMAINE / "a-montrer-a-l-enseignant.pdf"), prefer_css_page_size=True, print_background=True)
     planche.unlink()
     navigateur.close()
+
+# Les images de la chaîne WhatsApp suivent toujours les autres.
+subprocess.run([sys.executable, str(Path(__file__).with_name("chaine.py")), str(SEMAINE)], check=True)
