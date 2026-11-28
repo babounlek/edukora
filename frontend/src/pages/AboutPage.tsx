@@ -24,8 +24,9 @@ import { useSeo } from "@/lib/seo"
 import { nomPays } from "@/lib/pays"
 import {
   SITE_NAME, CONTACT_EMAIL, CONTACT_TELEPHONE_AFFICHAGE, CONTACT_TELEPHONE_URL, CONTACT_WHATSAPP_URL,
-  CONTACT_WHATSAPP_AFFICHAGE, CHAINE_WHATSAPP_URL, EDITEUR_NOM,
+  CONTACT_WHATSAPP_AFFICHAGE, CHAINE_WHATSAPP_URL, EDITEUR_NOM, PAGE_FACEBOOK_URL,
 } from "@/lib/site"
+import { IconeFacebook } from "@/components/IconeFacebook"
 import { useCountry } from "@/context/CountryContext"
 import { catalogueHomePath, epreuvesListPath } from "@/lib/countryPath"
 import { localeCourante, t, useI18n } from "@/lib/i18n"
@@ -414,6 +415,15 @@ export function AboutPage() {
               >
                 <Radio className="size-4" />
                 {t("ft.chaine_whatsapp")}
+              </a>
+              <a
+                href={PAGE_FACEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+              >
+                <IconeFacebook className="size-4" />
+                {t("ft.page_facebook")}
               </a>
             </div>
             <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">

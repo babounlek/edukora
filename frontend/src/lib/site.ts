@@ -25,6 +25,9 @@ export const CONTACT_WHATSAPP_AFFICHAGE = "+237 689 49 26 25"
 // ci-dessus, qui ouvre une conversation. L'identifiant tient compte des majuscules.
 export const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEQ6IaBA1exFkPUQ72H"
 
+// La page Facebook d'EduKora (l'ancienne page JeYamo, renommée le 28/11/2026).
+export const PAGE_FACEBOOK_URL = "https://www.facebook.com/edukora.africa"
+
 /**
  * La photo du fondateur, montrée avec son mot sur l'accueil (voir MotDuFondateur). `null` tant qu'aucune photo n'est
  * prête : le mot s'affiche alors seul, sans cadre vide. Le fichier vit dans public/brand ; ses dimensions sont écrites

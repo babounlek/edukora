@@ -9,10 +9,13 @@ import { useAuth } from "@/context/AuthContext"
 import { ouvrirCentre } from "@/lib/guides/etat"
 import { useAbonneActif } from "@/lib/abonneActif"
 import { useCountry } from "@/context/CountryContext"
-import { CHAINE_WHATSAPP_URL, CONTACT_EMAIL, CONTACT_WHATSAPP_AFFICHAGE, CONTACT_WHATSAPP_URL, EDITEUR_NOM } from "@/lib/site"
+import {
+  CHAINE_WHATSAPP_URL, CONTACT_EMAIL, CONTACT_WHATSAPP_AFFICHAGE, CONTACT_WHATSAPP_URL, EDITEUR_NOM, PAGE_FACEBOOK_URL,
+} from "@/lib/site"
 import { catalogueHomePath, coursListPath, epreuvesListPath, examenPath, themesFrequentsPath } from "@/lib/countryPath"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/Logo"
+import { IconeFacebook } from "@/components/IconeFacebook"
 import { ACCUEIL_PAYS_RE } from "@/components/CoquilleAccueil"
 import { useCursusListe } from "@/lib/cursusLangue"
 import { langueDeListe } from "@/lib/discipline"
@@ -305,6 +308,15 @@ export function Footer() {
             >
               <Radio className="size-4 shrink-0" aria-hidden="true" />
               {t("ft.chaine_whatsapp")}
+            </a>
+            <a
+              href={PAGE_FACEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-2 transition-colors hover:text-primary"
+            >
+              <IconeFacebook className="size-4 shrink-0" />
+              {t("ft.page_facebook")}
             </a>
             <a
               href={`mailto:${CONTACT_EMAIL}`}

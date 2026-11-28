@@ -2662,6 +2662,7 @@ export const fr = {
   "ft.a_propos": "À propos",
   "ft.whatsapp_titre": "Écris-nous sur WhatsApp",
   "ft.chaine_whatsapp": "Suivre la chaîne WhatsApp",
+  "ft.page_facebook": "Suivre la page Facebook",
   "ft.paiement_securise": "Paiement sécurisé par Orange Money et MTN MoMo",
   "ft.cgu": "Conditions d'utilisation",
   "ft.confidentialite": "Confidentialité",
