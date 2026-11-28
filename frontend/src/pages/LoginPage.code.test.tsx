@@ -3,11 +3,12 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const requestEmailCode = vi.hoisted(() => vi.fn())
+const verifyEmailCode = vi.hoisted(() => vi.fn())
 
 vi.mock("@/api/endpoints", () => ({
   requestEmailCode,
   requestOtp: vi.fn(),
-  verifyEmailCode: vi.fn(),
+  verifyEmailCode,
   verifyOtp: vi.fn(),
   googleSignIn: vi.fn(),
   listProfils: vi.fn(() => Promise.resolve([])),
@@ -140,5 +141,20 @@ describe("ApiError : les échecs d'envoi de code suivent la langue de la page", 
 
   it("garde le message du serveur pour une erreur qui n'est pas un échec d'envoi", () => {
     expect(new ApiError(400, { error: "Code invalide ou expiré." }).message).toBe("Code invalide ou expiré.")
+  })
+})
+
+describe("LoginPage : la provenance du visiteur part avec l'inscription", () => {
+  it("envoie le lien marqué gardé sur l'appareil, puis l'oublie", async () => {
+    localStorage.setItem("edukora:provenance", JSON.stringify({ source: "whatsapp-chaine", campagne: "", le: Date.now() }))
+    requestEmailCode.mockReset().mockResolvedValue({ message: "ok" })
+    verifyEmailCode.mockReset().mockRejectedValue(new ApiError(400, { error: "Code invalide." }))
+    demanderLeCode()
+    fireEvent.change(await screen.findByLabelText("Code reçu par e-mail"), { target: { value: "123456" } })
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+
+    await vi.waitFor(() => expect(verifyEmailCode).toHaveBeenCalled())
+    expect(verifyEmailCode.mock.calls[0][0]).toBe("parent@exemple.org")
+    expect(verifyEmailCode.mock.calls[0][3]).toBe("whatsapp-chaine")
   })
 })

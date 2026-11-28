@@ -116,22 +116,24 @@ export function requestOtp(phoneNumber: string) {
   })
 }
 
-export function verifyOtp(phoneNumber: string, code: string, referralCode?: string) {
+// `provenance` : le lien marqué par lequel le visiteur est arrivé (voir lib/provenance.ts), noté seulement sur un compte
+// qui vient d'être créé (voir users/provenance.py).
+export function verifyOtp(phoneNumber: string, code: string, referralCode?: string, provenance?: string) {
   // Le refresh token ne fait plus partie de la réponse JSON - voir client.ts, posé
   // en cookie httpOnly directement par la réponse HTTP.
   return apiRequest<{ access: string; user: User }>("/auth/otp/verify/", {
     method: "POST",
-    body: { phone_number: phoneNumber, code, referral_code: referralCode || undefined },
+    body: { phone_number: phoneNumber, code, referral_code: referralCode || undefined, provenance: provenance || undefined },
     auth: false,
   })
 }
 
-export function googleSignIn(credential: string, referralCode?: string) {
+export function googleSignIn(credential: string, referralCode?: string, provenance?: string) {
   // Même charge utile que verifyOtp (access + user, refresh en cookie httpOnly) :
   // les deux méthodes de connexion se traitent par le même chemin côté AuthContext.
   return apiRequest<{ access: string; user: User; created: boolean }>("/auth/google/", {
     method: "POST",
-    body: { credential, referral_code: referralCode || undefined },
+    body: { credential, referral_code: referralCode || undefined, provenance: provenance || undefined },
     auth: false,
   })
 }
@@ -148,12 +150,12 @@ export function requestEmailCode(email: string) {
   })
 }
 
-export function verifyEmailCode(email: string, code: string, referralCode?: string) {
+export function verifyEmailCode(email: string, code: string, referralCode?: string, provenance?: string) {
   // Même charge utile que verifyOtp et googleSignIn : les trois méthodes de connexion
   // se traitent par le même chemin côté AuthContext.
   return apiRequest<{ access: string; user: User; created: boolean }>("/auth/email/verify/", {
     method: "POST",
-    body: { email, code, referral_code: referralCode || undefined },
+    body: { email, code, referral_code: referralCode || undefined, provenance: provenance || undefined },
     auth: false,
   })
 }

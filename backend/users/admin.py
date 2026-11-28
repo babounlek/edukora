@@ -29,11 +29,12 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("phone_number", "password")}),
         ("Informations personnelles", {"fields": ("full_name", "pseudo", "email", "email_verified")}),
-        ("Parrainage", {"fields": ("referral_code", "referred_by")}),
+        ("Parrainage et provenance", {"fields": ("referral_code", "referred_by", "provenance")}),
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
-    readonly_fields = ["referral_code"]
+    readonly_fields = ["referral_code", "provenance"]
+    list_filter = [*BaseUserAdmin.list_filter, "provenance"]
     autocomplete_fields = ["referred_by"]
     add_fieldsets = (
         (None, {

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import { useSeo } from "@/lib/seo"
 import { libellePays } from "@/lib/pays"
+import { oublierProvenance, provenanceMemorisee } from "@/lib/provenance"
 import { clearReferralCode, consumeReferralCode } from "@/lib/referral"
 import { destinationApresConnexion, ouvrirDestination } from "@/lib/apresConnexion"
 import { countryFlagClassName } from "@/lib/countryFlag"
@@ -285,10 +286,12 @@ export function LoginPage() {
     setIsSubmitting(true)
     try {
       const referral = consumeReferralCode()
+      const provenance = provenanceMemorisee()
       const response = methode === "phone"
-        ? await verifyOtp(phoneNumber, code, referral)
-        : await verifyEmailCode(email, code, referral)
+        ? await verifyOtp(phoneNumber, code, referral, provenance)
+        : await verifyEmailCode(email, code, referral, provenance)
       clearReferralCode()
+      oublierProvenance()
       login(response.access, response.user)
       trackEvent("connexion_reussie", { methode, achat: Boolean(recapChoix) })
       await naviguerApresConnexion(response.user, response.user.session_restreinte)
@@ -303,8 +306,9 @@ export function LoginPage() {
     setError(null)
     setIsSubmitting(true)
     try {
-      const response = await googleSignIn(credential, consumeReferralCode())
+      const response = await googleSignIn(credential, consumeReferralCode(), provenanceMemorisee())
       clearReferralCode()
+      oublierProvenance()
       login(response.access, response.user)
       trackEvent("connexion_reussie", { methode: "google", achat: Boolean(recapChoix) })
       await naviguerApresConnexion(response.user)

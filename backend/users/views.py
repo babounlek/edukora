@@ -44,6 +44,7 @@ from .otp_service import (
     OTPCapReached, OTPInvalid, OTPSendFailed, OTPThrottled, consume_otp, request_otp, verify_otp,
 )
 from .ip import client_ip
+from .provenance import noter_provenance
 from .models import AuthIdentity, AuthProvider, Profil, User
 from .parent import creer_jeton, exiger_mode_parent, jeton_parent_valide, session_restreinte
 from .phone import to_e164
@@ -177,6 +178,7 @@ def otp_verify_view(request):
         return Response({"error": str(exc)}, status=400)
 
     invites.rattacher_depuis_requete(request, user)
+    noter_provenance(user, request.data.get("provenance"))
     refresh = RefreshToken.for_user(user)
     response = Response({
         "access": str(refresh.access_token),
@@ -228,6 +230,7 @@ def google_signin_view(request):
         return Response({"error": str(exc)}, status=401)
 
     invites.rattacher_depuis_requete(request, user)
+    noter_provenance(user, request.data.get("provenance"))
     refresh = RefreshToken.for_user(user)
     response = Response({
         "access": str(refresh.access_token),
@@ -331,6 +334,7 @@ def email_code_verify_view(request):
         return Response({"error": str(exc)}, status=400)
 
     invites.rattacher_depuis_requete(request, user)
+    noter_provenance(user, request.data.get("provenance"))
     refresh = RefreshToken.for_user(user)
     response = Response({
         "access": str(refresh.access_token),

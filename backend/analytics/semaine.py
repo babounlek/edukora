@@ -15,6 +15,7 @@ from quiz.models import SeanceJournaliere, SignalementQuestion, StatutSeance, St
 
 from .funnel import entonnoir
 from .models import AnalyticsEvent, EventName
+from .provenance import par_provenance
 from .retention import retention
 
 # La question est posée à partir de la troisième séance terminée : avant, l'élève ne peut pas encore juger.
@@ -94,6 +95,7 @@ def point_de_la_semaine(maintenant=None):
         "avis_7": avis_des_seances(semaine),
         "avis_30": avis_des_seances(maintenant - timedelta(days=30)),
         "signalements": signalements_a_traiter(),
+        "provenances": par_provenance(30, maintenant=maintenant),
         "fiches": {
             "lectures": AnalyticsEvent.objects.filter(name=EventName.FICHE_LUE, created_at__gte=semaine).count(),
             "gardees": AnalyticsEvent.objects.filter(name=EventName.FICHE_GARDEE, created_at__gte=semaine).count(),

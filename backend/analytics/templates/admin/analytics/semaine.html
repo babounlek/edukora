@@ -39,6 +39,17 @@
 <p>Paiements des 30 jours : {{ point.entonnoir_30.paiements.eleves_ayant_tente }} élève(s) ont tenté, {{ point.entonnoir_30.paiements.eleves_n_ayant_jamais_paye }} n'ont jamais payé.</p>
 <p>Pages vues sur 30 jours (visiteurs compris) : {% for nom, nombre in point.entonnoir_30.frequentation.items %}{{ nom }} {{ nombre }}{% if not forloop.last %} ; {% endif %}{% endfor %}.</p>
 
+<h2>D'où viennent les élèves (30 jours)</h2>
+<p>Liens marqués <code>?src=</code> (ex. <code>?src=whatsapp-chaine</code>), <code>utm_source</code>, ou Facebook. Arrivées : liens cliqués, visiteurs compris. Comptes : créés sur la période par ce lien. Payants : parmi ces comptes, ceux qui ont payé.</p>
+<table>
+  <thead><tr><th>Provenance</th><th>Arrivées</th><th>Comptes créés</th><th>Comptes / arrivées</th><th>Payants</th><th>Payants / comptes</th></tr></thead>
+  <tbody>
+    {% for l in point.provenances.lignes %}
+    <tr><td>{{ l.provenance }}</td><td>{% if l.arrivees is not None %}{{ l.arrivees }}{% else %}-{% endif %}</td><td>{{ l.comptes }}</td><td>{% if l.part_comptes is not None %}{{ l.part_comptes }} %{% else %}-{% endif %}</td><td>{{ l.payants }}</td><td>{% if l.part_payants is not None %}{{ l.part_payants }} %{% else %}-{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
 <h2>Fiches EduKora (7 jours)</h2>
 <p>{{ point.fiches.lectures }} ouverture(s) d'une matière, {{ point.fiches.gardees }} fiche(s) gardée(s).</p>
 <p>Clics sur les liens vers les fiches : {% for l in point.fiches.clics %}{{ l.nombre }} depuis {{ l.depuis }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>

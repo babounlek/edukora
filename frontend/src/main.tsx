@@ -15,6 +15,7 @@ import '@fontsource/fraunces/500-italic.css'
 import '@fontsource/fraunces/600.css'
 import './index.css'
 import App from './App.tsx'
+import { captureProvenance } from '@/lib/provenance'
 import { captureReferralCode } from '@/lib/referral'
 import { initialiserPwa } from '@/lib/pwa'
 import { ecouterInstallation } from "@/lib/installation"
@@ -33,6 +34,8 @@ initSentry()
 // interne à l'app - un appel unique ici suffit, pas besoin de suivre les
 // changements de route.
 captureReferralCode()
+// Même raison pour un lien marqué (?src=whatsapp-chaine) : compté, gardé pour l'inscription, retiré de l'adresse.
+captureProvenance()
 
 // Une formule plus large que l'écran (tableau de variations) s'estompe du côté où elle continue.
 installerIndiceDefilementFormules()

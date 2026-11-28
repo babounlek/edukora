@@ -112,6 +112,10 @@ class EventName(models.TextChoices):
     # D'où l'on vient vers les fiches (`source` : accueil, cours, corrige, quiz ; `cursus_id`, `matiere_id` hors accueil) :
     # de quoi savoir lesquels des liens servent.
     FICHE_LIEN_CLIC = "fiche_lien_clic", "Lien vers les Fiches EduKora cliqué"
+    # Arrivée par un lien marqué (`?src=`, `utm_source`, ou `fbclid` pour Facebook) : `source` (un mot choisi par
+    # l'équipe, ex. whatsapp-chaine), `campagne` éventuelle, `page` d'arrivée (le chemin, sans paramètres). Une fois par
+    # lien cliqué ; jamais d'identifiant du visiteur. Les comptes créés ensuite portent User.provenance.
+    ARRIVEE_PROVENANCE = "arrivee_provenance", "Arrivée par un lien marqué"
 
 
 class AnalyticsEvent(models.Model):

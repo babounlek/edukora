@@ -170,6 +170,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="filleuls",
         help_text="Renseigné une seule fois, à l'inscription, si un code de parrainage valide a été fourni.",
     )
+    # D'où venait le visiteur qui a créé ce compte : le `?src=` (ou `utm_source`) d'un lien marqué, gardé sur
+    # l'appareil 30 jours (voir frontend lib/provenance.ts). Un mot choisi par l'équipe, jamais un texte saisi.
+    provenance = models.CharField(
+        max_length=40, blank=True, db_index=True,
+        help_text="Lien marqué par lequel le compte est arrivé (ex. whatsapp-chaine), noté une seule fois à "
+                  "l'inscription. Vide : arrivée directe ou lien non marqué.",
+    )
 
     cursus_prepare = models.ForeignKey(
         "catalog.Cursus", null=True, blank=True, on_delete=models.SET_NULL, related_name="eleves",

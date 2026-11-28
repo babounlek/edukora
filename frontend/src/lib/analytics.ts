@@ -67,6 +67,8 @@ export type AnalyticsEventName =
   | "fiche_lue"
   // Un lien vers les fiches cliqué (`source` : accueil, cours, corrige, quiz).
   | "fiche_lien_clic"
+  // Arrivée par un lien marqué (`source`, `campagne`, `page`) : voir lib/provenance.ts.
+  | "arrivee_provenance"
 
 /**
  * Fire-and-forget : voir l'audit UX, reco 5.3. Ne doit jamais faire échouer ni
