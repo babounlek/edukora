@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowRight, ChevronDown, Mail, MessageCircle } from "lucide-react"
+import { ArrowRight, ChevronDown, Mail, MessageCircle, Radio } from "lucide-react"
 
 import { listExamens } from "@/api/endpoints"
 import type { Cursus, PlanDuJour, User } from "@/api/types"
@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext"
 import { ouvrirCentre } from "@/lib/guides/etat"
 import { useAbonneActif } from "@/lib/abonneActif"
 import { useCountry } from "@/context/CountryContext"
-import { CONTACT_EMAIL, CONTACT_WHATSAPP_AFFICHAGE, CONTACT_WHATSAPP_URL, EDITEUR_NOM } from "@/lib/site"
+import { CHAINE_WHATSAPP_URL, CONTACT_EMAIL, CONTACT_WHATSAPP_AFFICHAGE, CONTACT_WHATSAPP_URL, EDITEUR_NOM } from "@/lib/site"
 import { catalogueHomePath, coursListPath, epreuvesListPath, examenPath, themesFrequentsPath } from "@/lib/countryPath"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/Logo"
@@ -296,6 +296,15 @@ export function Footer() {
             >
               <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
               WhatsApp {CONTACT_WHATSAPP_AFFICHAGE}
+            </a>
+            <a
+              href={CHAINE_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-2 transition-colors hover:text-primary"
+            >
+              <Radio className="size-4 shrink-0" aria-hidden="true" />
+              {t("ft.chaine_whatsapp")}
             </a>
             <a
               href={`mailto:${CONTACT_EMAIL}`}

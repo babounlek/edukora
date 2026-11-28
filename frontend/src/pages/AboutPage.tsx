@@ -11,6 +11,7 @@ import {
   Mail,
   MessageCircle,
   Phone,
+  Radio,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -23,7 +24,7 @@ import { useSeo } from "@/lib/seo"
 import { nomPays } from "@/lib/pays"
 import {
   SITE_NAME, CONTACT_EMAIL, CONTACT_TELEPHONE_AFFICHAGE, CONTACT_TELEPHONE_URL, CONTACT_WHATSAPP_URL,
-  CONTACT_WHATSAPP_AFFICHAGE, EDITEUR_NOM,
+  CONTACT_WHATSAPP_AFFICHAGE, CHAINE_WHATSAPP_URL, EDITEUR_NOM,
 } from "@/lib/site"
 import { useCountry } from "@/context/CountryContext"
 import { catalogueHomePath, epreuvesListPath } from "@/lib/countryPath"
@@ -404,6 +405,15 @@ export function AboutPage() {
               >
                 <MessageCircle className="size-4" />
                 WhatsApp {CONTACT_WHATSAPP_AFFICHAGE}
+              </a>
+              <a
+                href={CHAINE_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+              >
+                <Radio className="size-4" />
+                {t("ft.chaine_whatsapp")}
               </a>
             </div>
             <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">

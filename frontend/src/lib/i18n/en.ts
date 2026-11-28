@@ -2651,6 +2651,7 @@ export const en: Partial<Record<CleI18n, string>> = {
   "ft.prix": "Pricing",
   "ft.a_propos": "About",
   "ft.whatsapp_titre": "Message us on WhatsApp",
+  "ft.chaine_whatsapp": "Follow our WhatsApp channel",
   "ft.paiement_securise": "Secure payment with Orange Money and MTN MoMo",
   "ft.cgu": "Terms of use",
   "ft.confidentialite": "Privacy",
