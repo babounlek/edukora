@@ -84,6 +84,9 @@ def relever(subject):
             notion["lessons"].add(lesson.pk)
             notion["cursus"].update(c.pk for c in lesson.cursus.all())
             notion["themes"].update(t.pk for t in question.themes.all())
+    # Import local : redaction importe déjà ce module.
+    from .redaction import lire_figure
+
     corrections = corrections_de(subject)
     relevees = []
     for cle, notion in notions.items():
@@ -91,6 +94,9 @@ def relever(subject):
         relevees.append({
             "terme": retouche.get("terme", notion["terme"]),
             "definition": retouche.get("definition") or _phrase(max(notion["redactions"])[1]),
+            # L'exemple qui applique la définition, et sa figure : rédigés dans les retouches, jamais dans les corrigés.
+            "exemple": retouche.get("exemple", ""),
+            "figure_exemple": lire_figure(retouche.get("figure_exemple", "")),
             "sessions": notion["sessions"],
             "lessons": sorted(notion["lessons"]),
             "cursus": sorted(notion["cursus"]),
@@ -116,6 +122,7 @@ def enregistrer(subject, relevees):
             memo = Memo.objects.create(
                 subject=subject, terme=notion["terme"], definition=notion["definition"], sessions=notion["sessions"],
                 theme_id=notion["theme_id"], ordre=(rang + 1) * 10, statut=StatutMemo.BROUILLON,
+                exemple=notion.get("exemple", ""), figure_exemple=notion.get("figure_exemple", ""),
             )
             bilan["creees"] += 1
         elif memo.modifie_a_la_main:
@@ -125,6 +132,8 @@ def enregistrer(subject, relevees):
                 memo.terme = notion["terme"]
                 memo.definition = notion["definition"]
                 memo.theme_id = notion["theme_id"]
+                memo.exemple = notion.get("exemple", "")
+                memo.figure_exemple = notion.get("figure_exemple", "")
             memo.sessions = fusionner_sessions(memo.sessions, notion["sessions"])
             memo.save()
             bilan["mises_a_jour"] += 1

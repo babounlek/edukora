@@ -476,6 +476,10 @@ const finVideo = (i) => ({ id: "fin", sombre: true, duree: 3.5, html:
   `<h1>${T.finTitre}</h1><p class="detail">${T.finDetail}</p>` +
   `<p class="appel">${i < 4 ? T.finDemain(i + 2) : T.finSuite}</p>` })
 
+// La figure d'une fiche (le même SVG que sur le site), en image ; rien quand la fiche n'en a pas.
+const figure = (svg, classe = "") => svg
+  ? `<img class="figure ${classe}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">` : ""
+
 if (S.format === "methode") {
   const aRetenir = (f) => T.aRetenir.test(f.definition)
   const typeFiche = (f, i) => `${aRetenir(f) ? T.ficheRetenir : T.ficheMethode} ${T.numero} ${i + 1}`
@@ -488,13 +492,10 @@ if (S.format === "methode") {
     return o ? { titre: m[1], origine: `<p class="origine">${enLigne(majuscule(o[1]))}</p>`, corps: [majuscule(o[2]), ...reste].join("\n") }
       : { titre: m[1], origine: "", corps: [majuscule(m[2]), ...reste].join("\n") }
   }
-  // La figure d'une fiche (le même SVG que sur le site), en image ; rien quand la fiche n'en a pas. Sur un téléphone, ses
-  // libellés ne se lisent que si elle est grande : « grande » là où le texte est court (À toi), « petite » à côté d'une
+  // Sur un téléphone, les libellés d'une figure ne se lisent que si elle est grande : « grande » là où le texte est court (À toi), « petite » à côté d'une
   // réponse en 9:16 ; aucune sur la réponse en 4:5, trop pleine (la figure était sur l'image du matin). La figure de
   // l'exemple va avec le piège, qu'elle illustre (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h) :
   // l'image de l'exemple, déjà pleine de texte, ne la montrerait qu'en tout petit.
-  const figure = (svg, classe = "") => svg
-    ? `<img class="figure ${classe}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">` : ""
   const sujetDe = (f) => {
     const m = f.exercice.match(/^\((.+?)\)\s*([\s\S]*)$/)
     return m ? { origine: `<p class="origine">${enLigne(majuscule(m[1]))}</p>`, enonce: m[2] } : { origine: "", enonce: f.exercice }
@@ -565,6 +566,10 @@ if (S.format === "methode") {
     ? T.auExamen(EXAMEN, listeFr(f.annees))
     : T.auExamenN(EXAMEN, f.annees.length, f.annees[0], f.annees.at(-1)))
   const definition = (f) => `<h2>${question(f)}</h2><div class="reponse">${markdown(f.definition)}</div>`
+  // L'exemple applique la définition à un cas ; la figure le montre. Le soir (4:5 et 9:16), l'exemple seul : avec la
+  // définition, la page est pleine et la figure y serait illisible. La figure en grand dans la vidéo (une scène de plus)
+  // et le dimanche, sous la définition.
+  const exempleDef = (f) => (f.exemple ? `<div class="exemple">${markdown(f.exemple)}</div>` : "")
   // L'indice du samedi ne doit contenir aucun mot du terme à trouver, même au singulier ou accordé : on cherche le début
   // de chaque mot de 4 lettres ou plus (« droit » pour « Droits de l'homme ») au début d'un mot de l'indice.
   const racines = (terme) => terme.toLowerCase().split(/[\s'’-]+/).filter((m) => m.length >= 4)
@@ -582,7 +587,7 @@ if (S.format === "methode") {
       page(`${p}-1-question`, format, { sombre: true,
         corps: `<p class="surtitre">${T.fiche} ${T.numero} ${i + 1} · ${T.saisDefinir}</p><h1>${question(f)}</h1><p class="preuve">${auExamen(f)}</p>` +
           `<p class="appel">${format === "post" ? T.appelDefPost : T.appelDefStatut} ${T.ficheCeSoir}</p>` })
-      page(`${p}-2-reponse-soir`, format, { corps: `<p class="surtitre">${T.laDefinition}</p>${definition(f)}${INVITATION}` })
+      page(`${p}-2-reponse-soir`, format, { corps: `<p class="surtitre">${T.laDefinition}</p>${definition(f)}${exempleDef(f)}${INVITATION}` })
     }
     videos.push({ nom: `j${i + 1}-${f.cle}`, scenes: [
       { id: "question", sombre: true, duree: lecture(f.terme, 3.5, 5),
@@ -590,6 +595,8 @@ if (S.format === "methode") {
       { id: "a-toi", duree: 1.5 + COMPTE, compte: COMPTE,
         html: `<h2>${question(f)}</h2><p>${T.videoDef}</p><div class="compte"></div>` },
       { id: "definition", duree: lecture(f.definition, 4, 13), html: `<p class="surtitre">${T.laDefinition}</p>${definition(f)}` },
+      ...(f.exemple ? [{ id: "exemple", duree: lecture(f.exemple, 4, 10),
+        html: `<h2>${question(f)}</h2>${exempleDef(f)}${figure(f.figure_exemple, "grande")}` }] : []),
       finVideo(i),
     ] })
   })
@@ -606,7 +613,7 @@ if (S.format === "methode") {
   page("4x5/j7-recap-0-couverture", "post", { sombre: true, pied: T.toucheDefinitions,
     corps: `<p class="surtitre">${T.semaineEn(echapper(S.matiere_nom))}</p><h1>${T.recapTitre}</h1><p class="preuve">${T.recapPreuve}</p>` })
   fiches.forEach((f, i) => page(`4x5/j7-recap-${i + 1}-${f.cle}`, "post", { pied: `${i + 1} / 5`,
-    corps: definition(f) + (i === fiches.length - 1 ? INVITATION : "") }))
+    corps: definition(f) + figure(f.figure_exemple, "grande") + (i === fiches.length - 1 ? INVITATION : "") }))
 }
 
 const css = `
@@ -639,6 +646,7 @@ code{font-family:Consolas,monospace;font-size:.95em;background:hsl(150 12% 91%);
 .defi li{margin-top:.7em;font-size:.95em}
 .katex{font-size:1.08em;white-space:nowrap}.katex-display{margin:.35em 0}
 .figure{display:block;margin:.4em auto;max-width:100%;width:100%;height:7em;object-fit:contain}.figure.grande{height:12em}
+.exemple{font-size:.88em;border-left:10px solid hsl(38 92% 55%);border-radius:12px;background:hsl(38 95% 96%);padding:.5em .8em;margin-top:.8em!important}
 .ns{white-space:nowrap}.formule-longue .katex{white-space:normal}
 .contenu p:has(.mfrac) .katex .base,.contenu li:has(.mfrac) .katex .base{margin:.14em 0}
 .contenu p:has(.mfrac)+p,.contenu p+p:has(.mfrac){margin-top:.6em}
@@ -693,6 +701,7 @@ ol,ul{padding-left:1.3em}li{margin-top:.3em}
 code{font-family:Consolas,monospace;font-size:.95em;background:hsl(150 12% 91%);border-radius:8px;padding:.05em .3em}
 .katex{font-size:1.06em;white-space:nowrap}.katex-display{margin:.3em 0}
 .figure{display:block;margin:.4em auto;max-width:100%;width:100%;height:8em;object-fit:contain}.figure.grande{height:13em}.figure.petite{height:7em}
+.exemple{font-size:.88em;border-left:10px solid hsl(38 92% 55%);border-radius:12px;background:hsl(38 95% 96%);padding:.5em .8em;margin-top:.8em!important}
 .ns{white-space:nowrap}.formule-longue .katex{white-space:normal}
 .contenu p:has(.mfrac) .katex .base,.contenu li:has(.mfrac) .katex .base{margin:.14em 0}
 .contenu p:has(.mfrac)+p,.contenu p+p:has(.mfrac){margin-top:.6em}

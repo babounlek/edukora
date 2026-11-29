@@ -99,6 +99,9 @@ Le moteur place les figures seul, dans toutes les matières :
   (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h). Pas sur l'image de l'exemple : déjà pleine de
   texte, elle n'y serait lisible qu'en tout petit ;
 - aucune sur la réponse 4:5 ni dans le défi du dimanche (trop pleins).
+- format `definition` : l'exemple (qui applique la définition) s'affiche sous la définition le soir (4:5 et 9:16) et
+  dans une scène de la vidéo ; la figure en grand dans cette scène et le dimanche, sous la définition. Le texte du soir
+  des légendes reprend la définition puis « Exemple : … ».
 
 Une fiche qui ne remplit pas ces exigences **se corrige sur la fiche** (voir « Corriger une fiche »), jamais dans les
 images seules. Une semaine dont une fiche manque encore à l'une des deux exigences ne part pas : écris-le en tête du

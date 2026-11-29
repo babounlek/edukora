@@ -279,6 +279,16 @@ class ExtractionTests(_Base):
         memo.refresh_from_db()
         self.assertEqual((memo.terme, memo.definition), ("Referendum", "Texte relu."))
 
+    def test_a_versioned_example_and_figure_reach_a_draft_definition(self):
+        self._question(2019, "**Tontine** : association d'entraide où chacun reçoit la somme à son tour.")
+        retouche = {"tontine": {"exemple": "**Exemple** : cinq amies cotisent chaque mois.",
+                                "figure_exemple": "figures/maths-bepc-angle-exemple.svg"}}
+        with patch.object(extraction, "corrections_de", return_value=retouche):
+            extraction.enregistrer(self.subject, extraction.relever(self.subject))
+        memo = Memo.objects.get()
+        self.assertEqual(memo.exemple, "**Exemple** : cinq amies cotisent chaque mois.")
+        self.assertTrue(memo.figure_exemple.startswith("<svg"))
+
     def test_the_shipped_corrections_keep_each_card_matched_to_its_term(self):
         toutes = json.loads(extraction.FICHIER_CORRECTIONS.read_text(encoding="utf-8"))
         for matiere, retouches in toutes.items():
@@ -287,6 +297,8 @@ class ExtractionTests(_Base):
             for cle, retouche in retouches.items():
                 self.assertEqual(extraction._cle(cle), cle)
                 self.assertEqual(extraction._cle(retouche.get("terme", cle)), cle)
+                # Une figure nommée existe et passe le contrôle (lire_figure lève sinon).
+                redaction.lire_figure(retouche.get("figure_exemple", ""))
 
     def test_the_shipped_method_cards_are_complete_and_fit_in_a_note(self):
         fichiers = {

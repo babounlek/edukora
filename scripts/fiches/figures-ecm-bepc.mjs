@@ -163,7 +163,109 @@ const situation = (actuelle) => blocs({
   legende: "Les trois tâches de la situation-problème.",
 })
 
+// ---------------------------------------------------------------- figures des définitions (fiches extraites des corrigés)
+
+/** La tontine : cinq membres versent chacun leur cotisation ; ce mois-ci, l'un d'eux reçoit toute la somme. */
+function tontine() {
+  const fig = new Figure()
+  const C = [220, 160], R = 155
+  // La distance du centre d'une case à son bord, dans la direction u (pour que les flèches s'arrêtent au bord).
+  const auBord = (u, demiL, demiH) => Math.min(u[0] ? demiL / Math.abs(u[0]) : Infinity, u[1] ? demiH / Math.abs(u[1]) : Infinity)
+  boite(fig, C[0] - 70, C[1] - 28, 140, 56, ["la caisse", "5 × 2 000 = 10 000 F"], COULEUR.adj, 13)
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / 5
+    const P = [C[0] + 1.4 * R * Math.cos(a), C[1] + R * Math.sin(a)]
+    const beneficiaire = i === 0
+    rect(fig, P[0] - 46, P[1] - 18, 92, 36, { remplir: beneficiaire ? FONDS[COULEUR.hyp] : "#f3f4f6", couleur: beneficiaire ? COULEUR.hyp : COULEUR.trait, epaisseur: 2 })
+    fig.texte(P, `membre ${i + 1}`, { taille: 13, gras: true, couleur: beneficiaire ? COULEUR.hyp : COULEUR.trait })
+    if (beneficiaire) continue
+    const d = [C[0] - P[0], C[1] - P[1]], n = Math.hypot(...d), u = [d[0] / n, d[1] / n]
+    const depart = auBord(u, 46, 18) + 4, arrivee = auBord(u, 70, 28) + 6
+    fleche(fig, [P[0] + u[0] * depart, P[1] + u[1] * depart], [C[0] - u[0] * arrivee, C[1] - u[1] * arrivee], { couleur: COULEUR.opp, epaisseur: 1.8, pointe: 8 })
+  }
+  // Le membre 1 cotise aussi (flèche bleue), puis reçoit toute la somme (flèche verte).
+  fleche(fig, [C[0] - 22, C[1] - R + 22], [C[0] - 22, C[1] - 32], { couleur: COULEUR.opp, epaisseur: 1.8, pointe: 8 })
+  fleche(fig, [C[0] + 22, C[1] - 32], [C[0] + 22, C[1] - R + 22], { couleur: COULEUR.hyp, epaisseur: 3 })
+  fig.texte([C[0] + 30, C[1] - 80], "10 000 F", { nx: 1, taille: 14, gras: true, couleur: COULEUR.hyp })
+  fig.legende(["Chacun verse 2 000 F ; ce mois-ci, le membre 1 reçoit tout.", "Le mois suivant, ce sera le tour d'un autre."])
+  return fig.svg()
+}
+
+/** Les étapes d'une élection, l'une mise en avant (la campagne, le dépouillement). */
+const etapesElection = (actuelle) => frise({
+  pas: 150, reperes: [
+    { date: "campagne", texte: ["les candidats", "présentent leur programme"] },
+    { date: "vote", texte: ["isoloir, urne :", "le scrutin"] },
+    { date: "dépouillement", texte: ["on ouvre l'urne et", "on compte les bulletins"] },
+    { date: "résultats", texte: ["proclamation"] },
+  ].map((r, i) => ({ ...r, couleur: i === actuelle ? COULEUR.hyp : COULEUR.aide })),
+})
+
+/** La hiérarchie des normes : chacune doit respecter celles du dessus. */
+const hierarchieNormes = (actuelle) => {
+  const fig = new Figure()
+  const etages = ["Constitution", "lois", "décrets", "arrêtés"]
+  etages.forEach((nom, i) => {
+    const retrait = (3 - i) * 50, y = i * 50, c = i === actuelle ? COULEUR.hyp : COULEUR.aide
+    fig.trait([[retrait, y + 46], [440 - retrait, y + 46], [440 - retrait - 25, y], [retrait + 25, y]], { ferme: true, remplir: i === actuelle ? FONDS[COULEUR.hyp] : "#f3f4f6", couleur: c, epaisseur: 2 })
+    fig.texte([220, y + 23], nom, { taille: 16, gras: true, couleur: i === actuelle ? COULEUR.hyp : COULEUR.trait })
+  })
+  fleche(fig, [470, 190], [470, 6], { couleur: COULEUR.aide, epaisseur: 2 })
+  fig.texte([478, 98], ["de plus", "en plus", "haute"], { nx: 1, taille: 12, couleur: COULEUR.aide })
+  fig.legende("Une norme ne peut pas contredire celles qui sont au-dessus d'elle.")
+  return fig.svg()
+}
+
+/** L'État fédéral : deux États fédérés, chacun avec ses institutions, sous une constitution commune. */
+function etatFederal() {
+  const fig = new Figure()
+  boite(fig, 110, 0, 280, 56, ["République fédérale du Cameroun", "1961-1972 : une constitution commune"], COULEUR.hyp, 14)
+  boite(fig, 0, 120, 220, 60, ["Cameroun oriental", "État fédéré : ses institutions"], COULEUR.opp, 13)
+  boite(fig, 280, 120, 220, 60, ["Cameroun occidental", "État fédéré : ses institutions"], COULEUR.opp, 13)
+  fleche(fig, [200, 60], [110, 116], { epaisseur: 2.2 })
+  fleche(fig, [300, 60], [390, 116], { epaisseur: 2.2 })
+  fig.legende("Depuis le référendum du 20 mai 1972 : un État unitaire.")
+  return fig.svg()
+}
+
+/** La hampe : le mât qui porte l'étoffe du drapeau. */
+function hampe() {
+  const fig = new Figure()
+  rect(fig, 0, 0, 10, 300, { remplir: "#a16207", couleur: "#78350f", epaisseur: 1.5 })
+  const [x0, l, h] = [10, 180, 120], b = l / 3
+  rect(fig, x0, 6, b, h, { remplir: "#007a5e", couleur: "#007a5e", epaisseur: 0.5 })
+  rect(fig, x0 + b, 6, b, h, { remplir: "#ce1126", couleur: "#ce1126", epaisseur: 0.5 })
+  rect(fig, x0 + 2 * b, 6, b, h, { remplir: "#fcd116", couleur: "#fcd116", epaisseur: 0.5 })
+  const C = [x0 + l / 2, 6 + h / 2], R = 20, r = R * 0.382
+  fig.trait(Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 === 0 ? R : r
+    return [C[0] + rr * Math.cos(a), C[1] + rr * Math.sin(a)]
+  }), { ferme: true, remplir: "#fcd116", couleur: "#fcd116", epaisseur: 0.5 })
+  fleche(fig, [110, 230], [14, 230], { couleur: COULEUR.hyp, epaisseur: 2.2 })
+  fig.texte([116, 230], ["la hampe :", "le support du drapeau"], { nx: 1, taille: 15, gras: true, couleur: COULEUR.hyp })
+  fleche(fig, [250, 160], [190, 120], { couleur: COULEUR.opp, epaisseur: 2.2 })
+  fig.texte([254, 166], ["l'étoffe :", "le drapeau"], { nx: 1, taille: 15, gras: true, couleur: COULEUR.opp })
+  return fig.svg()
+}
+
 const FIGURES = {
+  "ecm-bepc-tontine-exemple": tontine(),
+  "ecm-bepc-suffrage-exemple": tableau({
+    lignes: [
+      ["Suffrage", "Qui peut voter ?"],
+      ["universel", "tous les citoyens majeurs"],
+      ["censitaire (restreint)", "ceux qui paient un impôt (le cens)"],
+      ["capacitaire (restreint)", "ceux qui ont une instruction"],
+    ],
+    surligneLigne: 1, legende: "Universel : sans condition de fortune, d'instruction ou de sexe.",
+  }),
+  "ecm-bepc-campagne-exemple": etapesElection(0),
+  "ecm-bepc-scrutin-exemple": etapesElection(1),
+  "ecm-bepc-depouillement-exemple": etapesElection(2),
+  "ecm-bepc-decret-exemple": hierarchieNormes(2),
+  "ecm-bepc-constitution-exemple": hierarchieNormes(0),
+  "ecm-bepc-etat-federal-exemple": etatFederal(),
+  "ecm-bepc-hampe-exemple": hampe(),
   "ecm-bepc-symboles-exemple": rangee(["le drapeau", "la devise", ["l'hymne", "national"], "les armoiries", "le sceau"],
     { legende: "Les cinq symboles nationaux du Cameroun." }),
   "ecm-bepc-drapeau-exemple": drapeau(),

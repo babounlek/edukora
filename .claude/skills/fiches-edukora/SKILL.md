@@ -37,8 +37,12 @@ la relecture d'un enseignant de la matière et l'accord de l'utilisateur.**
   numérotées ; suivent un exemple, le piège, un exercice « À toi » et sa réponse. Une fiche = une situation.
 - **Notion à retenir** (éducation civique, histoire, philosophie…) : le titre nomme la notion ou la question de cours ;
   le corps commence par `**À retenir**` (au GCE `**Remember**`) ou donne la définition, avec les mots clés en gras, et
-  souvent « La méthode » pour répondre à la question d'examen. Les définitions pures de l'éducation civique du BEPC
-  (terme + définition + exemple) viennent de `generer_memos`.
+  souvent « La méthode » pour répondre à la question d'examen.
+- **Définition tirée des corrigés** (éducation civique du BEPC, `generer_memos`) : le terme et la définition viennent
+  des corrigés ; l'**exemple** qui applique la définition (« … : c'est un scrutin, car les électeurs désignent… ») et sa
+  **figure** s'écrivent dans `backend/memos/donnees/corrections_extraites.json` (clés `exemple` et `figure_exemple` de la
+  retouche du terme). L'extraction les reprend pour une fiche non publiée ; une fiche publiée se corrige en ligne par
+  script (`references/en-ligne.md`).
 
 Au GCE, tout est en anglais : **When?**, **Method**, **Example** (GCE 2015, Paper 2), « EduKora sheets ». Pour une
 langue vivante, les explications sont en français, les exemples dans la langue.
