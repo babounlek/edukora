@@ -19,12 +19,15 @@ parfois avec peu de données. Les parents lisent aussi. On tutoie l'élève.
   soir » (format methode) ou « La fiche arrive ce soir » (format definition, déjà écrit).
 - Pas d'émoji en dehors du 📘 de l'en-tête. Pas de points d'exclamation en série. Pas de total de fiches.
 - Le statut WhatsApp tient sur une ligne : la question de l'exercice, dite simplement.
-- Le soir : la réponse de la fiche, puis **le pourquoi**, dans cet ordre : nommer les éléments (« AB est le côté
-  opposé, AC le côté adjacent »), **écrire la formule générale** (« tan C = côté opposé / côté adjacent »), y mettre
-  les valeurs, conclure avec l'unité. Exigence de l'utilisateur (29/11/2026) : « toujours rappeler les formules » ; une
-  réponse réduite au calcul (« tan C = 4/12 = 1/3, donc C ≈ 18° ») lui a paru « pas très explicite ». Reprends la
-  réponse rappelée dans le passage `⟦…⟧` ; ne refais pas le calcul de tête et n'arrondis pas autrement. Si la fiche
-  elle-même ne rappelle pas sa formule, c'est la fiche à corriger (voir SKILL.md, « Ce qu'une fiche doit montrer »).
+- Le soir : la réponse de la fiche, puis **le pourquoi**, dans cet ordre, quelle que soit la matière : nommer les
+  éléments (« AB est le côté opposé, AC le côté adjacent » ; « le sujet est he, l'action est finie »), **écrire la règle
+  générale** (la formule « tan C = côté opposé / côté adjacent », la loi « U = R × I », la règle « have/has + participe
+  passé », la définition ou l'article de loi), l'appliquer aux données, conclure (avec l'unité s'il y en a une).
+  Exigences de l'utilisateur (29/11/2026) : « toujours rappeler les formules », et le même niveau d'exigence pour
+  toutes les matières ; une réponse réduite au résultat (« tan C = 4/12 = 1/3, donc C ≈ 18° ») lui a paru « pas très
+  explicite ». Reprends la réponse rappelée dans le passage `⟦…⟧` ; ne refais pas le calcul de tête et n'arrondis pas
+  autrement. Si la fiche elle-même ne rappelle pas sa règle, c'est la fiche à corriger (voir SKILL.md, « Ce qu'une
+  fiche doit montrer »). Au GCE, même ordre, en anglais.
 - Le hashtag du jour nomme la notion ou son domaine : `#Pythagore`, `#Trigonométrie`, `#Géométrie`, `#Solutions`,
   `#Algorithmique`. Un seul, sans espace (`#ÉducationCivique` est accepté).
 - **Formules en texte simple** : Facebook, Instagram et WhatsApp n'affichent pas le LaTeX. Écris `11/(2(2x − 3))`,
@@ -98,7 +101,8 @@ dans `legendes-tiktok.md` seulement. Pas de lien cliquable : « edukora.africa �
 ## Avant de rendre
 
 - Plus aucun `⟦` dans le fichier (`construire.mjs … --verifier` le contrôle).
-- Chaque réponse du soir correspond à celle de la fiche, et rappelle sa formule avant les valeurs.
+- Chaque réponse du soir correspond à celle de la fiche, et rappelle sa règle (formule, loi, règle de grammaire,
+  définition) avant de l'appliquer.
 - Aucune légende n'annonce un nombre de fiches, une note garantie ou un « nouveau » qui ne l'est pas.
 - Pour une notion sensible (élections, religion, politique), une ligne dans le LISEZMOI de la semaine : surveiller les
   commentaires et écarter ceux qui tournent au débat partisan.

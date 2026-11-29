@@ -62,39 +62,60 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
   dans TikTok au moment de publier (sa bibliothèque y est autorisée ; une musique ajoutée par nous ne le serait pas
   forcément). Pas de voix de synthèse : elle lirait mal les formules.
 
-## Ce qu'une fiche doit montrer (exigences de l'utilisateur, 29/11/2026)
+## Ce qu'une fiche doit montrer (exigences de l'utilisateur, 29/11/2026), dans toutes les matières
 
-En relisant la première semaine, l'utilisateur a jugé une réponse « pas très explicite », puis demandé : « toujours
-rappeler les formules », et « il faut illustrer par des figures pour que l'enfant comprenne bien », sur le site comme
-dans les publications (« partout »). Avant de construire une semaine, lis chaque fiche avec ces exigences :
+En relisant la première semaine (maths BEPC), l'utilisateur a jugé une réponse « pas très explicite », puis demandé :
+« toujours rappeler les formules », « il faut illustrer par des figures pour que l'enfant comprenne bien », sur le site
+comme dans les publications (« partout »), et **le même niveau d'exigence pour toutes les matières**, GCE compris. Avant
+de construire une semaine, lis chaque fiche avec ces deux exigences :
 
-- **La formule avant les valeurs**, dans l'exemple **et** dans la réponse : nommer les éléments (« par rapport à
-  l'angle C, AB est le côté opposé »), écrire la formule générale (`\cos\widehat{B}=\dfrac{\text{côté adjacent}}{\text{hypoténuse}}`,
-  `V=\dfrac{B\times h}{3}`, `a=\dfrac{y_B-y_A}{x_B-x_A}`, les rapports de Thalès), puis les valeurs, puis la conclusion
-  avec l'unité. Une donnée « à calculer d'abord » se dit en clair (« l'hypoténuse a été calculée avant, avec
-  Pythagore : BC = 10 cm »). Une réponse commence par une phrase, pas par une formule centrée : sinon, dans le défi
-  du dimanche, le numéro reste seul à gauche.
-- **Une figure dès que la notion se voit** : triangle et ses côtés, configuration de Thalès, solide et sa hauteur,
-  repère et ses points, et ailleurs circuit, schéma, courbe. Une fiche a deux figures facultatives, `figure_exemple` et
-  `figure_exercice` (un SVG autonome, champs du modèle `memos.Memo` depuis la migration `memos 0003`). Le moteur les
-  place seul :
-  - la figure de l'**exercice** en grand sur « À toi » (4:5, 9:16, vidéo), en plus petit sur la réponse 9:16 ;
-  - la figure de l'**exemple** en grand avec **le piège** (4:5, 9:16, vidéo, pièges du samedi), qu'elle illustre
-    (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h). Pas sur l'image de l'exemple : déjà pleine de
-    texte, elle n'y serait lisible qu'en tout petit ;
-  - aucune sur la réponse 4:5 ni dans le défi du dimanche (trop pleins).
-- Une fiche qui ne remplit pas ces exigences **se corrige sur la fiche** (voir « Corriger une fiche »), jamais dans les
-  images seules. Si tu ne peux pas la corriger, écris-le en tête du LISEZMOI de la semaine, sous « À corriger avant
-  publication ».
+1. **La règle avant son application**, dans l'exemple **et** dans la réponse : nommer les éléments, écrire la règle
+   générale (formule, loi, règle de grammaire, définition, étapes de la méthode), l'appliquer aux données, conclure
+   (unité, phrase finale). Une réponse réduite au résultat (« tan C = 4/12 = 1/3, donc C ≈ 18° ») n'est pas assez
+   explicite. Une donnée « à calculer d'abord » se dit en clair (« l'hypoténuse a été calculée avant, avec Pythagore :
+   BC = 10 cm »). Une réponse commence par une phrase, pas par une formule centrée : sinon, dans le défi du dimanche, le
+   numéro reste seul à gauche.
+2. **Une illustration dès que la notion se voit.** Une fiche a deux figures facultatives, `figure_exemple` et
+   `figure_exercice` (un SVG autonome, champs du modèle `memos.Memo` depuis la migration `memos 0003`), pour toutes les
+   matières. Quand rien ne se voit (le sens d'un mot de vocabulaire, une date isolée), pas de figure, mais dis-le dans le
+   LISEZMOI de la semaine (« fiche 3 : pas de figure, rien à montrer ») : l'absence est une décision, pas un oubli.
 
-Les figures se dessinent par un générateur, à l'échelle, à partir des données de la fiche (jamais à main levée) : pour
-les maths du BEPC, `scripts/fiches/figures-maths-bepc.mjs` écrit `backend/memos/donnees/figures/*.svg`, et le JSON de
-la matière les nomme (`"figure_exemple": "figures/maths-bepc-angle-exemple.svg"`). Pour une autre matière, ajoute ses
-figures au même générateur ou à un générateur voisin, avec les mêmes règles : traits sombres sur fond blanc, noms de
-points en italique, longueurs en clair, l'inconnue en « ? », chaque côté nommé dans sa couleur quand la fiche les
-nomme, ni police web, ni image, ni lien (le site refuse une figure qui en contient : `memos.models.valider_figure`).
-Regarde toujours l'aperçu (`--apercu <fichier.html>`, photographié avec Playwright) : un libellé qui chevauche un trait
-ou un autre libellé se corrige dans le générateur.
+Ce que « la règle » et « l'illustration » veulent dire selon la matière :
+
+| Matières | La règle, écrite avant d'être appliquée | L'illustration |
+|---|---|---|
+| Maths (BEPC, Probatoire, BAC, GCE Mathematics, Additional, Further, Pure Maths) | la formule ou le théorème, avec le nom des éléments (`\cos\widehat{B}=\dfrac{\text{côté adjacent}}{\text{hypoténuse}}`, `V=\dfrac{B\times h}{3}`, `a=\dfrac{y_B-y_A}{x_B-x_A}`, les rapports de Thalès) | figure à l'échelle : triangle et ses côtés, configuration, solide et sa hauteur, repère et ses points, courbe, arbre de probabilités, diagramme |
+| Physique, chimie, PCT, GCE Physics et Chemistry | la loi ou la relation, chaque grandeur nommée avec son unité (U = R × I, n = m / M, équation-bilan équilibrée), puis les valeurs avec leurs unités | schéma : circuit, montage, rayon lumineux, forces, dosage ; courbe |
+| SVT, biologie, géologie | la définition ou le mécanisme, nommé avant d'être appliqué (règle de dominance, étapes d'un processus) | schéma annoté (cellule, organe, cycle), échiquier de croisement, arbre généalogique, coupe géologique |
+| Informatique, ICT, programmation | la règle, la syntaxe ou la structure (méthode de conversion binaire, structure d'une boucle, formule de tableur) | schéma (réseau, arbre, table, organigramme), tableau de trace d'exécution |
+| Français, littérature, philosophie | la règle (accord, figure de style) ou les étapes de la méthode (amorce, problématique, annonce du plan), puis l'exemple où l'on repère ce qui les applique | schéma du plan, de la phrase analysée, tableau de repérage |
+| Anglais, allemand, espagnol, GCE English et French | la règle de grammaire ou la structure (sujet + have/has + participe passé), puis l'exemple où la partie qui l'applique est repérée | tableau de conjugaison ou de déclinaison, structure de phrase |
+| Histoire, géographie, éducation civique, GCE History, Geography, Citizenship | la définition, l'acteur, la date, la cause et la conséquence ; en éducation civique l'article ou l'institution qui fonde la réponse | carte, frise chronologique, organigramme des institutions, graphique (population, climat) |
+| EPS, dessin, autres | la règle, le critère ou le barème | schéma du terrain, du geste, de la figure à reproduire |
+
+Le moteur place les figures seul, dans toutes les matières :
+- la figure de l'**exercice** en grand sur « À toi » (4:5, 9:16, vidéo), en plus petit sur la réponse 9:16 ;
+- la figure de l'**exemple** en grand avec **le piège** (4:5, 9:16, vidéo, pièges du samedi), qu'elle illustre
+  (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h). Pas sur l'image de l'exemple : déjà pleine de
+  texte, elle n'y serait lisible qu'en tout petit ;
+- aucune sur la réponse 4:5 ni dans le défi du dimanche (trop pleins).
+
+Une fiche qui ne remplit pas ces exigences **se corrige sur la fiche** (voir « Corriger une fiche »), jamais dans les
+images seules. Une semaine dont une fiche manque encore à l'une des deux exigences ne part pas : écris-le en tête du
+LISEZMOI de la semaine, sous « À corriger avant publication », et dis-le dans ton compte rendu.
+
+**Les figures se dessinent par un générateur**, à partir des données de la fiche (à l'échelle quand il y a des
+mesures), jamais à main levée ni avec une image trouvée ailleurs. Pour les maths du BEPC,
+`scripts/fiches/figures-maths-bepc.mjs` écrit `backend/memos/donnees/figures/*.svg`, et le JSON de la matière les
+nomme (`"figure_exemple": "figures/maths-bepc-angle-exemple.svg"`). Pour une autre matière, écris
+`scripts/fiches/figures-<matiere>-<examen>.mjs` ; ses outils de dessin (cadrage, textes écartés des traits, cotes,
+angle droit, flèches) sont dans le générateur des maths : déplace-les d'abord dans un module commun
+(`scripts/fiches/figures-commun.mjs`) plutôt que de les copier. Les mêmes règles partout : traits sombres sur fond
+blanc, textes lisibles (en grand dans les images), l'inconnue en « ? », chaque élément nommé dans sa couleur quand la
+fiche les nomme, ni police web, ni image, ni lien (le site refuse une figure qui en contient :
+`memos.models.valider_figure`). Au GCE, les libellés sont en anglais. Regarde toujours l'aperçu (`--apercu
+<fichier.html>`, photographié avec Playwright) : un libellé qui chevauche un trait ou un autre libellé se corrige dans
+le générateur.
 
 ## La page Facebook et la chaîne WhatsApp (semaines francophones)
 
@@ -239,7 +260,7 @@ Une correction se fait sur la fiche en ligne (et dans le fichier du dépôt s'il
 
 Les points pour l'enseignant sont la partie la plus utile du LISEZMOI : lis chaque fiche comme un élève qui ne connaît
 pas la notion, refais chaque calcul, et note ce qui le ferait trébucher (une étape que la méthode ne donne pas mais
-que la réponse utilise, un piège que l'exercice n'exerce pas, un mot jamais défini, une formule appliquée sans être
+que la réponse utilise, un piège que l'exercice n'exerce pas, un mot jamais défini, une règle appliquée sans être
 écrite, une figure qui manque ou ne correspond pas aux données). Dis que ce sont tes jugements, à
 confirmer. Si tu peux lire les sujets (base locale, en lecture seule), confronte-y les années annoncées ; sinon laisse
 ce point à l'enseignant.
@@ -279,7 +300,7 @@ ce que montre l'image. Dans l'ordre :
    relecture.
 
 Une semaine déjà préparée dont une fiche change : refais-la de la même façon. Une correction qui vaut pour toute une
-matière (une formule jamais rappelée, des figures manquantes) se fait dans le fichier de la matière, pas fiche par
+matière (une règle jamais rappelée, des figures manquantes) se fait dans le fichier de la matière, pas fiche par
 fiche au fil des semaines.
 
 ## Juste avant de publier
