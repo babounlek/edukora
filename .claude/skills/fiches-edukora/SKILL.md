@@ -115,8 +115,10 @@ extérieure (`memos.models.valider_figure`).
   angles, triangle rectangle, Thalès et sa réciproque, cercle et angles, pyramide et pyramide réduite, rectangle,
   repère gradué (points, segments, vecteurs, droites, cercles, courbes coupées aux asymptotes par `branches`),
   cercle trigonométrique (points, projections, arc des solutions), tableau de variation, tableau de valeurs, diagramme
-  en bâtons, histogramme, diagramme circulaire, schéma en blocs, frise, hachures. Ajoute au module commun ce qui manque
-  plutôt que de le copier ; exemple le plus complet : `figures-maths-probatoire-d.mjs`.
+  en bâtons, histogramme, diagramme circulaire, schéma en blocs (chaîne, chaînes comparées, catégories sans flèche),
+  cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures. Ajoute au module commun ce qui manque
+  plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie) et
+  `figures-svt-bepc.mjs` (caryotype, coupes annotées, cycles, courbes d'expérience).
 - **Un calcul long se coupe en lignes** dans l'exemple et la réponse, une égalité par ligne en répétant le membre de
   gauche (`$Me=50+10\times\dfrac{40-36}{60-36}$` puis `$Me=50+10\times\dfrac{4}{24}\approx51{,}67$`) : sur les
   images 4:5, KaTeX renvoie sinon « < 0 » ou « ≈ 51,67 » seuls à la ligne.

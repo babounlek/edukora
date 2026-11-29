@@ -665,15 +665,17 @@ export function hachures(fig, [x0, y0, x1, y1], { pas = 8, couleur = COULEUR.tra
 
 /**
  * Un schéma de principe : des blocs reliés par des flèches, de gauche à droite, sur une ou plusieurs lignes
- * (parLigne). Chaque bloc : { titre, texte, couleur } ; le titre en gras, le texte en dessous.
+ * (parLigne). Chaque bloc : { titre, texte, couleur } ; le titre en gras, le texte en dessous. lignesSeparees : chaque
+ * ligne est une chaîne à part, lue de gauche à droite, sans flèche d'une ligne à l'autre (deux mécanismes comparés) ;
+ * sansFleches : des blocs côte à côte, sans ordre (des catégories).
  */
-export function blocs({ etapes, parLigne = etapes.length, largeur = 150, hauteur = 70, ecart = 46, legende }) {
+export function blocs({ etapes, parLigne = etapes.length, largeur = 150, hauteur = 70, ecart = 46, lignesSeparees = false, sansFleches = false, legende }) {
   const fig = new Figure()
   const fonds = { [COULEUR.hyp]: "#dff3e9", [COULEUR.adj]: "#fdebd0", [COULEUR.opp]: "#dbe6fb" }
   const position = (i) => {
     const ligne = Math.floor(i / parLigne), col = i % parLigne
     // Les lignes paires vont de gauche à droite, les impaires reviennent (lecture en serpentin).
-    const x = (ligne % 2 === 0 ? col : parLigne - 1 - col) * (largeur + ecart)
+    const x = (lignesSeparees || ligne % 2 === 0 ? col : parLigne - 1 - col) * (largeur + ecart)
     return [x, ligne * (hauteur + ecart)]
   }
   etapes.forEach((e, i) => {
@@ -686,8 +688,9 @@ export function blocs({ etapes, parLigne = etapes.length, largeur = 150, hauteur
     const lh = 15 * 1.18, haut = y + hauteur / 2 - (texte.length * lh) / 2
     fig.texte([x + largeur / 2, haut], e.titre, { taille: 15, gras: true, couleur })
     if (texte.length) fig.texte([x + largeur / 2, haut + lh / 2 + 4], texte, { ny: 1, taille: 14 })
-    if (i === etapes.length - 1) return
+    if (i === etapes.length - 1 || sansFleches) return
     const [x2, y2] = position(i + 1)
+    if (lignesSeparees && y2 !== y) return
     if (y2 === y) {
       const versDroite = x2 > x
       fleche(fig, [versDroite ? x + largeur + 4 : x - 4, y + hauteur / 2], [versDroite ? x2 - 4 : x2 + largeur + 4, y + hauteur / 2], { epaisseur: 2.4 })
@@ -717,22 +720,57 @@ export function frise({ reperes, pas = 150, legende }) {
   return fig.svg()
 }
 
+/**
+ * Un cycle : des blocs posés sur un cercle (le premier en haut, puis dans le sens des aiguilles d'une montre), chacun relié
+ * au suivant par une flèche, le dernier au premier (cycle d'un parasite, révolution cardiaque, contamination). Chaque
+ * bloc : { titre, texte, couleur } ; centre : un texte au milieu.
+ */
+export function cycle({ etapes, R = 150, largeur = 170, hauteur = 64, rx = R * 1.25, centre, legende }) {
+  const fig = new Figure()
+  const fonds = { [COULEUR.hyp]: "#dff3e9", [COULEUR.adj]: "#fdebd0", [COULEUR.opp]: "#dbe6fb", "#b91c1c": "#f8dede" }
+  const n = etapes.length
+  const centres = etapes.map((_, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n
+    return [rx * Math.cos(a), R * Math.sin(a)]
+  })
+  const bord = (d) => Math.min(largeur / 2 / Math.max(Math.abs(d[0]), 1e-9), hauteur / 2 / Math.max(Math.abs(d[1]), 1e-9))
+  centres.forEach((C, i) => {
+    const D = centres[(i + 1) % n], d = unite(sous(D, C))
+    fleche(fig, plus(C, fois(d, bord(d) + 7)), plus(D, fois(d, -(bord(d) + 7))), { epaisseur: 2.4, pointe: 11 })
+  })
+  etapes.forEach((e, i) => {
+    const [x, y] = [centres[i][0] - largeur / 2, centres[i][1] - hauteur / 2]
+    const couleur = e.couleur ?? COULEUR.trait
+    fig.trait([[x, y], [x + largeur, y], [x + largeur, y + hauteur], [x, y + hauteur]], { ferme: true, remplir: fonds[couleur] ?? "#f3f4f6", couleur, epaisseur: 2 })
+    const texte = [].concat(e.texte ?? [])
+    const lh = 15 * 1.18, haut = y + hauteur / 2 - (texte.length * lh) / 2
+    fig.texte([x + largeur / 2, haut], e.titre, { taille: 15, gras: true, couleur })
+    if (texte.length) fig.texte([x + largeur / 2, haut + lh / 2 + 4], texte, { ny: 1, taille: 14 })
+  })
+  if (centre) fig.texte([0, 0], [].concat(centre), { taille: 15, gras: true, couleur: COULEUR.aide })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
 // ---------------------------------------------------------------- statistiques
 
 /**
  * Un tableau de valeurs : lignes de cellules, la première colonne en en-tête. surligneLigne : une ligne en vert (celle
- * que la méthode calcule) ; surligneColonnes : des colonnes en orange (celles que la question vise).
+ * que la méthode calcule) ; surligneColonnes : des colonnes en orange (celles que la question vise) ; surligneCases :
+ * des cases [ligne, colonne] en vert (un échiquier de croisement) ; enTete : la première ligne en en-tête elle aussi.
  */
-export function tableau({ lignes, surligneLigne = -1, surligneColonnes = [], legende }) {
+export function tableau({ lignes, surligneLigne = -1, surligneColonnes = [], surligneCases = [], enTete = false, legende }) {
   const fig = new Figure()
   const taille = 16, h = 34
   const larg = lignes[0].map((_, j) => Math.max(...lignes.map((l) => [...String(l[j] ?? "")].length)) * taille * 0.6 + 18)
   const xs = larg.reduce((acc, w) => [...acc, acc.at(-1) + w], [0])
   lignes.forEach((ligne, i) => ligne.forEach((v, j) => {
     const [x0, x1, y0] = [xs[j], xs[j + 1], i * h]
-    const fond = i === surligneLigne ? "#dff3e9" : surligneColonnes.includes(j) ? "#fdebd0" : j === 0 ? "#f1f3f2" : "#ffffff"
+    const forte = i === surligneLigne || surligneCases.some(([a, b]) => a === i && b === j)
+    const entete = j === 0 || (enTete && i === 0)
+    const fond = forte ? "#dff3e9" : surligneColonnes.includes(j) ? "#fdebd0" : entete ? "#f1f3f2" : "#ffffff"
     fig.trait([[x0, y0], [x1, y0], [x1, y0 + h], [x0, y0 + h]], { ferme: true, remplir: fond, couleur: "#9ca3af", epaisseur: 1.2 })
-    fig.texte([(x0 + x1) / 2, y0 + h / 2], String(v), { taille, gras: j === 0 || i === surligneLigne, couleur: i === surligneLigne ? COULEUR.hyp : COULEUR.trait })
+    fig.texte([(x0 + x1) / 2, y0 + h / 2], String(v), { taille, gras: entete || forte, couleur: forte ? COULEUR.hyp : COULEUR.trait })
   }))
   if (legende) fig.legende(legende)
   return fig.svg()
