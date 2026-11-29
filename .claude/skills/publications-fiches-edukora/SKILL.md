@@ -1,6 +1,6 @@
 ---
 name: publications-fiches-edukora
-description: Prépare une semaine de publications pour les réseaux sociaux d'EduKora (Facebook, Instagram, statuts et chaîne WhatsApp, TikTok) à partir des Fiches EduKora gratuites du site, pour tout examen (BEPC, Probatoire, BAC, GCE en anglais) et toute matière : images 4:5 et 9:16, une vidéo par fiche, légendes, PDF pour l'enseignant, lignes du planning dans docs-relecture/publications/semaines/. Ne publie jamais rien. À utiliser dès que l'utilisateur parle de contenu pour ses pages ou plateformes, de posts, carrousels, statuts, vidéos TikTok ou reels, de « la semaine suivante », de « prépare la semaine des maths du Probatoire », du planning de publication ou de la réserve de fiches gratuites, même sans dire « réseaux sociaux ». Aussi pour regénérer une semaine après une correction de l'enseignant, mettre une fiche aux exigences de la série (formules rappelées, figures) ou vérifier une semaine avant de la publier.
+description: "Prépare une semaine de publications pour les réseaux sociaux d'EduKora (Facebook, Instagram, statuts et chaîne WhatsApp, TikTok) à partir des Fiches EduKora gratuites du site, pour tout examen (BEPC, Probatoire, BAC, GCE en anglais) et toute matière : images 4:5 et 9:16, une vidéo par fiche, légendes, PDF pour l'enseignant, lignes du planning dans docs-relecture/publications/semaines/. Ne publie jamais rien. À utiliser dès que l'utilisateur parle de contenu pour ses pages ou plateformes, de posts, carrousels, statuts, vidéos TikTok ou reels, de « la semaine suivante », de « prépare la semaine des maths du Probatoire », du planning de publication ou de la réserve de fiches gratuites, même sans dire « réseaux sociaux ». Aussi pour regénérer une semaine après une correction de l'enseignant, mettre une fiche aux exigences de la série (formules rappelées, figures) ou vérifier une semaine avant de la publier."
 ---
 
 # Publications des Fiches EduKora
@@ -137,7 +137,9 @@ faites, relancer `construire.mjs` écrit `legendes-chaine-whatsapp.md` (liens `?
 `photographier.py` fait dans `chaine/` les images sans « Réponds à ce statut » (`chaine.py`). Une chaîne n'a ni réponses
 à un statut ni commentaires : relis la version tirée, et si le moteur s'arrête sur une tournure, corrige `legendes.md`
 ou `chaine.mjs`. Comme les légendes, elle n'est écrite qu'une fois : ensuite elle se corrige à la main. Une correction
-de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne.
+de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne. **Chaque message de
+la chaîne porte un lien vers le site** (demande de l'utilisateur, 29/11/2026) : le moteur ajoute à la question de
+17 h 45 la ligne « Pour t'entraîner davantage » de la publication du jour ; une retouche à la main ne doit pas l'ôter.
 
 **La page Facebook, prête à programmer.** `facebook.mjs` (lancé par `construire.mjs` via `chaine.mjs`, et par
 `planning-facebook-chaine.mjs`) refait à chaque passage le dossier `a-programmer-facebook/` de la semaine :

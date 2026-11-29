@@ -84,7 +84,10 @@ export function texteChaine(dossier) {
     const J = jours[k + 1]
     const p = `j${k + 1}-${f.cle}`
     const question = J.statut.replace(/\s*Réponds à ce statut[^.]*\./g, "").trim()
-    const matin = [J.publication[0], question, methode ? "Cherche d'abord, la réponse arrive à 20 h 30." : "Cherche d'abord, la fiche arrive à 20 h 30."]
+    // Chaque message porte un lien vers le site (demande de l'utilisateur, 29/11/2026) : celui de la publication du jour.
+    const lien = J.publication.findLast((l) => /https:\/\/edukora\.africa/.test(l))
+    if (!lien) throw new Error(`${basename(dossier)}, Jour ${k + 1} : la publication du jour n'a pas de lien vers le site`)
+    const matin = [J.publication[0], question, methode ? "Cherche d'abord, la réponse arrive à 20 h 30." : "Cherche d'abord, la fiche arrive à 20 h 30.", lien]
     bloc(k, "17 h 45", methode ? [`chaine/${p}-1-a-toi.png`, `images/9x16/${p}-2-piege.png`] : [`chaine/${p}-1-question.png`],
       matin.join("\n"))
     // Le lien des fiches (dernière ligne) une seule fois dans la semaine de fiches : le vendredi.
