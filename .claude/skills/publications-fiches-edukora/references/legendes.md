@@ -19,6 +19,9 @@ parfois avec peu de données. Les parents lisent aussi. On tutoie l'élève.
   soir » (format methode) ou « La fiche arrive ce soir » (format definition, déjà écrit).
 - Pas d'émoji en dehors du 📘 de l'en-tête. Pas de points d'exclamation en série. Pas de total de fiches.
 - Le statut WhatsApp tient sur une ligne : la question de l'exercice, dite simplement.
+- Le texte du soir part sur Facebook comme **une publication à part** (pas un commentaire), précédé d'un en-tête que
+  `facebook.mjs` ajoute (« la réponse de la fiche n° 3 (Thalès) ») et suivi des hashtags du jour : il doit se lire
+  seul, sans « en commentaire », « ci-dessus », « plus haut », et garder ses liens vers le site.
 - Le soir : la réponse de la fiche, puis **le pourquoi**, dans cet ordre, quelle que soit la matière : nommer les
   éléments (« AB est le côté opposé, AC le côté adjacent » ; « le sujet est he, l'action est finie »), **écrire la règle
   générale** (la formule « tan C = côté opposé / côté adjacent », la loi « U = R × I », la règle « have/has + participe

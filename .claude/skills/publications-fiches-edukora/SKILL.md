@@ -20,7 +20,8 @@ semaine part donc avec le statut « À relire » et un PDF pour l'enseignant de 
   publications et leur statut), `reserve.csv` (les fiches gratuites en ligne et la semaine de chacune), `semaines/`.
 - `docs-relecture/publications/semaines/AAAA-MM-JJ_examen_matiere/` : une semaine. Date = son lundi. Exemples :
   `2026-12-28_probatoire-d_maths`, `2027-01-11_probatoire-cde_chimie`, `2027-02-08_probatoire_education-civique`.
-- `scripts/publications/` (dans git) : le moteur. `construire.mjs`, `photographier.py`, `filmer.py`, `reserve.mjs`.
+- `scripts/publications/` (dans git) : le moteur. `construire.mjs`, `photographier.py`, `filmer.py`, `reserve.mjs`,
+  `chaine.mjs` (chaîne WhatsApp), `facebook.mjs` (page Facebook, prête à programmer), `planning-facebook-chaine.mjs`.
 - Les anciens dossiers `pilote-*` sont l'avant-migration : ne pas s'en servir comme source, ne pas y écrire.
 
 Commandes, depuis `D:\edukora` (Python : celui de `video-facebook`, il a Playwright et ffmpeg) :
@@ -28,6 +29,7 @@ Commandes, depuis `D:\edukora` (Python : celui de `video-facebook`, il a Playwri
 ```
 node scripts/publications/reserve.mjs docs-relecture/publications
 node scripts/publications/planning-facebook-chaine.mjs docs-relecture/publications
+node scripts/publications/facebook.mjs docs-relecture/publications/semaines/<semaine>
 node scripts/publications/construire.mjs docs-relecture/publications/semaines/<semaine>          [--actualiser | --verifier]
 video-facebook/.venv/Scripts/python.exe scripts/publications/photographier.py docs-relecture/publications/semaines/<semaine>
 video-facebook/.venv/Scripts/python.exe scripts/publications/filmer.py docs-relecture/publications/semaines/<semaine> [j1-cle …]
@@ -54,7 +56,10 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
 - Uniquement des fiches **gratuites en ligne**, lues sur le site au moment de construire. Les publier, c'est donner ce
   que le site donne déjà ; une fiche payante sur Facebook serait un cadeau que l'abonné paie. Publier une partie d'une
   fiche payante est une décision de l'utilisateur, pas la tienne.
-- Le soir, la réponse va en commentaire sur Facebook, en story sur Instagram, en statut sur WhatsApp.
+- Le soir, la réponse est **une publication à part sur la page Facebook**, programmée comme celle du jour (Facebook ne
+  programme pas les commentaires ; décision de l'utilisateur, 29/11/2026) ; en story sur Instagram, en statut sur
+  WhatsApp, en message sur la chaîne. Chaque publication Facebook a son texte **et** un lien vers le site (demande de
+  l'utilisateur). Le texte du soir de `legendes.md` doit donc se lire seul : jamais « en commentaire », « ci-dessus ».
 - TikTok : une vidéo par fiche, du lundi au vendredi. Elle montre la question, la méthode (ou « À retenir », avec ses
   formules : sans elle, la vidéo interroge sans rien apprendre), le piège, « À toi » avec un compte à rebours de
   5 secondes, la réponse, puis renvoie à la fiche complète sur le site. Le logo et « edukora.africa » restent au pied
@@ -134,8 +139,40 @@ faites, relancer `construire.mjs` écrit `legendes-chaine-whatsapp.md` (liens `?
 ou `chaine.mjs`. Comme les légendes, elle n'est écrite qu'une fois : ensuite elle se corrige à la main. Une correction
 de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne.
 
+**La page Facebook, prête à programmer.** `facebook.mjs` (lancé par `construire.mjs` via `chaine.mjs`, et par
+`planning-facebook-chaine.mjs`) refait à chaque passage le dossier `a-programmer-facebook/` de la semaine :
+`textes-facebook.md` (les 13 publications dans l'ordre, chacune sous un titre « 2. Lundi 30/11, 20 h 30 :
+`1-lundi-30-soir` (1 image) ») et un sous-dossier par publication avec ses seules images 4:5, dans l'ordre (5 pour une
+fiche de méthode, 6 pour les pièges, `-a` et `-b` du défi ensemble). Les textes du jour sont ceux de `legendes.md` ;
+ceux du soir reçoivent un en-tête (« 📘 Fiches EduKora, Maths BEPC : la réponse de la fiche n° 3 (Thalès) », en format
+définition « la fiche n° 1, « Campagne électorale » », « les réponses du défi du dimanche », « les réponses de « quel
+est le mot ? » ») et les hashtags du jour. Les heures viennent de `planning.csv`. Il s'arrête si un texte n'a pas de
+lien vers le site ou si un soir parle de commentaire : corrige `legendes.md`, jamais `textes-facebook.md` (refait).
+Les images y sont des copies : après `photographier.py`, relance-le (ou le planning) pour les rafraîchir.
+
 À la fin, `planning-facebook-chaine.mjs` refait `planning-facebook-chaine.csv` (page et chaîne, sans le GCE), en
-gardant les statuts saisis. S'il refuse d'écrire parce qu'une ligne suivie disparaîtrait, ne force pas : dis-le.
+gardant les statuts saisis ; ses lignes Facebook renvoient à `textes-facebook.md` et au dossier d'images de la
+publication. S'il refuse d'écrire parce qu'une ligne suivie disparaîtrait, ne force pas : dis-le.
+
+**Programmer une semaine sur la page** (sur demande de l'utilisateur, une fois la semaine `Relu`), dans le navigateur
+intégré où il est connecté, Meta Business Suite de la page Edukora.africa :
+1. `facebook.mjs <semaine>` pour avoir des copies d'images à jour, puis `construire.mjs … --verifier`.
+2. Pour chaque publication de `textes-facebook.md` : ouvrir
+   `https://business.facebook.com/latest/composer/?asset_id=162145677859662`, **attendre que le champ Texte existe**
+   (une frappe pendant le chargement part dans le vide), taper le texte ; activer « Définir la date et l'heure » ;
+   champ date : clic, Ctrl+A, taper `JJ/MM/AAAA`, Tab ; heures et minutes (spinbuttons) : clic puis les chiffres ;
+   relire par script le texte, la date et l'heure.
+3. Le navigateur intégré ne joint pas de fichier : ouvrir le sous-dossier dans l'Explorateur (`reveal_path`) et
+   demander à l'utilisateur de glisser toutes ses images sur « Ajouter une photo/vidéo ». Le volet doit être à sa
+   taille normale (pas de taille émulée : il ne voit plus rien) et « Contenu multimédia » à l'écran (défilement
+   vertical **et** vers la gauche).
+4. Vérifier le nombre d'images et l'ordre (la carte verte d'abord, le piège orange en 4e), puis « Programmer » ; la
+   confirmation donne la date et l'heure. Refuser chaque offre « Booster » (payante).
+5. À la fin, onglet « Programmé » : une publication par créneau, ni doublon ni brouillon ; rien parti dans « Publié ».
+   Passer les lignes Facebook de la semaine à `Programmé` dans `planning-facebook-chaine.csv` (en gardant le BOM et
+   les fins de ligne CRLF : pas de `sed -i` sous Git Bash, il les retire).
+Business Suite programme jusqu'à environ 4 semaines à l'avance. La chaîne WhatsApp ne se programme pas (29/11/2026 :
+fonction annoncée, pas encore disponible) : elle se publie à la main, aux heures du planning.
 
 ## Le GCE (anglophone)
 
@@ -211,8 +248,9 @@ du samedi donne la réponse : corrige `semaine.json` et relance.
 Une page du défi du dimanche trop chargée (réponses longues) est remplacée d'elle-même par deux images, `-a` (fiches 1 à
 3) et `-b` (4 et 5) : `photographier.py` le signale (« coupee_en_deux ») ; publie les deux à la suite. Avec des réponses
 qui rappellent leurs formules, c'est le cas ordinaire en maths. Dans `legendes-chaine-whatsapp.md`, nomme les deux
-images (« Images : `…-a.png`, puis `…-b.png` ») ; sur Facebook, un commentaire ne prend qu'une image : `-a` en
-commentaire, `-b` en réponse à ce commentaire. Dans `planning.csv`, laisse le nom sans `-a`/`-b` (voir « Pièges »).
+images (« Images : `…-a.png`, puis `…-b.png` ») ; sur Facebook, la réponse du soir est une publication qui prend les
+deux images, `-a` puis `-b` (`facebook.mjs` les met dans le même dossier). Dans `planning.csv`, laisse le nom sans
+`-a`/`-b` (voir « Pièges »).
 
 **Regarde les images toi-même** (outil Read sur les PNG) : au moins, pour chaque jour, la carte du matin
 (`-1-question`), la vue méthode (`-2-methode`), le piège et « À toi » quand la fiche a des figures (elles doivent se
@@ -305,8 +343,9 @@ ici, l'enchaînement jusqu'aux images. Dans l'ordre :
 4. **La semaine** : `construire.mjs --actualiser` (il liste ce qui a changé en ligne), `photographier.py`, `filmer.py`
    (seulement les vidéos des fiches touchées : `filmer.py <semaine> j3-cle`), puis reporte à la main ce que la
    correction touche dans `legendes.md`, `legendes-chaine-whatsapp.md` **et** `legendes-tiktok.md` (le moteur ne les
-   réécrit jamais). `--verifier` pour finir. Dans `planning.csv`, le statut passe à `Relu (par qui)` après une
-   relecture.
+   réécrit jamais), puis `facebook.mjs <semaine>` (il recopie les images et reprend les textes de `legendes.md`).
+   `--verifier` pour finir. Dans `planning.csv`, le statut passe à `Relu (par qui)` après une relecture. Une
+   publication déjà programmée dans Business Suite ne bouge pas toute seule : la modifier là (texte, images).
 
 Une semaine déjà préparée dont une fiche change : refais-la de la même façon. Une correction qui vaut pour toute une
 matière (une règle jamais rappelée, des figures manquantes) se fait dans le fichier de la matière, pas fiche par
@@ -315,8 +354,8 @@ fiche au fil des semaines.
 ## Juste avant de publier
 
 `construire.mjs … --verifier` compare le site à l'instantané (texte modifié, fiche plus gratuite, quiz disparu),
-cherche des `⟦…⟧` oubliés dans les deux fichiers de légendes et vérifie que les vidéos existent. S'il signale un écart : `--actualiser`, `photographier.py`, légendes. Le statut passe à
-`Programmé`, puis `Publié` avec le lien de la publication. La colonne `Réactions` (commentaires, partages, deux jours
+cherche des `⟦…⟧` oubliés dans les deux fichiers de légendes et vérifie que les vidéos existent. S'il signale un écart : `--actualiser`, `photographier.py`, légendes, `facebook.mjs`. Pour la page Facebook, voir « Programmer une
+semaine sur la page ». Le statut passe à `Programmé`, puis `Publié` avec le lien de la publication. La colonne `Réactions` (commentaires, partages, deux jours
 après) servira à choisir les semaines à reprendre quand la réserve sera vide.
 
 ## Pièges connus

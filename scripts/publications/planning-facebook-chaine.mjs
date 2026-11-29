@@ -2,10 +2,14 @@
 // avec où trouver le texte et quelles images joindre. Il est refait à partir de planning.csv (publications Facebook des
 // semaines et des parents) et des legendes-chaine-whatsapp.md (messages de la chaîne). Ce qu'on y saisit à la main
 // (Statut, Publié le, Lien, Réactions) est gardé d'une fois sur l'autre. Les semaines GCE, en anglais, n'y sont pas.
+// Pour la page Facebook, il refait d'abord le dossier a-programmer-facebook/ de chaque semaine (facebook.mjs) et y
+// renvoie : texte dans textes-facebook.md, images dans le dossier de la publication. La réponse du soir y est une
+// publication à part (Facebook ne programme pas les commentaires).
 //
 //   node planning-facebook-chaine.mjs docs-relecture/publications
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { DOSSIER, TEXTES, lireCsv, preparerFacebook, publicationsFacebook, titreSection } from "./facebook.mjs"
 
 const racine = resolve(process.argv[2] ?? "docs-relecture/publications")
 const SORTIE = resolve(racine, "planning-facebook-chaine.csv")
@@ -13,27 +17,6 @@ const ENTETE = ["Date", "Jour", "Heure", "Plateforme", "Semaine", "Texte à copi
   "Statut", "Publié le", "Lien", "Réactions"]
 const SAISIES = ["Statut", "Publié le", "Lien", "Réactions"]
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-
-// Un champ entre guillemets peut contenir « ; » ou un retour à la ligne (une note saisie dans le tableur).
-function lireCsv(chemin) {
-  const texte = readFileSync(chemin, "utf8").replace(/^﻿/, "")
-  const lignes = [[]]
-  let champ = "", entre = false
-  for (let i = 0; i < texte.length; i++) {
-    const c = texte[i]
-    if (entre) {
-      if (c === '"' && texte[i + 1] === '"') { champ += '"'; i++ }
-      else if (c === '"') entre = false
-      else champ += c
-    } else if (c === '"') entre = true
-    else if (c === ";") { lignes.at(-1).push(champ); champ = "" }
-    else if (c === "\n") { lignes.at(-1).push(champ); champ = ""; lignes.push([]) }
-    else if (c !== "\r") champ += c
-  }
-  if (champ || lignes.at(-1).length) lignes.at(-1).push(champ)
-  const [tete, ...corps] = lignes.filter((l) => l.length > 1)
-  return corps.map((l) => Object.fromEntries(tete.map((nom, i) => [nom, l[i] ?? ""])))
-}
 
 const cle = (l) => `${l.Date}|${l.Heure}|${l.Plateforme}|${l.Semaine}`
 const rang = (l) => `${l.Date.split("/").reverse().join("")}${l.Heure.padStart(5, "0")}${l.Plateforme === "Facebook" ? 0 : 1}`
@@ -46,20 +29,36 @@ const dossiers = readdirSync(resolve(racine, "semaines")).filter((d) => {
 const francophones = new Set(dossiers)
 const lignes = []
 
-// Facebook : les publications du jour et, le soir, la réponse.
+// Les publications prêtes à programmer de chaque semaine ; une semaine pas encore finie garde l'ancien renvoi.
+const programmables = new Map()
+for (const d of dossiers) {
+  const dossier = resolve(racine, "semaines", d)
+  try {
+    preparerFacebook(dossier)
+    programmables.set(d, publicationsFacebook(dossier).liste)
+  } catch (e) {
+    console.warn(`${d} : pas de ${DOSSIER} (${e.message.split("\n")[0]})`)
+  }
+}
+
+// Facebook : les publications du jour et, le soir, la réponse (une publication à part).
 for (const l of general) {
   const parents = l.Semaine === "parents"
   if (!francophones.has(l.Semaine) && !parents) continue
   if (!["Facebook / Instagram", "Toutes", "Facebook"].includes(l.Plateforme)) continue
   const repere = l["Légende (legendes.md)"].replace(/ \([^)]*\)$/, "")
   const soir = /le soir/.test(repere)
+  const liste = programmables.get(l.Semaine)
+  const i = liste ? liste.findIndex((p) => p.date === l.Date && p.moment === (soir ? "soir" : "publication")) : -1
+  const p = liste?.[i]
   lignes.push({
     Date: l.Date, Jour: l.Jour, Heure: l.Heure, Plateforme: "Facebook", Semaine: l.Semaine,
-    "Texte à copier": parents ? "parents/legendes.md" : `semaines/${l.Semaine}/legendes.md`,
-    "Repère dans le fichier": parents ? `${repere}, partie Facebook`
-      : soir ? `${repere} (en commentaire de la publication)` : repere,
+    "Texte à copier": parents ? "parents/legendes.md"
+      : p ? `semaines/${l.Semaine}/${DOSSIER}/${TEXTES}` : `semaines/${l.Semaine}/legendes.md`,
+    "Repère dans le fichier": parents ? `${repere}, partie Facebook` : p ? titreSection(p, i) : repere,
     // Sur Facebook, seules les images 4:5 : le « 9x16 » de la même ligne est pour les stories et les statuts.
-    Images: parents ? l.Images : `semaines/${l.Semaine}/${l.Images.split(" ; ")[0]}`,
+    Images: parents ? l.Images
+      : p ? `semaines/${l.Semaine}/${DOSSIER}/${p.dossier}` : `semaines/${l.Semaine}/${l.Images.split(" ; ")[0]}`,
     Statut: l.Statut,
   })
 }

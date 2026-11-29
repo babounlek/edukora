@@ -2,12 +2,14 @@
 //   - les liens de legendes.md sont marqués ?src=facebook (suivi de provenance du site) ;
 //   - legendes-chaine-whatsapp.md est tiré de legendes.md (une chaîne n'a ni « réponds à ce statut » ni commentaires),
 //     une seule fois : ensuite il se corrige à la main, comme legendes.md.
+//   - a-programmer-facebook/ (facebook.mjs) : les publications de la page, prêtes à programmer, refaites à chaque passage.
 // Les images de la chaîne sont faites par chaine.py. Les semaines GCE (en anglais) ne sont pas concernées.
 //
 //   node chaine.mjs <dossier de la semaine> [<autre dossier> …]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { preparerFacebook } from "./facebook.mjs"
 
 const LIENS = /https:\/\/edukora\.africa[^\s)]*/g
 
@@ -124,6 +126,10 @@ export function adapter(dossier) {
   else {
     writeFileSync(chaine, texteChaine(dossier))
     faits.push("legendes-chaine-whatsapp.md écrit")
+  }
+  if (!apres.includes("⟦") && existsSync(resolve(dossier, "images", "4x5"))) {
+    try { faits.push(preparerFacebook(dossier)) }
+    catch (e) { faits.push(`page Facebook : ${e.message}`) }
   }
   return faits.join(" ; ")
 }
