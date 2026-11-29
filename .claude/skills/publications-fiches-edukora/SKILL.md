@@ -58,7 +58,8 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
   fiche payante est une décision de l'utilisateur, pas la tienne.
 - Le soir, la réponse est **une publication à part sur la page Facebook**, programmée comme celle du jour (Facebook ne
   programme pas les commentaires ; décision de l'utilisateur, 29/11/2026) ; en story sur Instagram, en statut sur
-  WhatsApp, en message sur la chaîne. Chaque publication Facebook a son texte **et** un lien vers le site (demande de
+  WhatsApp. La chaîne WhatsApp n'a pas de soir : un seul message par jour (voir plus bas). Chaque publication Facebook
+  a son texte **et** un lien vers le site (demande de
   l'utilisateur). Le texte du soir de `legendes.md` doit donc se lire seul : jamais « en commentaire », « ci-dessus ».
 - TikTok : une vidéo par fiche, du lundi au vendredi. Elle montre la question, la méthode (ou « À retenir », avec ses
   formules : sans elle, la vidéo interroge sans rien apprendre), le piège, « À toi » avec un compte à rebours de
@@ -137,9 +138,21 @@ faites, relancer `construire.mjs` écrit `legendes-chaine-whatsapp.md` (liens `?
 `photographier.py` fait dans `chaine/` les images sans « Réponds à ce statut » (`chaine.py`). Une chaîne n'a ni réponses
 à un statut ni commentaires : relis la version tirée, et si le moteur s'arrête sur une tournure, corrige `legendes.md`
 ou `chaine.mjs`. Comme les légendes, elle n'est écrite qu'une fois : ensuite elle se corrige à la main. Une correction
-de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne. **Chaque message de
-la chaîne porte un lien vers le site** (demande de l'utilisateur, 29/11/2026) : le moteur ajoute à la question de
-17 h 45 la ligne « Pour t'entraîner davantage » de la publication du jour ; une retouche à la main ne doit pas l'ôter.
+de fiche se reporte donc dans `legendes.md`, `legendes-tiktok.md` **et** la version de la chaîne.
+
+**Le format de la chaîne** (décision de l'utilisateur, 29/11/2026, après un essai dans WhatsApp Web) : une chaîne
+n'accepte qu'une photo par actu depuis WhatsApp Web, ne se programme pas et n'a ni réponses ni commentaires. D'où
+**un seul message par jour, une seule image et un lien vers la fiche du site** :
+- du lundi au vendredi, 17 h 45 : l'image « À toi » de `chaine/` (format définition : l'image « question »), puis en
+  légende l'en-tête, la question du statut et « La méthode et la correction : » (définition : « La définition
+  complète : ») suivi du lien de la fiche, `…/fiches-edukora?cursus=…&matiere=…&fiche=<id>&src=whatsapp-chaine`.
+  Ce lien ouvre, sans compte, la page des fiches sur cette fiche : méthode, exercice, « Voir la réponse », puis
+  « Connecte-toi pour la garder » et les autres fiches ;
+- le week-end, le jeu de la semaine (le défi du dimanche, ou « Quel est le mot ? » le samedi en format définition),
+  avec le lien des fiches de la matière, où sont les réponses ;
+- pas de message du soir, pas de sondage. Sur l'image « À toi », `chaine.py` remplace « Réponds à ce statut… » par
+  « Cherche d'abord, puis vérifie avec le lien sous l'image. ».
+`chaine.mjs` s'arrête sur un message sans lien vers les fiches ou qui parle encore du soir.
 
 **La page Facebook, prête à programmer.** `facebook.mjs` (lancé par `construire.mjs` via `chaine.mjs`, et par
 `planning-facebook-chaine.mjs`) refait à chaque passage le dossier `a-programmer-facebook/` de la semaine :
@@ -173,8 +186,11 @@ intégré où il est connecté, Meta Business Suite de la page Edukora.africa :
 5. À la fin, onglet « Programmé » : une publication par créneau, ni doublon ni brouillon ; rien parti dans « Publié ».
    Passer les lignes Facebook de la semaine à `Programmé` dans `planning-facebook-chaine.csv` (en gardant le BOM et
    les fins de ligne CRLF : pas de `sed -i` sous Git Bash, il les retire).
-Business Suite programme jusqu'à environ 4 semaines à l'avance. La chaîne WhatsApp ne se programme pas (29/11/2026 :
-fonction annoncée, pas encore disponible) : elle se publie à la main, aux heures du planning.
+Business Suite programme jusqu'à environ 4 semaines à l'avance. La chaîne WhatsApp ne se programme pas (essayé le
+29/11/2026 : pas de « Planifier un message » dans une chaîne, alors qu'il existe dans une discussion) : elle se publie à
+la main, aux heures du planning. WhatsApp Web refuse le navigateur intégré : passer par Claude in Chrome. Pour joindre
+une photo, l'utilisateur la choisit (📎, « Photos et vidéos ») : le seul champ de fichier visible sans le sélecteur
+de Windows est celui des stickers, qui envoie un sticker et non une photo.
 
 ## Le GCE (anglophone)
 
@@ -249,8 +265,9 @@ du samedi donne la réponse : corrige `semaine.json` et relance.
 
 Une page du défi du dimanche trop chargée (réponses longues) est remplacée d'elle-même par deux images, `-a` (fiches 1 à
 3) et `-b` (4 et 5) : `photographier.py` le signale (« coupee_en_deux ») ; publie les deux à la suite. Avec des réponses
-qui rappellent leurs formules, c'est le cas ordinaire en maths. Dans `legendes-chaine-whatsapp.md`, nomme les deux
-images (« Images : `…-a.png`, puis `…-b.png` ») ; sur Facebook, la réponse du soir est une publication qui prend les
+qui rappellent leurs formules, c'est le cas ordinaire en maths. La chaîne ne publie que les questions du défi, pas ses
+réponses ; si les questions sont coupées en deux, `chaine.mjs` les annonce comme deux actus à la suite. Sur Facebook,
+la réponse du soir est une publication qui prend les
 deux images, `-a` puis `-b` (`facebook.mjs` les met dans le même dossier). Dans `planning.csv`, laisse le nom sans
 `-a`/`-b` (voir « Pièges »).
 

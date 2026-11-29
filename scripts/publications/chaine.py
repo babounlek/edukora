@@ -18,10 +18,11 @@ AJUSTER = next(
     for n in ast.parse(Path(__file__).with_name("photographier.py").read_text(encoding="utf-8")).body
     if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "AJUSTER"
 )
-# Consigne de la vue du statut -> consigne pour la chaîne.
+# Consigne de la vue du statut -> consigne pour la chaîne. Un seul message par jour sur la chaîne (29/11/2026) :
+# l'image et, dessous, le lien vers la fiche du site, où sont la méthode et la correction.
 CONSIGNES = {
-    "Réponds à ce statut. Correction ce soir.": "Cherche d'abord. La réponse arrive à 20 h 30.",
-    "Réponds à ce statut. La fiche ce soir.": "Cherche d'abord. La fiche arrive à 20 h 30.",
+    "Réponds à ce statut. Correction ce soir.": "Cherche d'abord, puis vérifie avec le lien sous l'image.",
+    "Réponds à ce statut. La fiche ce soir.": "Cherche d'abord, puis vérifie avec le lien sous l'image.",
 }
 REMPLACER = """(el, consignes) => {
   const norme = t => t.replace(/\\s+/g, ' ').trim()

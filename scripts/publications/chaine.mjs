@@ -1,7 +1,8 @@
 // Adaptation d'une semaine francophone à la page Facebook et à la chaîne WhatsApp :
 //   - les liens de legendes.md sont marqués ?src=facebook (suivi de provenance du site) ;
 //   - legendes-chaine-whatsapp.md est tiré de legendes.md (une chaîne n'a ni « réponds à ce statut » ni commentaires),
-//     une seule fois : ensuite il se corrige à la main, comme legendes.md.
+//     une seule fois : ensuite il se corrige à la main, comme legendes.md. Un message par jour : l'image « À toi » (ou la
+//     question d'une définition) et le lien vers la fiche du site ; le week-end, le jeu de la semaine et le lien des fiches.
 //   - a-programmer-facebook/ (facebook.mjs) : les publications de la page, prêtes à programmer, refaites à chaque passage.
 // Les images de la chaîne sont faites par chaine.py. Les semaines GCE (en anglais) ne sont pas concernées.
 //
@@ -51,14 +52,6 @@ function lireJours(texte) {
   return jours
 }
 
-// Remplace une tournure et refuse de continuer si elle n'y est pas : mieux vaut s'arrêter que publier « en commentaire »
-// sur une chaîne, qui n'en a pas.
-function tourner(lignes, avant, apres, ou) {
-  const texte = lignes.join("\n")
-  if (!avant.test(texte)) throw new Error(`${ou} : tournure attendue absente (${avant})`)
-  return texte.replace(avant, apres)
-}
-
 export function texteChaine(dossier) {
   const S = JSON.parse(readFileSync(resolve(dossier, "semaine.json"), "utf8"))
   const jours = lireJours(readFileSync(resolve(dossier, "legendes.md"), "utf8"))
@@ -68,48 +61,56 @@ export function texteChaine(dossier) {
     if (!trouvees.length) throw new Error(`${basename(dossier)} : aucune image images/${format} pour ${motif}`)
     return trouvees.map((f) => `images/${format}/${f}`)
   }
+  // Format de la chaîne (décision de l'utilisateur, 29/11/2026) : un seul message par jour, une seule image (une chaîne
+  // n'en prend qu'une par actu depuis WhatsApp Web) et, dessous, le lien vers la fiche du site, qui s'ouvre sans compte
+  // sur la méthode, l'exercice et « Voir la réponse ». Pas de message du soir ni de sondage : la chaîne ne se programme
+  // pas, un seul rendez-vous par jour se tient. Le week-end, le jeu de la semaine et le lien vers les fiches de la matière.
+  const lienMatiere = Object.values(jours).flatMap((J) => J.soir)
+    .map((l) => l.match(/https:\/\/edukora\.africa\/fiches-edukora\?[^\s)]*/)?.[0]).find(Boolean)
+  if (!lienMatiere) throw new Error(`${basename(dossier)} : legendes.md n'a aucun lien vers les fiches de la matière`)
+  const lienFiche = (id) => {
+    const u = new URL(lienMatiere)
+    u.searchParams.delete("src")
+    u.searchParams.set("fiche", String(id))
+    return u.toString()
+  }
   const sortie = [`# Chaîne WhatsApp : semaine ${S.matiere_nom} ${S.examen}, à partir du ${dateEnClair(S.lundi, 0).toLowerCase()}`, "",
-    "À publier dans la **chaîne**, après la relecture de l'enseignant. Les statuts gardent les textes de `legendes.md`.",
-    "Les images du dossier `chaine/` remplacent celles qui disent « Réponds à ce statut ».",
-    "Pour un sondage : envoyer d'abord le message avec ses images, puis créer le sondage juste après.", ""]
-  const bloc = (k, heure, liste, texte, sondage) => {
+    "À publier dans la **chaîne**, après la relecture de l'enseignant : **un message par jour**, une seule image et, dessous,",
+    "le lien vers la fiche du site (la méthode, l'exercice et sa correction s'y ouvrent sans compte). Pas de message du soir.",
+    "Les images du dossier `chaine/` remplacent celles qui disent « Réponds à ce statut ». La chaîne ne se programme pas :",
+    "publier à l'heure indiquée, depuis le téléphone ou WhatsApp Web (dans Chrome), le texte en légende de l'image.", ""]
+  const bloc = (k, heure, liste, texte) => {
     const propre = marquer(texte, "whatsapp-chaine").trim()
-    if (/statut|en commentaire|ce post|cette publication/i.test(propre))
+    if (/statut|en commentaire|ce post|cette publication|ce soir|20 h 30/i.test(propre))
       throw new Error(`${basename(dossier)}, ${JOURS[k]} ${heure} : tournure qui ne convient pas à une chaîne :\n${propre}`)
-    sortie.push(`## ${dateEnClair(S.lundi, k)}, ${heure}`, `Images : ${liste.map((f) => `\`${f}\``).join(", puis ")}`, "", propre, "")
-    if (sondage) sortie.push(`**Sondage** : ${sondage[0]}`, ...sondage[1].map((o) => `- ${o}`), "")
+    if (!/https:\/\/edukora\.africa\/fiches-edukora\?/.test(propre))
+      throw new Error(`${basename(dossier)}, ${JOURS[k]} ${heure} : pas de lien vers les fiches`)
+    const titre = liste.length > 1 ? `Images (une actu par image) : ${liste.map((f) => `\`${f}\``).join(", puis ")}` : `Image : \`${liste[0]}\``
+    sortie.push(`## ${dateEnClair(S.lundi, k)}, ${heure}`, titre, "", propre, "")
   }
 
   S.fiches.forEach((f, k) => {
     const J = jours[k + 1]
+    if (!f.id) throw new Error(`${basename(dossier)}, fiche ${k + 1} : id absent de semaine.json`)
     const p = `j${k + 1}-${f.cle}`
     const question = J.statut.replace(/\s*Réponds à ce statut[^.]*\./g, "").trim()
-    // Chaque message porte un lien vers le site (demande de l'utilisateur, 29/11/2026) : celui de la publication du jour.
-    const lien = J.publication.findLast((l) => /https:\/\/edukora\.africa/.test(l))
-    if (!lien) throw new Error(`${basename(dossier)}, Jour ${k + 1} : la publication du jour n'a pas de lien vers le site`)
-    const matin = [J.publication[0], question, methode ? "Cherche d'abord, la réponse arrive à 20 h 30." : "Cherche d'abord, la fiche arrive à 20 h 30.", lien]
-    bloc(k, "17 h 45", methode ? [`chaine/${p}-1-a-toi.png`, `images/9x16/${p}-2-piege.png`] : [`chaine/${p}-1-question.png`],
-      matin.join("\n"))
-    // Le lien des fiches (dernière ligne) une seule fois dans la semaine de fiches : le vendredi.
-    const soir = k === 4 ? J.soir : J.soir.filter((l) => !l.startsWith("D'autres Fiches"))
-    bloc(k, "20 h 30", images("9x16", new RegExp(`^${p}-\\d-reponse-soir\\.png$`)), soir.join("\n"))
+    const suite = methode ? "La méthode et la correction" : "La définition complète"
+    bloc(k, "17 h 45", [methode ? `chaine/${p}-1-a-toi.png` : `chaine/${p}-1-question.png`],
+      [J.publication[0], question, `${suite} : ${lienFiche(f.id)}`].join("\n"))
   })
 
+  const phrase = (J, motif, ou) => {
+    const m = J.publication.join(" ").match(motif)
+    if (!m) throw new Error(`${basename(dossier)}, ${ou} : phrase attendue absente (${motif})`)
+    return m[0]
+  }
+  const finJeu = `Les réponses sont dans les fiches de la semaine : ${lienMatiere}`
   if (methode) {
-    const pieges = tourner(jours[6].publication, /Réponds avec son numéro\./, "Vote dans le sondage.", "Jour 6")
-      .replace("Envoie ce post à", "Transfère ce message à")
-    bloc(5, "11 h", images("4x5", /^j6-pieges-[1-9]-.*\.png$/), pieges,
-      ["Quel piège as-tu déjà fait ? (plusieurs réponses possibles)", [...S.fiches.map((f, i) => `${i + 1} : ${f.court}`), "Aucun"]])
     bloc(6, "11 h", images("9x16", /^j7-defi-1-.*\.png$/),
-      tourner(jours[7].publication, /Note ton score sur 5 quand tu auras vu les réponses, ce soir\./, "Les réponses arrivent à 19 h.", "Jour 7"))
-    bloc(6, "19 h", images("9x16", /^j7-defi-2-.*\.png$/), jours[7].soir.join("\n"), ["Combien as-tu sur 5 ?", ["0 ou 1", "2 ou 3", "4 ou 5"]])
+      [jours[7].publication[0], phrase(jours[7], /Le défi du dimanche[^.]*\./, "Jour 7"), finJeu].join("\n"))
   } else {
     bloc(5, "11 h", images("9x16", /^j6-devine-1-.*\.png$/),
-      tourner(jours[6].publication, /Réponds de 1 à 5 en commentaire\./, "Cherche les 5 mots, les réponses arrivent à 19 h.", "Jour 6"))
-    bloc(5, "19 h", images("9x16", /^j6-devine-2-.*\.png$/), jours[6].soir.join("\n"), ["Combien as-tu sur 5 ?", ["0 ou 1", "2 ou 3", "4 ou 5"]])
-    bloc(6, "11 h", images("4x5", /^j7-recap-[1-9]-.*\.png$/),
-      tourner(jours[7].publication, /Enregistre cette publication pour tes révisions et envoie-la/,
-        "Garde ce message pour tes révisions et transfère-le", "Jour 7"))
+      [jours[6].publication[0], phrase(jours[6], /5 définitions de la semaine[^?]*\?/, "Jour 6"), finJeu].join("\n"))
   }
   return sortie.join("\n")
 }
