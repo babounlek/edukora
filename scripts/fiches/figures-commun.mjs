@@ -529,6 +529,26 @@ export function blocs({ etapes, parLigne = etapes.length, largeur = 150, hauteur
   return fig.svg()
 }
 
+/**
+ * Une frise : des repères (date ou étape) sur une ligne, leur texte au-dessus et au-dessous en alternance pour ne pas se
+ * chevaucher. reperes : [{ date, texte, couleur }] ; ils sont espacés régulièrement (une frise d'examen n'est pas à l'échelle).
+ */
+export function frise({ reperes, pas = 150, legende }) {
+  const fig = new Figure()
+  const fin = (reperes.length - 1) * pas
+  fig.trait([[-30, 0], [fin + 30, 0]], { couleur: COULEUR.trait, epaisseur: 3 })
+  fleche(fig, [fin + 20, 0], [fin + 44, 0], { epaisseur: 3 })
+  reperes.forEach((r, i) => {
+    const x = i * pas, haut = i % 2 === 0
+    const couleur = r.couleur ?? COULEUR.hyp
+    fig.disque([x, 0], 7, couleur)
+    fig.texte([x, haut ? -14 : 14], r.date, { ny: haut ? -1 : 1, taille: 16, gras: true, couleur })
+    fig.texte([x, haut ? -38 : 38], [].concat(r.texte), { ny: haut ? -1 : 1, taille: 14 })
+  })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
 // ---------------------------------------------------------------- statistiques
 
 /**

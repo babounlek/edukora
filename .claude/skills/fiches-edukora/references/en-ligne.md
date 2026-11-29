@@ -2,8 +2,11 @@
 
 Tout ce qui touche la production se fait **avec l'accord explicite de l'utilisateur**, et toujours après une
 sauvegarde. Les options SSH (hôte, clé dédiée, `known_hosts`) sont celles de
-`scripts/figures/redessiner-figure-floue/scripts/appliquer_prod.sh` ; un script Python passe au shell Django par
-`ssh … 'cd /srv/edukora && docker compose exec -T backend python manage.py shell' < script.py`. Si l'accès SSH est
+`scripts/figures/redessiner-figure-floue/scripts/appliquer_prod.sh` ; un script Python passe au shell Django **en
+argument** : `ssh … 'cd /srv/edukora && S=$(cat) && docker compose exec -T backend python manage.py shell -c "$S" </dev/null' < script.py`.
+Passé sur l'entrée standard (`… manage.py shell' < script.py`), il tombe parfois en mode interactif quand l'entrée
+n'est pas encore arrivée : chaque bloc doit alors finir par une ligne vide, sinon `SyntaxError` et rien n'est écrit
+(vu le 29/11/2026). Lis toujours la ligne `CONTROLE` : sans elle, l'écriture n'a pas eu lieu. Si l'accès SSH est
 refusé par le filtre de permissions, dis-le à l'utilisateur et arrête-toi là : ne le contourne pas.
 
 ## La sauvegarde
