@@ -752,6 +752,79 @@ export function cycle({ etapes, R = 150, largeur = 170, hauteur = 64, rx = R * 1
   return fig.svg()
 }
 
+// ---------------------------------------------------------------- langues
+
+/**
+ * Une phrase analysée : ses morceaux côte à côte, chacun souligné dans sa couleur avec son étiquette en dessous (ce
+ * qu'il fait dans la phrase : la règle appliquée). segments : [{ texte, etiquette, couleur, barre, correction }] ;
+ * barre : le mot barré (une faute), correction : le mot juste écrit au-dessus. La phrase passe à la ligne entre deux
+ * morceaux quand elle dépasse largeurMax.
+ */
+export function phraseAnnotee({ segments, largeurMax = 640, taille = 21, ecart = 12, legende }) {
+  const fig = new Figure()
+  const te = 14, he = te * 1.2
+  const items = segments.map((s) => {
+    const lignes = [].concat(s.etiquette ?? [])
+    const wt = [...s.texte].length * taille * 0.56
+    const we = Math.max(0, ...lignes.map((l) => [...l].length * te * 0.57))
+    return { ...s, lignes, wt, w: Math.max(wt, we) }
+  })
+  const rangs = [[]]
+  let x = 0
+  for (const it of items) {
+    if (x > 0 && x + it.w > largeurMax) { rangs.push([]); x = 0 }
+    rangs.at(-1).push(it)
+    x += it.w + ecart
+  }
+  let y = 0
+  for (const rang of rangs) {
+    if (rang.some((it) => it.correction)) y += taille + 4
+    let x0 = 0
+    for (const it of rang) {
+      const cx = x0 + it.w / 2, couleur = it.couleur ?? COULEUR.trait
+      const marque = it.lignes.length > 0
+      fig.texte([cx, y], it.texte, { taille, gras: marque, couleur: marque ? couleur : COULEUR.trait })
+      if (it.barre) fig.trait([[cx - it.wt / 2, y], [cx + it.wt / 2, y]], { couleur: "#b91c1c", epaisseur: 2.6 })
+      if (it.correction) fig.texte([cx, y - taille * 0.75], it.correction, { ny: -1, taille, gras: true, couleur: COULEUR.hyp })
+      if (marque) {
+        const yb = y + taille * 0.72
+        fig.trait([[cx - it.wt / 2, yb - 5], [cx - it.wt / 2, yb], [cx + it.wt / 2, yb], [cx + it.wt / 2, yb - 5]], { couleur, epaisseur: 2.2 })
+        fig.texte([cx, yb + 5], it.lignes, { ny: 1, taille: te, gras: true, couleur })
+      }
+      x0 += it.w + ecart
+    }
+    const nLignes = Math.max(0, ...rang.map((it) => it.lignes.length))
+    y += taille + 22 + nLignes * he
+  }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Un champ lexical : le thème au centre, les mots relevés autour, reliés à lui. */
+export function etoile({ theme, mots, R = 120, rx = R * 1.6, legende }) {
+  const fig = new Figure()
+  const boite = ([x, y], texte, couleur, fond, taille) => {
+    const w = [...texte].length * taille * 0.58 + 22, h = taille + 16
+    fig.trait([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]], { ferme: true, remplir: fond, couleur, epaisseur: 2 })
+    fig.texte([x, y], texte, { taille, gras: true, couleur })
+    return [w / 2, h / 2]
+  }
+  const positions = mots.map((_, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / mots.length
+    return [rx * Math.cos(a), R * Math.sin(a)]
+  })
+  const bord = ([hw, hh], d) => Math.min(hw / Math.max(Math.abs(d[0]), 1e-9), hh / Math.max(Math.abs(d[1]), 1e-9))
+  const demiTheme = [([...theme].length * 18 * 0.58 + 22) / 2, (18 + 16) / 2]
+  positions.forEach((P, i) => {
+    const d = unite(P), demiMot = [([...mots[i]].length * 16 * 0.58 + 22) / 2, (16 + 16) / 2]
+    fig.trait([fois(d, bord(demiTheme, d) + 2), plus(P, fois(d, -(bord(demiMot, d) + 2)))], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  })
+  boite([0, 0], theme, COULEUR.hyp, "#dff3e9", 18)
+  positions.forEach((P, i) => boite(P, mots[i], COULEUR.opp, "#dbe6fb", 16))
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
 // ---------------------------------------------------------------- statistiques
 
 /**

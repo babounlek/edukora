@@ -116,7 +116,9 @@ extérieure (`memos.models.valider_figure`).
   repère gradué (points, segments, vecteurs, droites, cercles, courbes coupées aux asymptotes par `branches`),
   cercle trigonométrique (points, projections, arc des solutions), tableau de variation, tableau de valeurs, diagramme
   en bâtons, histogramme, diagramme circulaire, schéma en blocs (chaîne, chaînes comparées, catégories sans flèche),
-  cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures. Ajoute au module commun ce qui manque
+  cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures, phrase analysée (`phraseAnnotee` :
+  la partie qui applique la règle soulignée et nommée, un mot barré et corrigé), champ lexical (`etoile`) ; pour les
+  langues, voir `figures-francais-bepc.mjs`. Ajoute au module commun ce qui manque
   plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie) et
   `figures-svt-bepc.mjs` (caryotype, coupes annotées, cycles, courbes d'expérience) et
   `figures-chimie-probatoire-cde.mjs` (molécules numérotées, pile, montage de dosage, verrerie, échelle des potentiels).
