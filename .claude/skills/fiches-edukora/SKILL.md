@@ -118,10 +118,15 @@ extérieure (`memos.models.valider_figure`).
   en bâtons, histogramme, diagramme circulaire, schéma en blocs (chaîne, chaînes comparées, catégories sans flèche),
   cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures, phrase analysée (`phraseAnnotee` :
   la partie qui applique la règle soulignée et nommée, un mot barré et corrigé), champ lexical (`etoile`) ; pour les
-  langues, voir `figures-francais-bepc.mjs`. Ajoute au module commun ce qui manque
-  plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie) et
-  `figures-svt-bepc.mjs` (caryotype, coupes annotées, cycles, courbes d'expérience) et
-  `figures-chimie-probatoire-cde.mjs` (molécules numérotées, pile, montage de dosage, verrerie, échelle des potentiels).
+  langues, voir `figures-francais-bepc.mjs`, pile électrochimique et bécher (`pile`, `becher`), légende reliée par un
+  trait (`renvoi`). Ajoute au module commun ce qui manque
+  plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie),
+  `figures-svt-bepc.mjs` (caryotype, coupes annotées, cycles, courbes d'expérience),
+  `figures-chimie-probatoire-cde.mjs` (molécules numérotées, montage de dosage, verrerie, échelle des potentiels) et
+  `figures-physique-probatoire-d-ti.mjs` (lentille et construction d'image calculée par la relation de conjugaison,
+  œil, lunette, microscope, réfraction, circuit série, forces sur un plan incliné, champs, courbes).
+  Une figure d'exercice ne montre que les données (objet, foyers, valeurs, « ? »), jamais la construction ni l'image.
+  Sur un axe, préfère des unités qui donnent des graduations entières (ms plutôt que 0,025 s).
   Pour des formules dans un dessin, écris les indices en Unicode (CH₃, Cu²⁺, e⁻) : le SVG n'a pas KaTeX.
 - **Une figure reste à peu près aussi haute que large** : une chaîne de quatre blocs sur une ligne devient illisible
   dans les vidéos 9:16 (vu le 29/11/2026, asepsie) ; passe-la en 2 × 2 (`parLigne: 2`).

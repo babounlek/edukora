@@ -752,6 +752,50 @@ export function cycle({ etapes, R = 150, largeur = 170, hauteur = 64, rx = R * 1
   return fig.svg()
 }
 
+// ---------------------------------------------------------------- montages (chimie, physique)
+
+/** Une légende reliée par un trait fin au point qu'elle nomme ; lignes multiples possibles. */
+export function renvoi(fig, de, vers, lignes, { couleur = COULEUR.trait, gras = true } = {}) {
+  fig.trait([de, vers], { couleur: COULEUR.aide, epaisseur: 1.2 })
+  const nx = vers[0] >= de[0] ? 1 : -1
+  lignes = [].concat(lignes)
+  lignes.forEach((l, i) => fig.texte(plus(vers, [nx * 5, i * 17]), l, { nx, taille: 15, gras: gras && i === 0, couleur: i ? COULEUR.trait : couleur }))
+}
+
+/** Un bécher posé en (x, y) (milieu du fond). */
+export function becher(fig, [x, y], { l = 90, h = 110, liquide, niveau = 70 } = {}) {
+  if (liquide) fig.trait([[x - l / 2, y], [x + l / 2, y], [x + l / 2, y - niveau], [x - l / 2, y - niveau]], { ferme: true, remplir: liquide, couleur: liquide, epaisseur: 1 })
+  fig.trait([[x - l / 2 - 6, y - h - 4], [x - l / 2, y - h], [x - l / 2, y], [x + l / 2, y], [x + l / 2, y - h]], { epaisseur: 2.2 })
+}
+
+/** Une pile : deux béchers, deux lames, le pont salin, le circuit avec le sens des électrons et du courant. */
+export function pile({ gauche, droite, reactions, legende }) {
+  const fig = new Figure()
+  const demi = (cx, m) => {
+    becher(fig, [cx, 220], { l: 120, h: 130, liquide: m.solution, niveau: 95 })
+    fig.trait([[cx - 10, 60], [cx + 10, 60], [cx + 10, 200], [cx - 10, 200]], { ferme: true, remplir: m.couleur, couleur: COULEUR.trait, epaisseur: 1.5 })
+    fig.texte([cx, 238], m.ion, { ny: 1, taille: 16, gras: true, couleur: COULEUR.opp })
+  }
+  demi(60, gauche)
+  demi(300, droite)
+  // Le pont salin : un tube en U renversé qui plonge dans les deux solutions.
+  for (const [w, c] of [[16, COULEUR.trait], [12, "#fef3c7"]]) fig.trait([[105, 190], [105, 95], [255, 95], [255, 190]], { couleur: c, epaisseur: w })
+  fig.texte([180, 112], "pont salin", { ny: 1, taille: 14, couleur: COULEUR.aide })
+  // Le circuit : du haut d'une lame à l'autre, avec un résistor.
+  fig.trait([[60, 60], [60, 20], [150, 20]], { epaisseur: 2 })
+  fig.trait([[210, 20], [300, 20], [300, 60]], { epaisseur: 2 })
+  fig.trait([[150, 10], [210, 10], [210, 30], [150, 30]], { ferme: true, remplir: "#ffffff", epaisseur: 2 })
+  fleche(fig, [80, 4], [140, 4], { couleur: COULEUR.opp, epaisseur: 2.2, pointe: 9 })
+  fig.texte([110, 0], "e⁻", { ny: -1, taille: 17, gras: true, couleur: COULEUR.opp })
+  fleche(fig, [285, 36], [225, 36], { couleur: "#b91c1c", epaisseur: 2.2, pointe: 9 })
+  fig.texte([255, 42], "courant", { ny: 1, taille: 14, gras: true, couleur: "#b91c1c" })
+  fig.texte([48, 56], gauche.nom, { nx: -1, ny: -1, taille: 17, gras: true })
+  fig.texte([312, 56], droite.nom, { nx: 1, ny: -1, taille: 17, gras: true })
+  if (reactions) reactions.forEach((t, i) => fig.texte([i ? 300 : 60, 262], [].concat(t), { ny: 1, taille: 14, couleur: i ? COULEUR.hyp : COULEUR.adj }))
+  fig.legende(legende)
+  return fig.svg()
+}
+
 // ---------------------------------------------------------------- langues
 
 /**
