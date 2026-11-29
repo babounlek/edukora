@@ -447,6 +447,12 @@ export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx,
     } else if (e.angleDroit) {
       const [V, P, Q] = e.angleDroit.map(p)
       angleDroit(fig, V, P, Q, 11)
+    } else if (e.courbe) {
+      // Une courbe donnée point par point (une vitesse par phases, une sinusoïde échantillonnée).
+      fig.trait(e.courbe.map(p), { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.epaisseur ?? 2.8 })
+    } else if (e.texte && e.en) {
+      const [nx, ny] = e.place ?? [0, 0]
+      fig.texte(plus(p(e.en), [nx * 6, ny * 6]), e.texte, { nx, ny, taille: e.taille ?? 15, gras: e.gras ?? true, couleur: e.couleur ?? COULEUR.trait })
     }
   }
   // Les points en dernier : par-dessus les traits.
@@ -455,6 +461,70 @@ export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx,
     const [nx, ny] = e.place ?? [1, -1]
     fig.texte(plus(p(e.point), [nx * 10, ny * 10]), e.nom, { nx, ny, taille: 16, gras: true, couleur: e.couleur ?? COULEUR.trait })
   }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- tracés de base (sciences, technologie)
+
+/** Un cercle (ou un disque si remplir) de centre C et de rayon R, en pixels. */
+export function cercle(fig, C, R, { couleur = COULEUR.trait, epaisseur = 2.2, remplir = "none", pointilles = false } = {}) {
+  fig.trait(arc(C, R, 0, 2 * Math.PI, Math.max(24, Math.round(R))), { couleur, epaisseur, remplir, pointilles, ferme: true })
+}
+
+/** Une flèche de P à Q (pointe en Q), ou à double pointe (cote, période). */
+export function fleche(fig, P, Q, { couleur = COULEUR.trait, epaisseur = 2.2, double = false, pointe = 10, pointilles = false } = {}) {
+  fig.trait([P, Q], { couleur, epaisseur, pointilles })
+  const tete = (bout, depuis) => {
+    const d = unite(sous(bout, depuis)), n = [-d[1], d[0]]
+    fig.trait([plus(plus(bout, fois(d, -pointe)), fois(n, pointe * 0.55)), bout, plus(plus(bout, fois(d, -pointe)), fois(n, -pointe * 0.55))], { couleur, epaisseur })
+  }
+  tete(Q, P)
+  if (double) tete(P, Q)
+}
+
+/** Des hachures à 45° dans un rectangle [x0, y0, x1, y1] (la matière coupée d'une pièce). */
+export function hachures(fig, [x0, y0, x1, y1], { pas = 8, couleur = COULEUR.trait, epaisseur = 1.2 } = {}) {
+  const [l, h] = [x1 - x0, y1 - y0]
+  for (let s = pas; s < l + h; s += pas) {
+    // La droite x − x0 + (y1 − y) = s, coupée par le rectangle.
+    const a = [x0 + Math.max(0, s - h), y1 - Math.min(h, s)]
+    const b = [x0 + Math.min(l, s), y1 - Math.max(0, s - l)]
+    fig.trait([a, b], { couleur, epaisseur })
+  }
+  fig.trait([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ferme: true, couleur, epaisseur: 1.8 })
+}
+
+/**
+ * Un schéma de principe : des blocs reliés par des flèches, de gauche à droite, sur une ou plusieurs lignes
+ * (parLigne). Chaque bloc : { titre, texte, couleur } ; le titre en gras, le texte en dessous.
+ */
+export function blocs({ etapes, parLigne = etapes.length, largeur = 150, hauteur = 70, ecart = 46, legende }) {
+  const fig = new Figure()
+  const fonds = { [COULEUR.hyp]: "#dff3e9", [COULEUR.adj]: "#fdebd0", [COULEUR.opp]: "#dbe6fb" }
+  const position = (i) => {
+    const ligne = Math.floor(i / parLigne), col = i % parLigne
+    // Les lignes paires vont de gauche à droite, les impaires reviennent (lecture en serpentin).
+    const x = (ligne % 2 === 0 ? col : parLigne - 1 - col) * (largeur + ecart)
+    return [x, ligne * (hauteur + ecart)]
+  }
+  etapes.forEach((e, i) => {
+    const [x, y] = position(i)
+    const couleur = e.couleur ?? COULEUR.trait
+    fig.trait([[x, y], [x + largeur, y], [x + largeur, y + hauteur], [x, y + hauteur]], {
+      ferme: true, remplir: fonds[couleur] ?? "#f3f4f6", couleur, epaisseur: 2,
+    })
+    const texte = [].concat(e.texte ?? [])
+    const lh = 15 * 1.18, haut = y + hauteur / 2 - (texte.length * lh) / 2
+    fig.texte([x + largeur / 2, haut], e.titre, { taille: 15, gras: true, couleur })
+    if (texte.length) fig.texte([x + largeur / 2, haut + lh / 2 + 4], texte, { ny: 1, taille: 14 })
+    if (i === etapes.length - 1) return
+    const [x2, y2] = position(i + 1)
+    if (y2 === y) {
+      const versDroite = x2 > x
+      fleche(fig, [versDroite ? x + largeur + 4 : x - 4, y + hauteur / 2], [versDroite ? x2 - 4 : x2 + largeur + 4, y + hauteur / 2], { epaisseur: 2.4 })
+    } else fleche(fig, [x + largeur / 2, y + hauteur + 4], [x2 + largeur / 2, y2 - 4], { epaisseur: 2.4 })
+  })
   if (legende) fig.legende(legende)
   return fig.svg()
 }
