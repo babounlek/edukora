@@ -6,7 +6,10 @@ sauvegarde. Les options SSH (hôte, clé dédiée, `known_hosts`) sont celles de
 argument** : `ssh … 'cd /srv/edukora && S=$(cat) && docker compose exec -T backend python manage.py shell -c "$S" </dev/null' < script.py`.
 Passé sur l'entrée standard (`… manage.py shell' < script.py`), il tombe parfois en mode interactif quand l'entrée
 n'est pas encore arrivée : chaque bloc doit alors finir par une ligne vide, sinon `SyntaxError` et rien n'est écrit
-(vu le 29/11/2026). Lis toujours la ligne `CONTROLE` : sans elle, l'écriture n'a pas eu lieu. Si l'accès SSH est
+(vu le 29/11/2026). Un argument ne dépasse pas 128 Ko : un script plus gros (une matière entière, figures comprises)
+répond `Argument list too long` et n'écrit rien. Dépose-le alors dans le conteneur, puis exécute le fichier :
+`ssh … 'cd /srv/edukora && docker compose exec -T backend sh -c "cat > /tmp/maj.py" && docker compose exec -T backend python manage.py shell -c "exec(open(\"/tmp/maj.py\", encoding=\"utf-8\").read())" </dev/null; docker compose exec -T backend rm -f /tmp/maj.py </dev/null' < script.py`
+(46 fiches de maths du Probatoire D, 490 Ko, le 29/11/2026). Lis toujours la ligne `CONTROLE` : sans elle, l'écriture n'a pas eu lieu. Si l'accès SSH est
 refusé par le filtre de permissions, dis-le à l'utilisateur et arrête-toi là : ne le contourne pas.
 
 ## La sauvegarde

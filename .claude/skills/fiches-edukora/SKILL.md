@@ -113,8 +113,13 @@ extérieure (`memos.models.valider_figure`).
   main levée ni avec une image trouvée ailleurs. Une matière = `scripts/fiches/figures-<matiere>-<examen>.mjs`, sur le
   modèle de `figures-maths-bepc.mjs`. Il importe `figures-commun.mjs` : cadrage, textes écartés des traits, cotes,
   angles, triangle rectangle, Thalès et sa réciproque, cercle et angles, pyramide et pyramide réduite, rectangle,
-  repère gradué (points, segments, vecteurs, droites), tableau de valeurs, diagramme en bâtons, diagramme circulaire.
-  Ajoute au module commun ce qui manque (circuit, schéma annoté, frise…) plutôt que de le copier.
+  repère gradué (points, segments, vecteurs, droites, cercles, courbes coupées aux asymptotes par `branches`),
+  cercle trigonométrique (points, projections, arc des solutions), tableau de variation, tableau de valeurs, diagramme
+  en bâtons, histogramme, diagramme circulaire, schéma en blocs, frise, hachures. Ajoute au module commun ce qui manque
+  plutôt que de le copier ; exemple le plus complet : `figures-maths-probatoire-d.mjs`.
+- **Un calcul long se coupe en lignes** dans l'exemple et la réponse, une égalité par ligne en répétant le membre de
+  gauche (`$Me=50+10\times\dfrac{40-36}{60-36}$` puis `$Me=50+10\times\dfrac{4}{24}\approx51{,}67$`) : sur les
+  images 4:5, KaTeX renvoie sinon « < 0 » ou « ≈ 51,67 » seuls à la ligne.
 - **Les mêmes conventions partout** : traits sombres sur fond blanc ; noms de points en italique à serif, longueurs et
   textes en sans-serif ; l'inconnue en « ? » ; chaque élément nommé dans sa couleur quand la fiche le nomme
   (hypoténuse en vert, adjacent en orange, opposé en bleu) ; une légende courte sous la figure si elle aide. Au GCE,

@@ -113,8 +113,10 @@ mesures), jamais à main levée ni avec une image trouvée ailleurs. Pour les ma
 nomme (`"figure_exemple": "figures/maths-bepc-angle-exemple.svg"`). Pour une autre matière, écris
 `scripts/fiches/figures-<matiere>-<examen>.mjs`, qui importe les outils de `scripts/fiches/figures-commun.mjs`
 (cadrage, textes écartés des traits, cotes, angles, triangle rectangle, Thalès et sa réciproque, cercle et angles,
-pyramide et pyramide réduite, rectangle, repère gradué avec points, segments, vecteurs et droites, tableau de valeurs,
-diagramme en bâtons, diagramme circulaire) ; ajoute-y ce qui manque plutôt que de copier. Une figure qui donnerait la
+pyramide et pyramide réduite, rectangle, repère gradué avec points, segments, vecteurs, droites, cercles et courbes,
+cercle trigonométrique, tableau de variation, tableau de valeurs, diagramme en bâtons, histogramme, diagramme
+circulaire, schéma en blocs, frise) ; ajoute-y ce qui manque plutôt que de copier. Un calcul qui se coupe mal sur une
+image (« < 0 » ou « ≈ 51,67 » seul à la ligne) se coupe en lignes **dans la fiche**, une égalité par ligne. Une figure qui donnerait la
 réponse de l'exercice (la droite à tracer, la plus haute barre) ne se met qu'à l'exemple. Les mêmes règles partout : traits sombres sur fond
 blanc, textes lisibles (en grand dans les images), l'inconnue en « ? », chaque élément nommé dans sa couleur quand la
 fiche les nomme, ni police web, ni image, ni lien (le site refuse une figure qui en contient :

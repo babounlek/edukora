@@ -1,7 +1,7 @@
 {
   "pays": "CM",
   "matiere": "MATHS",
-  "_commentaire": "46 fiches de MÉTHODE, Probatoire D maths (Cameroun). RÉDIGÉES par l'assistant. À RELIRE par un enseignant de mathématiques avant publication. Une session n'est citée que si une question de l'épreuve demandait cette méthode (seuil : 3 sessions). Les exercices sont tous « d'après » les sujets : les originaux sont des ressaisies d'un site tiers, et les deux seuls comparés à un scan (2004, 2022) contiennent des erreurs de nombres. Le 28/11/2026, 35 fiches ont aussi été rattachées aux sujets du Probatoire C et E (alias en R), quand une question de ces sujets demande la notion.",
+  "_commentaire": "46 fiches de MÉTHODE, Probatoire D maths (Cameroun). RÉDIGÉES par l'assistant. À RELIRE par un enseignant de mathématiques avant publication. Une session n'est citée que si une question de l'épreuve demandait cette méthode (seuil : 3 sessions). Les exercices sont tous « d'après » les sujets : les originaux sont des ressaisies d'un site tiers, et les deux seuls comparés à un scan (2004, 2022) contiennent des erreurs de nombres. Le 28/11/2026, 35 fiches ont aussi été rattachées aux sujets du Probatoire C et E (alias en R), quand une question de ces sujets demande la notion. Règle (formule, propriété, méthode) écrite avant d'être appliquée dans chaque exemple et chaque réponse, pièges dits comme l'erreur elle-même, calculs longs coupés en lignes (29/11/2026). Figures : 37 fiches ont une figure d'exemple, 9 aussi une figure d'exercice ; une figure qui donnerait la réponse de l'exercice ne va qu'à l'exemple. Sans figure : les 4 calculs littéraux (formules de duplication, forme ax + b + c/(x − d), système de trois équations, mise en équation) et les 5 fiches de suites, où tout se prouve par le calcul.",
   "epreuves": {
     "P1999": "Mathématiques Probatoire D 1999",
     "P2000": "Mathématiques Probatoire D 2000",
@@ -65,7 +65,7 @@
     {
       "terme": "Comment résoudre une équation du second degré en sin x ou cos x ?",
       "definition": "**Quand ?** L'équation contient $\\sin^2x$ et $\\sin x$ (ou la même chose avec $\\cos$).\n\n**La méthode**\n1. Se ramener à une seule ligne trigonométrique, avec $\\cos^2x=1-\\sin^2x$ si besoin.\n2. Poser $X=\\sin x$ (ou $\\cos x$), avec $-1\\le X\\le 1$.\n3. Résoudre l'équation en $X$.\n4. Rejeter les valeurs hors de $[-1\\,;1]$.\n5. Résoudre $\\sin x=\\sin a$ ou $\\cos x=\\cos a$, dans l'intervalle demandé.",
-      "exemple": "**Exemple** : $2\\sin^2x-3\\sin x+1=0$ dans $[0\\,;2\\pi[$.\n$X=1$ ou $X=\\dfrac12$.\n$S=\\left\\{\\dfrac{\\pi}{6}\\,;\\dfrac{\\pi}{2}\\,;\\dfrac{5\\pi}{6}\\right\\}$",
+      "exemple": "**Exemple** : $2\\sin^2x-3\\sin x+1=0$ dans $[0\\,;2\\pi[$.\nLa méthode : on pose $X=\\sin x$, on résout $aX^2+bX+c=0$ avec $\\Delta=b^2-4ac$, on ne garde que $-1\\le X\\le1$, puis on résout $\\sin x=X$.\n$2X^2-3X+1=0$ : $\\Delta=9-8=1$, donc $X=\\dfrac{3+1}{4}=1$ ou $X=\\dfrac{3-1}{4}=\\dfrac12$.\n$\\sin x=1$ donne $\\dfrac{\\pi}{2}$ ; $\\sin x=\\dfrac12$ donne $\\dfrac{\\pi}{6}$ et $\\dfrac{5\\pi}{6}$.\n$S=\\left\\{\\dfrac{\\pi}{6}\\,;\\dfrac{\\pi}{2}\\,;\\dfrac{5\\pi}{6}\\right\\}$",
       "epreuves": [
         "P2001",
         "P2005",
@@ -80,15 +80,16 @@
         "RCE2021",
         "RCE2023"
       ],
-      "piege": "$\\sin x=\\sin a$ donne **deux** familles : $x=a+2k\\pi$ et $x=\\pi-a+2k\\pi$. Pour le cosinus : $x=a+2k\\pi$ et $x=-a+2k\\pi$.",
+      "piege": "Oublier la deuxième famille : $\\sin x=\\sin a$ donne $x=a+2k\\pi$ **et** $x=\\pi-a+2k\\pi$ ; $\\cos x=\\cos a$ donne $x=a+2k\\pi$ **et** $x=-a+2k\\pi$.",
       "exercice": "(d'après le Probatoire D 2012) Résoudre dans $]-\\pi\\,;\\pi]$ : $2\\cos^2x-5\\cos x-7=0$.",
       "rubrique": "Trigonométrie",
-      "reponse": "$X=-1$ ou $X=\\dfrac72$. La valeur $\\dfrac72$ est rejetée. $\\cos x=-1$ donne $S=\\{\\pi\\}$."
+      "reponse": "La méthode : on pose $X=\\cos x$, on calcule $\\Delta=b^2-4ac$ et l'on ne garde que $-1\\le X\\le1$.\n$2X^2-5X-7=0$ : $\\Delta=25+56=81$, donc $X=\\dfrac{5+9}{4}=\\dfrac72$ ou $X=\\dfrac{5-9}{4}=-1$.\n$\\dfrac72>1$ est rejetée. $\\cos x=-1$ donne $x=\\pi$ : $S=\\{\\pi\\}$.",
+      "figure_exemple": "figures/maths-probd-trigo-second-degre-exemple.svg"
     },
     {
       "terme": "Comment résoudre une équation du type a cos x + b sin x = c ?",
       "definition": "**Quand ?** $\\cos x$ et $\\sin x$ sont tous les deux au degré 1.\n\n**La méthode**\n1. Calculer $r=\\sqrt{a^2+b^2}$.\n2. Chercher $\\varphi$ tel que $\\cos\\varphi=\\dfrac{a}{r}$ et $\\sin\\varphi=\\dfrac{b}{r}$.\n3. Alors $a\\cos x+b\\sin x=r\\cos(x-\\varphi)$.\n4. Résoudre $\\cos(x-\\varphi)=\\dfrac{c}{r}$.\n\nL'équation n'a de solution que si $|c|\\le r$.",
-      "exemple": "**Exemple** : $\\cos x+\\sin x=1$.\n$r=\\sqrt2$ et $\\varphi=\\dfrac{\\pi}{4}$.\n$\\cos\\left(x-\\dfrac{\\pi}{4}\\right)=\\dfrac{\\sqrt2}{2}$, donc $x=\\dfrac{\\pi}{2}+2k\\pi$ ou $x=2k\\pi$.",
+      "exemple": "**Exemple** : $\\cos x+\\sin x=1$.\nLa formule : $a\\cos x+b\\sin x=r\\cos(x-\\varphi)$, avec $r=\\sqrt{a^2+b^2}$, $\\cos\\varphi=\\dfrac ar$ et $\\sin\\varphi=\\dfrac br$.\nIci $r=\\sqrt{1+1}=\\sqrt2$ et $\\cos\\varphi=\\sin\\varphi=\\dfrac{\\sqrt2}{2}$, donc $\\varphi=\\dfrac{\\pi}{4}$.\n$\\cos\\left(x-\\dfrac{\\pi}{4}\\right)=\\dfrac{\\sqrt2}{2}$, donc $x-\\dfrac{\\pi}{4}=\\pm\\dfrac{\\pi}{4}+2k\\pi$ : $x=\\dfrac{\\pi}{2}+2k\\pi$ ou $x=2k\\pi$.",
       "epreuves": [
         "P2000",
         "P2002",
@@ -100,15 +101,17 @@
         "RCE2006",
         "RC2026"
       ],
-      "piege": "Dans $r\\cos(x-\\varphi)$, le signe est « moins ». Si l'énoncé demande la forme $\\cos(x+a)$, alors $a=-\\varphi$.",
+      "piege": "Écrire $r\\cos(x+\\varphi)$ : dans la formule, le signe est « moins ». Si l'énoncé demande la forme $\\cos(x+a)$, alors $a=-\\varphi$.",
       "exercice": "(d'après le Probatoire D 2023) Résoudre dans $[0\\,;2\\pi[$ : $\\sqrt3\\cos x+\\sin x=1$.",
       "rubrique": "Trigonométrie",
-      "reponse": "$2\\cos\\left(x-\\dfrac{\\pi}{6}\\right)=1$, donc $x-\\dfrac{\\pi}{6}=\\pm\\dfrac{\\pi}{3}+2k\\pi$. $S=\\left\\{\\dfrac{\\pi}{2}\\,;\\dfrac{11\\pi}{6}\\right\\}$."
+      "reponse": "La formule : $a\\cos x+b\\sin x=r\\cos(x-\\varphi)$ avec $r=\\sqrt{a^2+b^2}$. Ici $r=\\sqrt{3+1}=2$, $\\cos\\varphi=\\dfrac{\\sqrt3}{2}$, $\\sin\\varphi=\\dfrac12$, donc $\\varphi=\\dfrac{\\pi}{6}$.\n$2\\cos\\left(x-\\dfrac{\\pi}{6}\\right)=1$, donc $x-\\dfrac{\\pi}{6}=\\pm\\dfrac{\\pi}{3}+2k\\pi$.\nDans $[0\\,;2\\pi[$ : $S=\\left\\{\\dfrac{\\pi}{2}\\,;\\dfrac{11\\pi}{6}\\right\\}$.",
+      "figure_exemple": "figures/maths-probd-a-cos-b-sin-exemple.svg",
+      "figure_exercice": "figures/maths-probd-a-cos-b-sin-exercice.svg"
     },
     {
       "terme": "Comment placer les solutions sur le cercle trigonométrique ?",
       "definition": "**Quand ?** La question suit la résolution d'une équation.\n\n**La méthode**\n1. Tracer un cercle de rayon 1 (ou l'unité demandée) et ses deux axes.\n2. L'angle $0$ est à droite. On tourne dans le sens contraire des aiguilles d'une montre.\n3. Pour $\\sin x=s$, couper le cercle par la droite horizontale d'ordonnée $s$.\n4. Pour $\\cos x=c$, le couper par la droite verticale d'abscisse $c$.\n5. Placer chaque solution et écrire son nom à côté du point.",
-      "exemple": "**Exemple** : $\\dfrac{\\pi}{6}$ et $\\dfrac{5\\pi}{6}$ ont la même ordonnée $\\dfrac12$ : les deux points sont symétriques par rapport à l'axe vertical.",
+      "exemple": "**Exemple** : $\\dfrac{\\pi}{6}$ et $\\dfrac{5\\pi}{6}$.\nLa règle : le point du cercle associé à $\\theta$ a pour coordonnées $(\\cos\\theta\\,;\\sin\\theta)$.\nLes points sont $\\left(\\dfrac{\\sqrt3}{2}\\,;\\dfrac12\\right)$ et $\\left(-\\dfrac{\\sqrt3}{2}\\,;\\dfrac12\\right)$ : même ordonnée $\\dfrac12$, ils sont symétriques par rapport à l'axe vertical.",
       "epreuves": [
         "P2000",
         "P2001",
@@ -127,15 +130,16 @@
         "RCE2021",
         "RCE2023"
       ],
-      "piege": "Deux solutions qui diffèrent de $2\\pi$ donnent le **même** point. Compter les points, pas les écritures.",
+      "piege": "Compter deux points pour deux solutions qui diffèrent de $2\\pi$ : elles donnent le **même** point.",
       "exercice": "(d'après le Probatoire D 2008) Une équation a pour solutions $\\dfrac{\\pi}{4}$ ; $\\dfrac{2\\pi}{3}$ ; $\\dfrac{4\\pi}{3}$ ; $\\dfrac{7\\pi}{4}$. Donner les coordonnées des quatre points.",
       "rubrique": "Trigonométrie",
-      "reponse": "$\\left(\\dfrac{\\sqrt2}{2}\\,;\\dfrac{\\sqrt2}{2}\\right)$ ; $\\left(-\\dfrac12\\,;\\dfrac{\\sqrt3}{2}\\right)$ ; $\\left(-\\dfrac12\\,;-\\dfrac{\\sqrt3}{2}\\right)$ ; $\\left(\\dfrac{\\sqrt2}{2}\\,;-\\dfrac{\\sqrt2}{2}\\right)$."
+      "reponse": "La règle : le point associé à $\\theta$ a pour coordonnées $(\\cos\\theta\\,;\\sin\\theta)$.\n$\\left(\\dfrac{\\sqrt2}{2}\\,;\\dfrac{\\sqrt2}{2}\\right)$ ; $\\left(-\\dfrac12\\,;\\dfrac{\\sqrt3}{2}\\right)$ ; $\\left(-\\dfrac12\\,;-\\dfrac{\\sqrt3}{2}\\right)$ ; $\\left(\\dfrac{\\sqrt2}{2}\\,;-\\dfrac{\\sqrt2}{2}\\right)$.",
+      "figure_exemple": "figures/maths-probd-cercle-trigo-exemple.svg"
     },
     {
       "terme": "Comment résoudre une équation en cos 2x ou cos 3x ?",
       "definition": "**Quand ?** L'inconnue apparaît sous la forme $2x$, $3x$, ou $nx$.\n\n**La méthode**\n1. Poser $u=nx$ et résoudre l'équation en $u$, avec les $2k\\pi$.\n2. Revenir à $x$ en divisant **tous** les termes par $n$, y compris $2k\\pi$.\n3. Donner à $k$ des valeurs entières pour garder les solutions de l'intervalle demandé.",
-      "exemple": "**Exemple** : $\\cos2x=\\dfrac12$ dans $[0\\,;2\\pi[$.\n$2x=\\pm\\dfrac{\\pi}{3}+2k\\pi$, donc $x=\\pm\\dfrac{\\pi}{6}+k\\pi$.\n$S=\\left\\{\\dfrac{\\pi}{6}\\,;\\dfrac{5\\pi}{6}\\,;\\dfrac{7\\pi}{6}\\,;\\dfrac{11\\pi}{6}\\right\\}$",
+      "exemple": "**Exemple** : $\\cos2x=\\dfrac12$ dans $[0\\,;2\\pi[$.\nLa règle : $\\cos X=\\cos a$ équivaut à $X=\\pm a+2k\\pi$ ; on divise ensuite par 2, $2k\\pi$ compris.\n$2x=\\pm\\dfrac{\\pi}{3}+2k\\pi$, donc $x=\\pm\\dfrac{\\pi}{6}+k\\pi$.\n$S=\\left\\{\\dfrac{\\pi}{6}\\,;\\dfrac{5\\pi}{6}\\,;\\dfrac{7\\pi}{6}\\,;\\dfrac{11\\pi}{6}\\right\\}$",
       "epreuves": [
         "P2007",
         "P2010",
@@ -151,12 +155,13 @@
       "piege": "Oublier de diviser $2k\\pi$ fait perdre des solutions : avec $2x$, on en trouve souvent quatre sur un tour.",
       "exercice": "(d'après le Probatoire D 2026) Résoudre dans $[0\\,;2\\pi[$ : $\\sin2x=-\\dfrac12$.",
       "rubrique": "Trigonométrie",
-      "reponse": "$2x=-\\dfrac{\\pi}{6}+2k\\pi$ ou $2x=\\dfrac{7\\pi}{6}+2k\\pi$. $S=\\left\\{\\dfrac{7\\pi}{12}\\,;\\dfrac{11\\pi}{12}\\,;\\dfrac{19\\pi}{12}\\,;\\dfrac{23\\pi}{12}\\right\\}$."
+      "reponse": "La règle : $\\sin X=\\sin a$ équivaut à $X=a+2k\\pi$ ou $X=\\pi-a+2k\\pi$. Ici $a=-\\dfrac{\\pi}{6}$.\n$2x=-\\dfrac{\\pi}{6}+2k\\pi$ ou $2x=\\dfrac{7\\pi}{6}+2k\\pi$, donc $x=-\\dfrac{\\pi}{12}+k\\pi$ ou $x=\\dfrac{7\\pi}{12}+k\\pi$.\n$S=\\left\\{\\dfrac{7\\pi}{12}\\,;\\dfrac{11\\pi}{12}\\,;\\dfrac{19\\pi}{12}\\,;\\dfrac{23\\pi}{12}\\right\\}$.",
+      "figure_exemple": "figures/maths-probd-cos-2x-exemple.svg"
     },
     {
       "terme": "Comment utiliser les formules d'addition et de duplication ?",
       "definition": "**Les formules**\n- $\\cos(a+b)=\\cos a\\cos b-\\sin a\\sin b$\n- $\\cos(a-b)=\\cos a\\cos b+\\sin a\\sin b$\n- $\\sin(a+b)=\\sin a\\cos b+\\cos a\\sin b$\n- $\\sin2a=2\\sin a\\cos a$\n- $\\cos2a=2\\cos^2a-1=1-2\\sin^2a$\n\n**La méthode**\n1. Regarder ce que demande la forme finale ($\\sin x$ seul, $\\cos2x$ seul…).\n2. Choisir la formule de $\\cos2a$ qui donne cette forme.\n3. Développer, puis réduire.",
-      "exemple": "**Exemple** : $\\cos2x+3\\sin x+1$\n$=1-2\\sin^2x+3\\sin x+1$\n$=-2\\sin^2x+3\\sin x+2$",
+      "exemple": "**Exemple** : écrire $\\cos2x+3\\sin x+1$ en fonction de $\\sin x$.\nLa formule : $\\cos2a=1-2\\sin^2a=2\\cos^2a-1$.\n$\\cos2x+3\\sin x+1=1-2\\sin^2x+3\\sin x+1$\n$=-2\\sin^2x+3\\sin x+2$",
       "epreuves": [
         "P2003",
         "P2011",
@@ -178,29 +183,30 @@
         "RCE2019",
         "RC2026"
       ],
-      "piege": "$\\cos2x$ ne vaut pas $2\\cos x$. Dans $\\cos4x$, la formule donne $2\\cos^22x-1$.",
+      "piege": "Écrire $\\cos2x=2\\cos x$. Dans $\\cos4x$, la formule donne $2\\cos^22x-1$.",
       "exercice": "(d'après le Probatoire D 2012) Écrire $p(x)=\\cos4x-5\\cos2x-6$ en fonction de $\\cos2x$ seulement.",
       "rubrique": "Trigonométrie",
-      "reponse": "$\\cos4x=2\\cos^22x-1$, donc $p(x)=2\\cos^22x-5\\cos2x-7$."
+      "reponse": "La formule : $\\cos2a=2\\cos^2a-1$, avec $a=2x$ : $\\cos4x=2\\cos^22x-1$.\n$p(x)=2\\cos^22x-1-5\\cos2x-6=2\\cos^22x-5\\cos2x-7$."
     },
     {
       "terme": "Comment résoudre une inéquation trigonométrique ?",
       "definition": "**Quand ?** On demande où une expression en $\\sin x$ ou $\\cos x$ est positive ou négative.\n\n**La méthode**\n1. Se ramener à des facteurs simples, comme $(1+2\\cos x)(\\cos x-2)$.\n2. Repérer les facteurs de signe constant : $\\cos x-2$ est toujours négatif.\n3. Il reste une condition du type $\\cos x<c$ ou $\\sin x>s$.\n4. Résoudre l'égalité, placer les points sur le cercle.\n5. Lire l'arc qui convient, et écrire l'intervalle. Les bornes sont ouvertes si l'inégalité est stricte.",
-      "exemple": "**Exemple** : $\\sin x>\\dfrac12$ dans $[0\\,;2\\pi[$.\n$\\sin x=\\dfrac12$ pour $\\dfrac{\\pi}{6}$ et $\\dfrac{5\\pi}{6}$.\n$S=\\left]\\dfrac{\\pi}{6}\\,;\\dfrac{5\\pi}{6}\\right[$",
+      "exemple": "**Exemple** : $\\sin x>\\dfrac12$ dans $[0\\,;2\\pi[$.\nLa méthode : résoudre l'équation $\\sin x=\\dfrac12$, placer les points sur le cercle, puis lire l'arc où les ordonnées dépassent $\\dfrac12$.\n$\\sin x=\\dfrac12$ pour $\\dfrac{\\pi}{6}$ et $\\dfrac{5\\pi}{6}$ ; l'arc du haut entre eux convient.\n$S=\\left]\\dfrac{\\pi}{6}\\,;\\dfrac{5\\pi}{6}\\right[$",
       "epreuves": [
         "P2022",
         "P2024",
         "P2026"
       ],
-      "piege": "En divisant par un nombre négatif, l'inégalité change de sens.",
+      "piege": "Diviser par $\\cos x-2$, qui est négatif, sans changer le sens de l'inégalité.",
       "exercice": "(d'après le Probatoire D 2024) Résoudre dans $[0\\,;2\\pi[$ : $(1+2\\cos x)(\\cos x-2)>0$.",
       "rubrique": "Trigonométrie",
-      "reponse": "$\\cos x-2<0$, il faut donc $1+2\\cos x<0$, soit $\\cos x<-\\dfrac12$. $S=\\left]\\dfrac{2\\pi}{3}\\,;\\dfrac{4\\pi}{3}\\right[$."
+      "reponse": "La règle : un produit est positif quand ses deux facteurs ont le même signe.\n$\\cos x-2<0$ pour tout $x$, il faut donc $1+2\\cos x<0$, soit $\\cos x<-\\dfrac12$.\n$S=\\left]\\dfrac{2\\pi}{3}\\,;\\dfrac{4\\pi}{3}\\right[$.",
+      "figure_exemple": "figures/maths-probd-inequation-trigo-exemple.svg"
     },
     {
       "terme": "Comment trouver et construire un barycentre ?",
       "definition": "**Quand ?** On donne des points pondérés, avec une somme des coefficients **non nulle**.\n\n**La méthode**\n1. Écrire la définition : $a\\vec{GA}+b\\vec{GB}+c\\vec{GC}=\\vec0$.\n2. Avec deux points : $\\vec{AG}=\\dfrac{b}{a+b}\\vec{AB}$.\n3. Avec trois points : remplacer deux d'entre eux par leur barycentre, affecté de la somme de leurs coefficients.\n4. Dans un repère : $x_G=\\dfrac{ax_A+bx_B+cx_C}{a+b+c}$, de même pour $y_G$.",
-      "exemple": "**Exemple** : $G=\\text{bar}\\{(A,2)\\,;(B,-1)\\}$.\n$\\vec{AG}=\\dfrac{-1}{1}\\vec{AB}=-\\vec{AB}$ : $G$ est le symétrique de $B$ par rapport à $A$.",
+      "exemple": "**Exemple** : $G=\\text{bar}\\{(A,2)\\,;(B,-1)\\}$.\nLa formule : si $a+b\\ne0$, $G=\\text{bar}\\{(A,a)\\,;(B,b)\\}$ vérifie $\\vec{AG}=\\dfrac{b}{a+b}\\vec{AB}$.\n$a+b=1$, donc $\\vec{AG}=\\dfrac{-1}{1}\\vec{AB}=-\\vec{AB}$ : $G$ est le symétrique de $B$ par rapport à $A$.",
       "epreuves": [
         "P2001",
         "P2002",
@@ -216,15 +222,17 @@
         "RCE2017",
         "RC2026"
       ],
-      "piege": "Si la somme des coefficients est nulle, le barycentre **n'existe pas**. Un coefficient négatif place souvent $G$ en dehors du segment.",
+      "piege": "Chercher le barycentre quand la somme des coefficients est nulle : il n'existe pas. Et placer $G$ entre $A$ et $B$ alors qu'un coefficient est négatif : il est en dehors du segment.",
       "exercice": "(d'après le Probatoire D 2006) $A(-2\\,;1)$, $B(2\\,;1)$, $S(3\\,;-1)$. Calculer les coordonnées de $G=\\text{bar}\\{(A,2)\\,;(B,-5)\\,;(S,1)\\}$.",
       "rubrique": "Géométrie",
-      "reponse": "La somme vaut $-2$. $x_G=\\dfrac{-4-10+3}{-2}=\\dfrac{11}{2}$ et $y_G=\\dfrac{2-5-1}{-2}=2$."
+      "reponse": "La formule : $x_G=\\dfrac{a\\,x_A+b\\,x_B+c\\,x_S}{a+b+c}$, et de même pour $y_G$. La somme vaut $2-5+1=-2$.\n$x_G=\\dfrac{2(-2)-5(2)+3}{-2}=\\dfrac{-11}{-2}=\\dfrac{11}{2}$ et $y_G=\\dfrac{2-5-1}{-2}=2$.",
+      "figure_exemple": "figures/maths-probd-barycentre-exemple.svg",
+      "figure_exercice": "figures/maths-probd-barycentre-exercice.svg"
     },
     {
       "terme": "Comment montrer qu'un point est le barycentre de deux points ?",
       "definition": "**Quand ?** On donne une égalité de vecteurs, ou la position d'un point sur une droite.\n\n**La méthode**\n1. Partir de l'égalité donnée.\n2. Faire passer par le point étudié, avec la relation de Chasles.\n3. Tout mettre dans le même membre pour obtenir $a\\vec{PA}+b\\vec{PB}=\\vec0$.\n4. Vérifier que $a+b\\ne0$.\n5. Conclure : $P=\\text{bar}\\{(A,a)\\,;(B,b)\\}$.",
-      "exemple": "**Exemple** : $\\vec{AK}=\\dfrac13\\vec{AB}$.\n$3\\vec{AK}=\\vec{AK}+\\vec{KB}$, donc $2\\vec{AK}=\\vec{KB}$, soit $2\\vec{KA}+\\vec{KB}=\\vec0$.\n$K=\\text{bar}\\{(A,2)\\,;(B,1)\\}$",
+      "exemple": "**Exemple** : $\\vec{AK}=\\dfrac13\\vec{AB}$.\nLa règle : $K=\\text{bar}\\{(A,a)\\,;(B,b)\\}$ si et seulement si $a\\vec{KA}+b\\vec{KB}=\\vec0$.\n$3\\vec{AK}=\\vec{AK}+\\vec{KB}$, donc $2\\vec{AK}=\\vec{KB}$, soit $2\\vec{KA}+\\vec{KB}=\\vec0$.\n$K=\\text{bar}\\{(A,2)\\,;(B,1)\\}$",
       "epreuves": [
         "P2010",
         "P2022",
@@ -237,15 +245,17 @@
         "RCE2024",
         "RC2026"
       ],
-      "piege": "Le plus grand coefficient va au point **le plus proche**. Ici $K$ est plus près de $A$.",
+      "piege": "Donner le plus grand coefficient au point le plus éloigné : il va au point le plus **proche** (ici $A$).",
       "exercice": "(d'après le Probatoire D 2026) $A'$ est sur $[BC]$, avec $BC=9$ et $BA'=3$. Écrire $A'$ comme barycentre de $B$ et $C$.",
       "rubrique": "Géométrie",
-      "reponse": "$A'C=6=2\\times BA'$, donc $2\\vec{A'B}+\\vec{A'C}=\\vec0$ : $A'=\\text{bar}\\{(B,2)\\,;(C,1)\\}$."
+      "reponse": "La règle : on cherche $a$ et $b$ tels que $a\\vec{A'B}+b\\vec{A'C}=\\vec0$.\n$A'C=9-3=6=2\\times BA'$, et $\\vec{A'B}$, $\\vec{A'C}$ sont de sens contraires : $2\\vec{A'B}+\\vec{A'C}=\\vec0$.\n$A'=\\text{bar}\\{(B,2)\\,;(C,1)\\}$.",
+      "figure_exemple": "figures/maths-probd-barycentre-deux-points-exemple.svg",
+      "figure_exercice": "figures/maths-probd-barycentre-deux-points-exercice.svg"
     },
     {
       "terme": "Comment prouver un milieu, un alignement ou un concours avec les barycentres ?",
       "definition": "**L'idée** : l'associativité. On peut remplacer deux points pondérés par leur barycentre, affecté de la somme des coefficients (si elle n'est pas nulle).\n\n**La méthode**\n1. Écrire $G$ comme barycentre de tous les points.\n2. Regrouper deux points et nommer leur barycentre $P$.\n3. $G$ est alors barycentre de $P$ et des autres points.\n4. Si $G=\\text{bar}\\{(P,p)\\,;(Q,q)\\}$, alors $G$, $P$, $Q$ sont alignés ; si $p=q$, $G$ est le milieu de $[PQ]$.\n5. Pour un concours, refaire le regroupement de trois façons.",
-      "exemple": "**Exemple** : $G=\\text{bar}\\{(A,2)\\,;(B,1)\\,;(C,1)\\}$ et $I$ milieu de $[BC]$.\n$I$ porte le coefficient $2$, donc $G=\\text{bar}\\{(A,2)\\,;(I,2)\\}$ : $G$ est le milieu de $[AI]$.",
+      "exemple": "**Exemple** : $G=\\text{bar}\\{(A,2)\\,;(B,1)\\,;(C,1)\\}$ et $I$ milieu de $[BC]$.\nLa règle (associativité) : on peut remplacer deux points par leur barycentre, affecté de la somme de leurs coefficients.\n$I=\\text{bar}\\{(B,1)\\,;(C,1)\\}$ porte le coefficient $2$, donc $G=\\text{bar}\\{(A,2)\\,;(I,2)\\}$ : $G$ est le milieu de $[AI]$.",
       "epreuves": [
         "P2016",
         "P2017",
@@ -259,15 +269,16 @@
         "RCE2024",
         "RC2026"
       ],
-      "piege": "Avant de regrouper, vérifier que la somme des deux coefficients n'est pas nulle.",
+      "piege": "Regrouper deux points dont les coefficients ont une somme nulle : leur barycentre n'existe pas.",
       "exercice": "(d'après le Probatoire D 2016) $G=\\text{bar}\\{(A,2)\\,;(B,1)\\,;(E,1)\\}$ et $I$ est le milieu de $[BE]$. Situer $G$.",
       "rubrique": "Géométrie",
-      "reponse": "$I=\\text{bar}\\{(B,1)\\,;(E,1)\\}$ porte le coefficient $2$. $G=\\text{bar}\\{(A,2)\\,;(I,2)\\}$ : $G$ est le milieu de $[AI]$."
+      "reponse": "La règle (associativité) : $I=\\text{bar}\\{(B,1)\\,;(E,1)\\}$ remplace $B$ et $E$ avec le coefficient $1+1=2$.\n$G=\\text{bar}\\{(A,2)\\,;(I,2)\\}$ : $G$ est le milieu de $[AI]$.",
+      "figure_exemple": "figures/maths-probd-barycentre-associativite-exemple.svg"
     },
     {
       "terme": "Comment trouver l'ensemble des points M tels que MA² + MB² = k ?",
       "definition": "**La méthode**\n1. Prendre $I$, milieu de $[AB]$.\n2. Écrire $MA^2+MB^2=2MI^2+\\dfrac{AB^2}{2}$.\n3. L'égalité devient $MI^2=\\dfrac12\\left(k-\\dfrac{AB^2}{2}\\right)$.\n4. Conclure selon le second membre :\n- positif : cercle de centre $I$ ;\n- nul : le seul point $I$ ;\n- négatif : ensemble vide.\n\nAvec des coefficients ($2MA^2+MB^2$), prendre $G=\\text{bar}\\{(A,2)\\,;(B,1)\\}$ et introduire $G$ dans chaque vecteur.",
-      "exemple": "**Exemple** : $AB=4$ et $MA^2+MB^2=26$.\n$2MI^2+8=26$, donc $MI^2=9$ : cercle de centre $I$, de rayon $3$.",
+      "exemple": "**Exemple** : $AB=4$ et $MA^2+MB^2=26$.\nLa formule : avec $I$ milieu de $[AB]$, $MA^2+MB^2=2MI^2+\\dfrac{AB^2}{2}$.\n$2MI^2+\\dfrac{16}{2}=26$, donc $2MI^2=18$ et $MI^2=9$ : cercle de centre $I$, de rayon $3$.",
       "epreuves": [
         "P2001",
         "P2002",
@@ -291,29 +302,31 @@
         "RCE2017",
         "RCE2019"
       ],
-      "piege": "$MI^2=9$ donne un rayon égal à $3$, pas à $9$. Ne pas oublier de donner le centre **et** le rayon.",
+      "piege": "Donner $9$ comme rayon parce que $MI^2=9$ : le rayon est $3$. Et oublier le centre : il faut le centre **et** le rayon.",
       "exercice": "(d'après le Probatoire D 2025) $AC=10$, $O$ milieu de $[AC]$. Déterminer l'ensemble des points $M$ tels que $MA^2+MC^2=100$.",
       "rubrique": "Géométrie",
-      "reponse": "$2MO^2+50=100$, donc $MO=5$ : cercle de centre $O$, de rayon $5$."
+      "reponse": "La formule : avec $O$ milieu de $[AC]$, $MA^2+MC^2=2MO^2+\\dfrac{AC^2}{2}$.\n$2MO^2+\\dfrac{100}{2}=100$, donc $MO^2=25$ et $MO=5$ : cercle de centre $O$, de rayon $5$.",
+      "figure_exemple": "figures/maths-probd-ensemble-somme-carres-exemple.svg"
     },
     {
       "terme": "Comment trouver l'ensemble des points M tels que MA.MB = k (produit scalaire) ?",
       "definition": "**La méthode**\n1. Prendre $I$, milieu de $[AB]$.\n2. Écrire $\\vec{MA}\\cdot\\vec{MB}=MI^2-\\dfrac{AB^2}{4}$.\n3. L'égalité devient $MI^2=k+\\dfrac{AB^2}{4}$.\n4. Si ce nombre est positif, on obtient un cercle de centre $I$.\n\nQuand $k=0$, c'est le cercle de **diamètre** $[AB]$.",
-      "exemple": "**Exemple** : $AB=6$ et $\\vec{MA}\\cdot\\vec{MB}=16$.\n$MI^2=16+9=25$ : cercle de centre $I$, de rayon $5$.",
+      "exemple": "**Exemple** : $AB=6$ et $\\vec{MA}\\cdot\\vec{MB}=16$.\nLa formule : avec $I$ milieu de $[AB]$, $\\vec{MA}\\cdot\\vec{MB}=MI^2-\\dfrac{AB^2}{4}$.\n$MI^2-\\dfrac{36}{4}=16$, donc $MI^2=25$ : cercle de centre $I$, de rayon $5$.",
       "epreuves": [
         "P2001",
         "P2006",
         "P2008"
       ],
-      "piege": "Ne pas confondre avec $MA^2+MB^2$ : ici on retranche $\\dfrac{AB^2}{4}$.",
+      "piege": "Confondre avec $MA^2+MB^2$ : pour le produit scalaire, on retranche $\\dfrac{AB^2}{4}$.",
       "exercice": "(d'après le Probatoire D 2001) $AB=5$. Déterminer l'ensemble des points $M$ tels que $\\vec{MA}\\cdot\\vec{MB}=\\dfrac{11}{4}$.",
       "rubrique": "Géométrie",
-      "reponse": "$MI^2=\\dfrac{11}{4}+\\dfrac{25}{4}=9$ : cercle de centre $I$, de rayon $3$."
+      "reponse": "La formule : $\\vec{MA}\\cdot\\vec{MB}=MI^2-\\dfrac{AB^2}{4}$, avec $\\dfrac{AB^2}{4}=\\dfrac{25}{4}$.\n$MI^2=\\dfrac{11}{4}+\\dfrac{25}{4}=9$ : cercle de centre $I$, de rayon $3$.",
+      "figure_exemple": "figures/maths-probd-ensemble-produit-scalaire-exemple.svg"
     },
     {
       "terme": "Comment trouver un ensemble défini par une égalité de normes de vecteurs ?",
       "definition": "**La méthode**\n1. Pour chaque somme, regarder la **somme des coefficients**.\n2. Si elle vaut $s\\ne0$ : la somme se réduit à $s\\,\\vec{MG}$, où $G$ est le barycentre.\n3. Si elle est nulle : la somme est un vecteur **fixe**, qui ne dépend pas de $M$ (le calculer avec Chasles).\n4. Conclure :\n- $MG=r$ (nombre fixe positif) : cercle de centre $G$, de rayon $r$ ;\n- $MG=MH$ : médiatrice de $[GH]$.",
-      "exemple": "**Exemple** : $\\|\\vec{MF}+\\vec{MG}\\|=\\|2\\vec{MF}-2\\vec{ME}\\|$, $I$ milieu de $[FG]$.\nGauche : $2MI$. Droite (somme nulle) : $2EF$.\n$MI=EF$ : cercle de centre $I$, de rayon $EF$.",
+      "exemple": "**Exemple** : $\\|\\vec{MF}+\\vec{MG}\\|=\\|2\\vec{MF}-2\\vec{ME}\\|$, $I$ milieu de $[FG]$.\nLes règles : si $a+b\\ne0$, $a\\vec{MA}+b\\vec{MB}=(a+b)\\vec{MG'}$ ($G'$ barycentre) ; si $a+b=0$, le vecteur ne dépend pas de $M$.\nGauche : $\\vec{MF}+\\vec{MG}=2\\vec{MI}$. Droite (somme nulle) : $2\\vec{MF}-2\\vec{ME}=2\\vec{EF}$.\n$2MI=2EF$, donc $MI=EF$ : cercle de centre $I$, de rayon $EF$.",
       "epreuves": [
         "P2020",
         "P2021",
@@ -324,15 +337,16 @@
         "RCE2013",
         "RCE2024"
       ],
-      "piege": "La norme d'un vecteur $s\\,\\vec{MG}$ est $|s|\\,MG$ : prendre la valeur absolue de $s$.",
+      "piege": "Écrire $\\|s\\,\\vec{MG}\\|=s\\,MG$ avec $s$ négatif : la norme est $|s|\\,MG$.",
       "exercice": "(d'après le Probatoire D 2024) $G=\\text{bar}\\{(A,2)\\,;(B,1)\\,;(C,1)\\}$. Déterminer l'ensemble des points $M$ tels que $\\|2\\vec{MA}+\\vec{MB}+\\vec{MC}\\|=BC$.",
       "rubrique": "Géométrie",
-      "reponse": "$4MG=BC$, donc $MG=\\dfrac{BC}{4}$ : cercle de centre $G$, de rayon $\\dfrac{BC}{4}$."
+      "reponse": "La règle : $2\\vec{MA}+\\vec{MB}+\\vec{MC}=(2+1+1)\\vec{MG}=4\\vec{MG}$, car $G$ est le barycentre.\n$4MG=BC$, donc $MG=\\dfrac{BC}{4}$ : cercle de centre $G$, de rayon $\\dfrac{BC}{4}$.",
+      "figure_exemple": "figures/maths-probd-ensemble-normes-exemple.svg"
     },
     {
       "terme": "Comment trouver une équation d'un cercle et le reconnaître ?",
       "definition": "**La formule** : le cercle de centre $\\Omega(a\\,;b)$ et de rayon $r$ a pour équation $(x-a)^2+(y-b)^2=r^2$.\n\n**Reconnaître un cercle** dans $x^2+y^2+\\alpha x+\\beta y+\\gamma=0$\n1. Regrouper les termes en $x$, puis en $y$.\n2. Compléter les deux carrés.\n3. Lire le centre et le rayon.\n\nUn cercle **tangent** à une droite a pour rayon la distance du centre à cette droite.",
-      "exemple": "**Exemple** : $x^2+y^2-2x-4y=0$.\n$(x-1)^2+(y-2)^2=5$ : centre $(1\\,;2)$, rayon $\\sqrt5$.",
+      "exemple": "**Exemple** : $x^2+y^2-2x-4y=0$.\nLa règle : le cercle de centre $(a\\,;b)$ et de rayon $r$ a pour équation $(x-a)^2+(y-b)^2=r^2$.\n$x^2-2x=(x-1)^2-1$ et $y^2-4y=(y-2)^2-4$, donc $(x-1)^2+(y-2)^2=5$ : centre $(1\\,;2)$, rayon $\\sqrt5$.",
       "epreuves": [
         "P2006",
         "P2008",
@@ -348,29 +362,32 @@
         "RCE2020",
         "RCE2023"
       ],
-      "piege": "Les signes changent : $(x-1)^2$ correspond à un centre d'abscisse $+1$.",
+      "piege": "Lire un centre d'abscisse $-1$ dans $(x-1)^2$ : c'est $+1$. Les signes changent.",
       "exercice": "(d'après le Probatoire D 2009) Donner une équation du cercle de centre $I(-2\\,;-1)$ et de rayon $2$.",
       "rubrique": "Géométrie",
-      "reponse": "$(x+2)^2+(y+1)^2=4$, soit $x^2+y^2+4x+2y+1=0$."
+      "reponse": "La règle : $(x-a)^2+(y-b)^2=r^2$, avec $a=-2$, $b=-1$ et $r=2$.\n$(x+2)^2+(y+1)^2=4$, soit $x^2+y^2+4x+2y+1=0$.",
+      "figure_exemple": "figures/maths-probd-equation-cercle-exemple.svg",
+      "figure_exercice": "figures/maths-probd-equation-cercle-exercice.svg"
     },
     {
       "terme": "Comment reconnaître la nature d'un triangle dans un repère ?",
       "definition": "**La méthode**\n1. Calculer les trois longueurs avec $AB=\\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}$.\n2. Deux longueurs égales : triangle isocèle.\n3. Comparer le carré du plus grand côté avec la somme des deux autres carrés : s'ils sont égaux, le triangle est rectangle.\n4. Préciser le sommet de l'angle droit ou le sommet principal.",
-      "exemple": "**Exemple** : $A(1\\,;-4)$, $B(9\\,;-4)$, $C(1\\,;2)$.\n$AB=8$, $AC=6$, $BC=10$.\n$8^2+6^2=10^2$ : rectangle en $A$.",
+      "exemple": "**Exemple** : $A(1\\,;-4)$, $B(9\\,;-4)$, $C(1\\,;2)$.\nLes règles : $AB=\\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}$, puis la réciproque de Pythagore.\n$AB=8$, $AC=6$, $BC=\\sqrt{64+36}=10$.\n$8^2+6^2=100=10^2$ : le triangle est rectangle en $A$.",
       "epreuves": [
         "P2013",
         "P2015",
         "P2019"
       ],
-      "piege": "L'angle droit est au sommet **opposé** au plus grand côté.",
+      "piege": "Placer l'angle droit à une extrémité du plus grand côté : il est au sommet **opposé**.",
       "exercice": "(d'après le Probatoire D 2013) $A(1\\,;3)$, $B(-1\\,;3)$, $C(-1\\,;-1)$. Quelle est la nature de $ABC$ ?",
       "rubrique": "Géométrie",
-      "reponse": "$AB=2$, $BC=4$, $AC=\\sqrt{20}$. $4+16=20$ : rectangle en $B$."
+      "reponse": "Les règles : la formule de la distance, puis la réciproque de Pythagore.\n$AB=2$, $BC=4$, $AC=\\sqrt{2^2+4^2}=\\sqrt{20}$. $4+16=20$ : rectangle en $B$.",
+      "figure_exemple": "figures/maths-probd-nature-triangle-exemple.svg"
     },
     {
       "terme": "Comment trouver une image par une rotation ou une homothétie ?",
       "definition": "**Rotation** de centre $O$, d'angle $\\theta$ : $OM'=OM$ et $(\\vec{OM},\\vec{OM'})=\\theta$. Angle positif : sens contraire des aiguilles d'une montre.\n\n**Homothétie** de centre $O$, de rapport $k$ : $\\vec{OM'}=k\\,\\vec{OM}$.\n\n**Image d'un cercle** de centre $I$, de rayon $R$\n1. Construire $I'$, image de $I$.\n2. Rotation : même rayon $R$.\n3. Homothétie : rayon $|k|\\times R$.",
-      "exemple": "**Exemple** : l'homothétie de centre $A$, de rapport $-3$, transforme un cercle de centre $A$ et de rayon $2$ en un cercle de centre $A$ et de rayon $6$.",
+      "exemple": "**Exemple** : l'homothétie de centre $A$ et de rapport $-3$, appliquée au cercle de centre $A$ et de rayon $2$.\nLa règle : une homothétie de rapport $k$ transforme un cercle de rayon $R$ en un cercle de rayon $|k|R$, de centre l'image du centre.\nLe centre $A$ est fixe ; le rayon devient $|-3|\\times2=6$ : cercle de centre $A$, de rayon $6$.",
       "epreuves": [
         "P2002",
         "P2014",
@@ -387,15 +404,17 @@
         "RCE2012",
         "RCE2016"
       ],
-      "piege": "Si $k$ est négatif, l'image est de l'autre côté du centre, mais le rayon reste positif : $|k|R$.",
+      "piege": "Donner un rayon négatif, $kR$, quand $k<0$ : le rayon est $|k|R$ ; seule l'image passe de l'autre côté du centre.",
       "exercice": "(d'après le Probatoire D 2025) $ABCD$ est un rectangle de centre $O$. Une rotation de centre $O$ envoie $C$ sur $B$. Quelle est l'image de $A$ ? On ne demande pas l'angle.",
       "rubrique": "Géométrie",
-      "reponse": "$A$ est le symétrique de $C$ par rapport à $O$. La rotation conserve cette symétrie : l'image de $A$ est le symétrique de $B$, c'est-à-dire $D$."
+      "reponse": "La règle : une rotation de centre $O$ transforme deux points symétriques par rapport à $O$ en deux points symétriques par rapport à $O$.\n$A$ est le symétrique de $C$ par rapport à $O$ ; l'image de $C$ est $B$, donc l'image de $A$ est le symétrique de $B$ : c'est $D$.",
+      "figure_exemple": "figures/maths-probd-rotation-homothetie-exemple.svg",
+      "figure_exercice": "figures/maths-probd-rotation-homothetie-exercice.svg"
     },
     {
       "terme": "Comment déterminer l'ensemble de définition et les limites aux bornes ?",
       "definition": "**La méthode**\n1. Pour un quotient, exclure les valeurs qui annulent le dénominateur.\n2. Écrire $D_f$ comme réunion d'intervalles : chaque extrémité est une borne.\n3. En $\\pm\\infty$, une fraction rationnelle a la limite du quotient des termes de plus haut degré.\n4. En une valeur exclue $a$, chercher la limite du numérateur, puis le **signe** du dénominateur à gauche et à droite de $a$.",
-      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2}{x-1}$.\nEn $+\\infty$ : comme $x$, la limite est $+\\infty$.\nEn $1$ : le numérateur tend vers $1$ ; $x-1<0$ à gauche. Limite à gauche $-\\infty$, à droite $+\\infty$.",
+      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2}{x-1}$.\nLes règles : en $\\pm\\infty$, une fraction rationnelle a la limite du quotient de ses termes de plus haut degré ; en une valeur interdite, un numérateur non nul divisé par un dénominateur qui tend vers $0$ donne $\\pm\\infty$, selon le signe.\nEn $+\\infty$ : comme $\\dfrac{x^2}{x}=x$, la limite est $+\\infty$.\nEn $1$ : le numérateur tend vers $1$ ; $x-1<0$ à gauche, $>0$ à droite. Limite à gauche $-\\infty$, à droite $+\\infty$.",
       "epreuves": [
         "P2008",
         "P2009",
@@ -424,15 +443,16 @@
         "RCE2025",
         "RC2026"
       ],
-      "piege": "Il faut étudier les **deux côtés** d'une valeur interdite : les limites sont souvent opposées.",
+      "piege": "Étudier un seul côté d'une valeur interdite : à gauche et à droite, les limites sont souvent opposées.",
       "exercice": "(d'après le Probatoire D 2026) $f(x)=x-\\dfrac{1}{x-1}$. Donner $D_f$ et les quatre limites.",
       "rubrique": "Fonctions",
-      "reponse": "$D_f=\\mathbb{R}\\setminus\\{1\\}$. En $-\\infty$ : $-\\infty$ ; en $+\\infty$ : $+\\infty$ ; en $1$ à gauche : $+\\infty$ ; en $1$ à droite : $-\\infty$."
+      "reponse": "Les règles : on écarte la valeur interdite, puis on étudie chaque borne ; en $1$, le signe de $x-1$ de chaque côté.\n$D_f=\\mathbb{R}\\setminus\\{1\\}$. En $-\\infty$ : $-\\infty$ ; en $+\\infty$ : $+\\infty$ ; en $1$ à gauche : $+\\infty$ ; en $1$ à droite : $-\\infty$.",
+      "figure_exemple": "figures/maths-probd-limites-bornes-exemple.svg"
     },
     {
       "terme": "Comment prouver qu'une droite est asymptote à une courbe ?",
       "definition": "**Trois cas**\n- **Verticale** $x=a$ : la limite de $f$ en $a$ est infinie.\n- **Horizontale** $y=b$ : la limite de $f$ en $\\pm\\infty$ vaut $b$.\n- **Oblique** $y=mx+p$ : la limite de $f(x)-(mx+p)$ en $\\pm\\infty$ vaut $0$.\n\n**La méthode pour l'oblique**\n1. Calculer la différence $f(x)-(mx+p)$.\n2. La simplifier : il reste souvent $\\dfrac{c}{x-a}$.\n3. Montrer qu'elle tend vers $0$, puis conclure par une phrase.",
-      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2}{x-1}$ et $y=x+1$.\n$f(x)-(x+1)=\\dfrac{1}{x-1}$, qui tend vers $0$.\nLa droite est asymptote oblique.",
+      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2}{x-1}$ et la droite $y=x+1$.\nLa règle : $y=ax+b$ est asymptote en $\\pm\\infty$ si $f(x)-(ax+b)$ tend vers $0$.\n$f(x)-(x+1)=\\dfrac{x^2-(x+1)(x-1)}{x-1}$\n$f(x)-(x+1)=\\dfrac{1}{x-1}$, qui tend vers $0$.\nLa droite $y=x+1$ est asymptote oblique.",
       "epreuves": [
         "P2006",
         "P2008",
@@ -463,15 +483,17 @@
         "RCE2025",
         "RC2026"
       ],
-      "piege": "Calculer la limite de $f(x)$ seule ne prouve rien pour une asymptote oblique : c'est la **différence** qui doit tendre vers $0$.",
+      "piege": "Calculer seulement la limite de $f(x)$ : pour une asymptote oblique, c'est la **différence** $f(x)-(ax+b)$ qui doit tendre vers $0$.",
       "exercice": "(d'après le Probatoire D 2020) $f(x)=\\dfrac{2x^2-2x+4}{2x-3}$. Montrer que $y=x+\\dfrac12$ est asymptote en $+\\infty$.",
       "rubrique": "Fonctions",
-      "reponse": "$f(x)-\\left(x+\\dfrac12\\right)=\\dfrac{11}{2(2x-3)}$, qui tend vers $0$ en $+\\infty$."
+      "reponse": "La règle : on montre que $d(x)=f(x)-\\left(x+\\dfrac12\\right)$ tend vers $0$.\n$d(x)=\\dfrac{2x^2-2x+4-\\left(2x^2-2x-\\frac32\\right)}{2x-3}$\n$d(x)=\\dfrac{11}{2(2x-3)}$, qui tend vers $0$ en $+\\infty$.",
+      "figure_exemple": "figures/maths-probd-asymptote-exemple.svg",
+      "figure_exercice": "figures/maths-probd-asymptote-exercice.svg"
     },
     {
       "terme": "Comment écrire f(x) sous la forme ax + b + c/(x − d) ?",
       "definition": "**La méthode par identification**\n1. Réduire $ax+b+\\dfrac{c}{x-d}$ au même dénominateur.\n2. Développer le numérateur : $ax^2+(b-ad)x+(c-bd)$.\n3. Égaler ses coefficients à ceux du numérateur de $f$.\n4. Résoudre les trois équations.\n5. Vérifier avec une valeur de $x$.\n\nOn peut aussi faire la division du numérateur par $x-d$.",
-      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2+x+2}{x-1}$.\n$a=1$ ; $b-a=1$ donne $b=2$ ; $c-b=2$ donne $c=4$.\n$f(x)=x+2+\\dfrac{4}{x-1}$",
+      "exemple": "**Exemple** : $f(x)=\\dfrac{x^2+x+2}{x-1}$.\nLa méthode : on réduit $ax+b+\\dfrac{c}{x-d}$ au même dénominateur, puis on identifie les coefficients du numérateur.\n$(ax+b)(x-1)+c=ax^2+(b-a)x+(c-b)$. Donc $a=1$ ; $b-a=1$ donne $b=2$ ; $c-b=2$ donne $c=4$.\n$f(x)=x+2+\\dfrac{4}{x-1}$",
       "epreuves": [
         "P2008",
         "P2009",
@@ -486,15 +508,15 @@
         "RCE2021",
         "RCE2023"
       ],
-      "piege": "Attention aux signes avec $x-d$ ou $x+d$ : pour $x+1$, on a $d=-1$.",
+      "piege": "Prendre $d=1$ pour $x+1$ : $x+1=x-(-1)$, donc $d=-1$.",
       "exercice": "(d'après le Probatoire D 2009) Écrire $f(x)=\\dfrac{x^2+x+2}{x+2}$ sous la forme $ax+b+\\dfrac{c}{x+2}$.",
       "rubrique": "Fonctions",
-      "reponse": "$a=1$, $b=-1$, $c=4$ : $f(x)=x-1+\\dfrac{4}{x+2}$."
+      "reponse": "La méthode : $(ax+b)(x+2)+c=ax^2+(2a+b)x+(2b+c)$, à identifier avec $x^2+x+2$.\n$a=1$ ; $2+b=1$ donne $b=-1$ ; $-2+c=2$ donne $c=4$ : $f(x)=x-1+\\dfrac{4}{x+2}$."
     },
     {
       "terme": "Comment dériver un quotient et dresser le tableau de variation ?",
       "definition": "**La formule** : si $f=\\dfrac{u}{v}$, alors $f'=\\dfrac{u'v-uv'}{v^2}$. Utile aussi : $\\left(\\dfrac1v\\right)'=\\dfrac{-v'}{v^2}$.\n\n**La méthode**\n1. Calculer $f'(x)$ et factoriser le numérateur.\n2. Le dénominateur $v^2$ est positif : le signe de $f'$ est celui du numérateur.\n3. Chercher les valeurs qui annulent le numérateur.\n4. Dresser le tableau : valeurs interdites avec une double barre, signe de $f'$, flèches, limites et extremums.",
-      "exemple": "**Exemple** : $f(x)=\\dfrac{2x+1}{x-3}$.\n$f'(x)=\\dfrac{2(x-3)-(2x+1)}{(x-3)^2}=\\dfrac{-7}{(x-3)^2}<0$\n$f$ est décroissante sur chacun des deux intervalles.",
+      "exemple": "**Exemple** : $f(x)=\\dfrac{2x+1}{x-3}$.\nLa formule : $\\left(\\dfrac uv\\right)'=\\dfrac{u'v-uv'}{v^2}$. Ici $u=2x+1$, $u'=2$, $v=x-3$, $v'=1$.\n$f'(x)=\\dfrac{2(x-3)-(2x+1)}{(x-3)^2}=\\dfrac{-7}{(x-3)^2}$\nLe numérateur $-7$ est négatif et le carré est positif : $f'(x)<0$. $f$ est décroissante sur chacun des deux intervalles.",
       "epreuves": [
         "P2001",
         "P2003",
@@ -529,15 +551,16 @@
         "RCE2025",
         "RC2026"
       ],
-      "piege": "On ne dit pas « décroissante sur $D_f$ » quand $D_f$ est en deux morceaux : on le dit sur **chaque** intervalle.",
+      "piege": "Écrire « décroissante sur $D_f$ » quand $D_f$ est en deux morceaux : on le dit sur **chaque** intervalle.",
       "exercice": "(d'après le Probatoire D 2022) $f(x)=\\dfrac{3x}{3+4x}$ sur $[0\\,;+\\infty[$. Calculer $f'(x)$ et donner le sens de variation.",
       "rubrique": "Fonctions",
-      "reponse": "$f'(x)=\\dfrac{9}{(3+4x)^2}>0$ : $f$ est croissante, de $0$ vers $\\dfrac34$."
+      "reponse": "La formule : $\\left(\\dfrac uv\\right)'=\\dfrac{u'v-uv'}{v^2}$, avec $u=3x$ et $v=3+4x$.\n$f'(x)=\\dfrac{3(3+4x)-3x\\times4}{(3+4x)^2}=\\dfrac{9}{(3+4x)^2}>0$ : $f$ est croissante, de $0$ vers $\\dfrac34$.",
+      "figure_exemple": "figures/maths-probd-derivee-quotient-exemple.svg"
     },
     {
       "terme": "Comment étudier les variations d'un polynôme de degré 2 ou 3 ?",
       "definition": "**La méthode**\n1. Calculer $f'(x)$ avec $(x^n)'=nx^{n-1}$.\n2. Résoudre $f'(x)=0$.\n3. Étudier le signe de $f'$ : un trinôme a le signe de $a$ **à l'extérieur** de ses racines.\n4. Calculer les images des valeurs trouvées.\n5. Dresser le tableau, avec les limites ou les valeurs aux bornes.",
-      "exemple": "**Exemple** : $f(x)=-x^3+3x^2$.\n$f'(x)=-3x(x-2)$, nulle en $0$ et $2$.\n$f$ décroît, puis croît de $f(0)=0$ à $f(2)=4$, puis décroît.",
+      "exemple": "**Exemple** : $f(x)=-x^3+3x^2$.\nLa règle : $f$ croît là où $f'(x)>0$ et décroît là où $f'(x)<0$.\n$f'(x)=-3x^2+6x=-3x(x-2)$, nulle en $0$ et $2$, positive entre les deux.\n$f$ décroît, puis croît de $f(0)=0$ à $f(2)=4$, puis décroît.",
       "epreuves": [
         "P1999",
         "P2000",
@@ -551,15 +574,16 @@
         "RCE2016",
         "RCE2022"
       ],
-      "piege": "Le signe de $f'$ donne le sens de $f$. Ne pas lire le signe de $f$ à la place.",
+      "piege": "Lire le signe de $f$ au lieu de celui de $f'$ pour trouver le sens de variation.",
       "exercice": "(d'après le Probatoire D 2000) Étudier les variations de $f(x)=-x^3+3x$.",
       "rubrique": "Fonctions",
-      "reponse": "$f'(x)=3(1-x^2)$. $f$ décroît sur $]-\\infty\\,;-1]$, croît sur $[-1\\,;1]$ (de $-2$ à $2$), décroît sur $[1\\,;+\\infty[$."
+      "reponse": "La règle : le signe de $f'$ donne le sens de variation de $f$.\n$f'(x)=3(1-x^2)$, positive entre $-1$ et $1$. $f$ décroît sur $]-\\infty\\,;-1]$, croît sur $[-1\\,;1]$ (de $-2$ à $2$), décroît sur $[1\\,;+\\infty[$.",
+      "figure_exemple": "figures/maths-probd-variations-polynome-exemple.svg"
     },
     {
       "terme": "Comment écrire l'équation d'une tangente à la courbe ?",
       "definition": "**La formule** : la tangente au point d'abscisse $a$ a pour équation $y=f'(a)(x-a)+f(a)$.\n\n**La méthode**\n1. Calculer $f(a)$.\n2. Calculer $f'(x)$, puis $f'(a)$.\n3. Remplacer dans la formule et réduire.\n\nSi $f'(a)=0$, la tangente est horizontale : $y=f(a)$.\n\n**Position** de la courbe par rapport à la tangente : étudier le signe de $f(x)$ moins le $y$ de la tangente.",
-      "exemple": "**Exemple** : $f(x)=-x^3+3x$ en $0$.\n$f(0)=0$ et $f'(0)=3$ : la tangente est $y=3x$.\n$f(x)-3x=-x^3$ : la courbe est au-dessus pour $x<0$, en dessous pour $x>0$.",
+      "exemple": "**Exemple** : $f(x)=-x^3+3x$, au point d'abscisse $0$.\nLa formule : la tangente en $a$ a pour équation $y=f'(a)(x-a)+f(a)$.\n$f(0)=0$ et $f'(x)=-3x^2+3$, donc $f'(0)=3$ : la tangente est $y=3x$.\n$f(x)-3x=-x^3$ : la courbe est au-dessus pour $x<0$, en dessous pour $x>0$.",
       "epreuves": [
         "P2000",
         "P2001",
@@ -575,15 +599,16 @@
         "RCE2015",
         "RCE2019"
       ],
-      "piege": "$f'(a)$ est le coefficient directeur ; $f(a)$ n'est pas l'ordonnée à l'origine.",
+      "piege": "Prendre $f(a)$ pour l'ordonnée à l'origine : on écrit $y=f'(a)(x-a)+f(a)$, puis on développe.",
       "exercice": "(d'après le Probatoire D 2011) $f(x)=\\dfrac{2x-1}{x+2}$. Écrire la tangente au point d'abscisse $3$.",
       "rubrique": "Fonctions",
-      "reponse": "$f(3)=1$ ; $f'(x)=\\dfrac{5}{(x+2)^2}$, donc $f'(3)=\\dfrac15$. $y=\\dfrac15x+\\dfrac25$."
+      "reponse": "La formule : $y=f'(3)(x-3)+f(3)$.\n$f(3)=\\dfrac55=1$ ; $f'(x)=\\dfrac{2(x+2)-(2x-1)}{(x+2)^2}=\\dfrac{5}{(x+2)^2}$, donc $f'(3)=\\dfrac15$.\n$y=\\dfrac15(x-3)+1=\\dfrac15x+\\dfrac25$.",
+      "figure_exemple": "figures/maths-probd-tangente-exemple.svg"
     },
     {
       "terme": "Comment prouver qu'un point est centre de symétrie de la courbe ?",
       "definition": "**Le critère** : $\\Omega(a\\,;b)$ est centre de symétrie si, pour tout $x$ de $D_f$ :\n$2a-x$ est dans $D_f$ et $f(2a-x)+f(x)=2b$.\n\n**La méthode**\n1. Vérifier que $D_f$ est symétrique par rapport à $a$.\n2. Calculer $f(2a-x)$.\n3. Ajouter $f(x)$ et simplifier jusqu'à obtenir $2b$.\n\nAutre écriture : montrer que $g(X)=f(X+a)-b$ est impaire.",
-      "exemple": "**Exemple** : $f(x)=x+1+\\dfrac1x$ et $I(0\\,;1)$.\n$f(-x)+f(x)=-x+1-\\dfrac1x+x+1+\\dfrac1x=2$",
+      "exemple": "**Exemple** : $f(x)=x+1+\\dfrac1x$ et $I(0\\,;1)$.\nLa règle : $\\Omega(a\\,;b)$ est centre de symétrie si $f(2a-x)+f(x)=2b$ pour tout $x$ du domaine.\nIci $a=0$ : $f(-x)+f(x)=-x+1-\\dfrac1x+x+1+\\dfrac1x=2=2\\times1$.",
       "epreuves": [
         "P2003",
         "P2008",
@@ -601,15 +626,16 @@
         "RCE2018",
         "RCE2024"
       ],
-      "piege": "On compare à $2b$, pas à $b$.",
+      "piege": "Comparer $f(2a-x)+f(x)$ à $b$ : on la compare à $2b$.",
       "exercice": "(d'après le Probatoire D 2003) $f(x)=\\dfrac{2x+1}{x-3}$. Montrer que $\\Omega(3\\,;2)$ est centre de symétrie.",
       "rubrique": "Fonctions",
-      "reponse": "$f(x)=2+\\dfrac{7}{x-3}$ et $f(6-x)=2+\\dfrac{7}{3-x}$. La somme vaut $4=2\\times2$."
+      "reponse": "La règle : on vérifie $f(6-x)+f(x)=2\\times2$, car $\\Omega(3\\,;2)$ donne $2a=6$.\n$f(x)=2+\\dfrac{7}{x-3}$ et $f(6-x)=2+\\dfrac{7}{3-x}$. La somme vaut $4$.",
+      "figure_exemple": "figures/maths-probd-centre-symetrie-exemple.svg"
     },
     {
       "terme": "Comment étudier la parité d'une fonction et s'en servir ?",
       "definition": "**La méthode**\n1. Vérifier que $D_f$ est symétrique par rapport à $0$.\n2. Calculer $f(-x)$.\n3. Conclure :\n- $f(-x)=f(x)$ : fonction **paire**, courbe symétrique par rapport à l'axe des ordonnées ;\n- $f(-x)=-f(x)$ : fonction **impaire**, courbe symétrique par rapport à l'origine.\n\nOn peut alors étudier $f$ sur les positifs, puis compléter par symétrie.",
-      "exemple": "**Exemple** : $f(x)=\\dfrac{3}{x^2+1}$.\n$f(-x)=\\dfrac{3}{(-x)^2+1}=f(x)$ : $f$ est paire.",
+      "exemple": "**Exemple** : $f(x)=\\dfrac{3}{x^2+1}$.\nLa règle : $D_f$ symétrique et $f(-x)=f(x)$ : $f$ est paire ; $f(-x)=-f(x)$ : $f$ est impaire.\n$D_f=\\mathbb{R}$ et $f(-x)=\\dfrac{3}{(-x)^2+1}=f(x)$ : $f$ est paire ; sa courbe est symétrique par rapport à l'axe des ordonnées.",
       "epreuves": [
         "P1999",
         "P2000",
@@ -622,15 +648,16 @@
         "RC2014",
         "RCE2019"
       ],
-      "piege": "Un seul exemple, comme $f(-1)=f(1)$, ne prouve pas la parité : il faut le faire pour tout $x$.",
+      "piege": "Conclure avec un seul exemple, comme $f(-1)=f(1)$ : il faut le prouver pour **tout** $x$.",
       "exercice": "(d'après le Probatoire D 2000) Étudier la parité de $f(x)=-x^3+3x$.",
       "rubrique": "Fonctions",
-      "reponse": "$D_f=\\mathbb{R}$ et $f(-x)=x^3-3x=-f(x)$ : $f$ est impaire."
+      "reponse": "La règle : on compare $f(-x)$ à $f(x)$ et à $-f(x)$, pour tout $x$.\n$D_f=\\mathbb{R}$ et $f(-x)=x^3-3x=-f(x)$ : $f$ est impaire.",
+      "figure_exemple": "figures/maths-probd-parite-exemple.svg"
     },
     {
       "terme": "Comment trouver les coefficients d'une fonction à partir de renseignements ?",
       "definition": "**La méthode** : chaque renseignement donne une équation.\n- La courbe passe par $A(u\\,;v)$ : $f(u)=v$.\n- Tangente horizontale ou extremum en $u$ : $f'(u)=0$.\n- Pente de la tangente en $u$ égale à $m$ : $f'(u)=m$.\n- Asymptote ou limite donnée : une condition sur un coefficient.\n- Fonction paire ou impaire : certains termes sont nuls.\n\nOn écrit autant d'équations que d'inconnues, puis on résout le système et on vérifie.",
-      "exemple": "**Exemple** : $g(x)=ax^3+bx$, avec un extremum en $A(1\\,;2)$.\n$a+b=2$ et $3a+b=0$.\n$a=-1$ et $b=3$.",
+      "exemple": "**Exemple** : $g(x)=ax^3+bx$, avec un extremum en $A(1\\,;2)$.\nLes règles : un point $(x_0\\,;y_0)$ de la courbe donne $g(x_0)=y_0$ ; un extremum en $x_0$ donne $g'(x_0)=0$.\n$g(1)=a+b=2$ et $g'(x)=3ax^2+b$, donc $g'(1)=3a+b=0$.\n$a=-1$ et $b=3$.",
       "epreuves": [
         "P1999",
         "P2000",
@@ -649,15 +676,16 @@
         "RCE2020",
         "RCE2025"
       ],
-      "piege": "Calculer $f'$ **avant** de remplacer $x$ par sa valeur.",
+      "piege": "Remplacer $x$ par sa valeur avant de dériver : on calcule $f'(x)$ d'abord, puis $f'(3)$.",
       "exercice": "(d'après le Probatoire D 2006) $f(x)=ax^2+bx+17$. La courbe a pour sommet $S(3\\,;-1)$. Trouver $a$ et $b$.",
       "rubrique": "Fonctions",
-      "reponse": "$f'(3)=6a+b=0$ et $f(3)=9a+3b+17=-1$. D'où $b=-6a$ et $-9a=-18$ : $a=2$, $b=-12$."
+      "reponse": "Les règles : au sommet $S(3\\,;-1)$, $f'(3)=0$ et $f(3)=-1$, avec $f'(x)=2ax+b$.\n$6a+b=0$ et $9a+3b+17=-1$. D'où $b=-6a$ et $-9a=-18$ : $a=2$, $b=-12$.",
+      "figure_exemple": "figures/maths-probd-coefficients-exemple.svg"
     },
     {
       "terme": "Comment lire des renseignements sur une courbe ou un tableau de variation ?",
       "definition": "**La méthode**\n- **Ensemble de définition** : les abscisses où la courbe existe ; une asymptote verticale montre une valeur exclue.\n- **Image** $f(a)$ : l'ordonnée du point d'abscisse $a$.\n- **Nombre dérivé** $f'(a)$ : la pente de la tangente ; il vaut $0$ en un sommet lisse.\n- **Sens de variation** : la courbe monte ou descend de gauche à droite.\n- **Limites** : le comportement aux bords et près des asymptotes.\n- **Signe** de $f$ : courbe au-dessus ou au-dessous de l'axe des abscisses.",
-      "exemple": "**Exemple** : dans un tableau, une double barre en $x=-1$ avec $+\\infty$ d'un côté signale que $-1$ est exclu et que la droite $x=-1$ est asymptote.",
+      "exemple": "**Exemple** : une double barre en $x=-1$ dans un tableau de variation, avec $+\\infty$ d'un côté.\nLa règle : la double barre marque une valeur interdite ; une limite infinie en $-1$ signale l'asymptote verticale $x=-1$.\n$-1$ est exclu de $D_f$ et la droite $x=-1$ est asymptote.",
       "epreuves": [
         "P1999",
         "P2002",
@@ -669,15 +697,16 @@
         "P2019",
         "P2023"
       ],
-      "piege": "Ne pas confondre le signe de $f$ (position par rapport à l'axe) avec le signe de $f'$ (montée ou descente).",
+      "piege": "Confondre le signe de $f$ (position par rapport à l'axe) avec le signe de $f'$ (montée ou descente).",
       "exercice": "(d'après le Probatoire D 2019) Un tableau montre : $f'(-2)=0$ avec $f(-2)=2$. Donner une équation de la tangente au point d'abscisse $-2$.",
       "rubrique": "Fonctions",
-      "reponse": "La tangente est horizontale : $y=2$."
+      "reponse": "La règle : $f'(a)=0$ donne une tangente horizontale, d'équation $y=f(a)$.\n$f'(-2)=0$ et $f(-2)=2$ : la tangente est $y=2$.",
+      "figure_exemple": "figures/maths-probd-lire-tableau-exemple.svg"
     },
     {
       "terme": "Comment tracer la courbe de |f(x)| ou de f(|x|) à partir de celle de f ?",
       "definition": "**Courbe de** $|f(x)|$\n1. Garder les parties au-dessus de l'axe des abscisses.\n2. Remplacer les parties au-dessous par leur **symétrique** par rapport à cet axe.\n\n**Courbe de** $f(|x|)$\n1. Garder la partie où $x\\ge0$.\n2. La compléter par son symétrique par rapport à l'axe des ordonnées.\n\n**Courbe de** $-f(x)$ : le symétrique de toute la courbe par rapport à l'axe des abscisses.",
-      "exemple": "**Exemple** : pour $g(x)=\\dfrac14x^3-2x$, la courbe de $|g|$ reprend celle de $g$, avec toutes les parties négatives relevées.",
+      "exemple": "**Exemple** : $g(x)=\\dfrac14x^3-2x$.\nLa règle : $|g(x)|=g(x)$ là où $g(x)\\ge0$, et $-g(x)$ là où $g(x)<0$.\nLa courbe de $|g|$ reprend celle de $g$, avec les parties situées sous l'axe des abscisses relevées par symétrie.",
       "epreuves": [
         "P1999",
         "P2002",
@@ -691,15 +720,16 @@
         "RCE2018",
         "RCE2019"
       ],
-      "piege": "$|f(x)|$ modifie ce qui est **sous** l'axe horizontal ; $f(|x|)$ modifie ce qui est à **gauche** de l'axe vertical.",
+      "piege": "Confondre $|f(x)|$ et $f(|x|)$ : le premier relève ce qui est **sous** l'axe horizontal, le second refait ce qui est à **gauche** de l'axe vertical.",
       "exercice": "(d'après le Probatoire D 2004) Expliquer comment obtenir la courbe de $t(x)=-f(|x|)$ à partir de celle de $f$.",
       "rubrique": "Fonctions",
-      "reponse": "Garder la partie $x\\ge0$ de la courbe de $f$, la compléter par symétrie par rapport à l'axe des ordonnées, puis prendre le symétrique du tout par rapport à l'axe des abscisses."
+      "reponse": "Les règles : $f(|x|)=f(x)$ pour $x\\ge0$, et sa courbe est symétrique par rapport à l'axe des ordonnées ; $-h$ est le symétrique de $h$ par rapport à l'axe des abscisses.\nGarder la partie $x\\ge0$ de la courbe de $f$, la compléter par symétrie par rapport à l'axe des ordonnées, puis prendre le symétrique du tout par rapport à l'axe des abscisses.",
+      "figure_exemple": "figures/maths-probd-valeur-absolue-exemple.svg"
     },
     {
       "terme": "Comment obtenir une courbe par une translation ?",
       "definition": "**La règle** : la courbe de $g(x)=f(x-p)+q$ est l'image de celle de $f$ par la translation de vecteur $\\vec u(p\\,;q)$.\n\n**La méthode**\n1. Écrire $g(x)$ sous la forme $f(x-p)+q$.\n2. Lire $p$ et $q$.\n3. Écrire le vecteur.\n4. Déplacer quelques points et les asymptotes, puis tracer.",
-      "exemple": "**Exemple** : $g(x)=f(x)+1000$.\nIci $p=0$ et $q=1000$ : on monte la courbe de $1000$ unités.",
+      "exemple": "**Exemple** : $f(x)=x^2$ et $g(x)=(x-3)^2+1$.\nLa règle : la courbe de $x\\mapsto f(x-p)+q$ est l'image de celle de $f$ par la translation de vecteur $\\vec u(p\\,;q)$.\n$g(x)=f(x-3)+1$ : $p=3$ et $q=1$, donc $\\vec u(3\\,;1)$ : la courbe se décale de $3$ vers la droite et de $1$ vers le haut.",
       "epreuves": [
         "P2005",
         "P2007",
@@ -707,15 +737,16 @@
         "P2024",
         "P2025"
       ],
-      "piege": "$f(x-1)$ décale vers la **droite** de $1$ ; $f(x+1)$ décale vers la gauche.",
+      "piege": "Décaler vers la droite pour $f(x+1)$ : $f(x+1)$ décale vers la **gauche**, $f(x-1)$ vers la droite.",
       "exercice": "(d'après le Probatoire D 2025) $f(x)=x^2$ et $g(x)=(x+2)^2+1$. Quel est le vecteur de la translation ?",
       "rubrique": "Fonctions",
-      "reponse": "$g(x)=f(x-(-2))+1$ : $\\vec u(-2\\,;1)$."
+      "reponse": "La règle : on écrit $g(x)=f(x-p)+q$.\n$g(x)=f(x-(-2))+1$, donc $\\vec u(-2\\,;1)$.",
+      "figure_exemple": "figures/maths-probd-translation-exemple.svg"
     },
     {
       "terme": "Comment résoudre graphiquement une équation ou une inéquation ?",
       "definition": "**La méthode**\n- $f(x)=0$ : abscisses des points où la courbe coupe l'axe des abscisses.\n- $f(x)=k$ : abscisses des points communs avec la droite horizontale $y=k$.\n- $f(x)>g(x)$ : abscisses où la courbe de $f$ est **au-dessus** de celle de $g$.\n- $0<f(x)<2$ : abscisses où la courbe est entre les droites $y=0$ et $y=2$.\n\nAvec un paramètre $m$, faire monter la droite $y=m$ et compter les points communs, en notant le signe de leurs abscisses.",
-      "exemple": "**Exemple** : si la droite $y=3$ touche la courbe aux abscisses $-3$ et $3$, alors $f(x)=3$ a pour solutions $-3$ et $3$.",
+      "exemple": "**Exemple** : la droite $y=3$ touche la courbe aux abscisses $-3$ et $3$.\nLa règle : les solutions de $f(x)=k$ sont les abscisses des points communs à la courbe et à la droite $y=k$.\n$f(x)=3$ a pour solutions $-3$ et $3$.",
       "epreuves": [
         "P2000",
         "P2002",
@@ -733,15 +764,17 @@
         "RCE2019",
         "RCE2024"
       ],
-      "piege": "La réponse est faite d'**abscisses** ($x$), pas d'ordonnées. Vérifier si les bornes sont comprises.",
+      "piege": "Répondre par des ordonnées : la réponse est faite d'**abscisses** ($x$). Et oublier de dire si les bornes sont comprises.",
       "exercice": "(d'après le Probatoire D 2000) Avec $f(x)=-x^3+3x$, résoudre $0\\le f(x)\\le2$. On admet que la courbe coupe l'axe en $-\\sqrt3$, $0$, $\\sqrt3$, et que $f(-2)=2$ ; le maximum local $2$ est atteint en $1$.",
       "rubrique": "Fonctions",
-      "reponse": "La courbe est entre $y=0$ et $y=2$ pour $x\\in[-2\\,;-\\sqrt3]\\cup[0\\,;\\sqrt3]$."
+      "reponse": "La règle : on lit les abscisses des points de la courbe situés entre les droites $y=0$ et $y=2$.\n$x\\in[-2\\,;-\\sqrt3]\\cup[0\\,;\\sqrt3]$.",
+      "figure_exemple": "figures/maths-probd-resolution-graphique-exemple.svg",
+      "figure_exercice": "figures/maths-probd-resolution-graphique-exercice.svg"
     },
     {
       "terme": "Comment résoudre un problème de maximum ou de minimum ?",
       "definition": "**La méthode**\n1. Nommer l'inconnue $x$ et préciser ses valeurs possibles.\n2. Exprimer la grandeur à rendre la plus grande ou la plus petite en fonction de $x$.\n3. Étudier cette fonction : dérivée, ou forme canonique pour un trinôme.\n4. Lire le maximum ou le minimum dans le tableau.\n5. Répondre par une phrase, avec les unités, et calculer les autres dimensions.",
-      "exemple": "**Exemple** : $A(x)=x\\left(100-\\dfrac x2\\right)$.\n$A'(x)=100-x$, nulle en $100$.\nAire maximale : $5000$ m², pour $x=100$.",
+      "exemple": "**Exemple** : $A(x)=x\\left(100-\\dfrac x2\\right)$.\nLa règle : un extremum se trouve où la dérivée s'annule en changeant de signe.\n$A(x)=100x-\\dfrac{x^2}{2}$, donc $A'(x)=100-x$, nulle en $100$, positive avant, négative après.\nAire maximale : $A(100)=100\\times50=5000$ m², pour $x=100$.",
       "epreuves": [
         "P2007",
         "P2021",
@@ -753,15 +786,17 @@
         "RCE2015",
         "RCE2023"
       ],
-      "piege": "Donner la valeur de $x$ **et** la valeur du maximum : la question précise laquelle est attendue.",
+      "piege": "Donner seulement $x$ quand on demande le maximum, ou l'inverse : la question précise ce qui est attendu.",
       "exercice": "(d'après le Probatoire D 2024) Un rectangle d'aire $45\\,000$ m² longe une rivière ; le côté au bord de l'eau, de longueur $x$, n'est pas clôturé. Quelles dimensions rendent la clôture la plus courte ?",
       "rubrique": "Fonctions",
-      "reponse": "Longueur de clôture : $L(x)=x+\\dfrac{90\\,000}{x}$. $L'(x)=0$ pour $x=300$. Les dimensions sont $300$ m (le long de l'eau) et $150$ m."
+      "reponse": "La règle : on écrit la longueur en fonction de $x$, puis on cherche où sa dérivée s'annule en changeant de signe.\nL'autre côté mesure $\\dfrac{45000}{x}$ ; il y en a deux : $L(x)=x+\\dfrac{90000}{x}$, et $L'(x)=1-\\dfrac{90000}{x^2}$, nulle pour $x=300$.\nLes dimensions sont $300$ m (le long de l'eau) et $150$ m.",
+      "figure_exemple": "figures/maths-probd-maximum-exemple.svg",
+      "figure_exercice": "figures/maths-probd-maximum-exercice.svg"
     },
     {
       "terme": "Comment résoudre un système de trois équations à trois inconnues ?",
       "definition": "**La méthode par élimination**\n1. Choisir l'inconnue la plus facile à éliminer.\n2. L'éliminer avec deux paires d'équations : on obtient un système à deux inconnues.\n3. Le résoudre.\n4. Remplacer pour trouver la troisième.\n5. Vérifier dans les **trois** équations de départ.\n\nSi le système contient $y^2$ et $z^3$, poser d'abord $Y=y^2$ et $Z=z^3$.",
-      "exemple": "**Exemple** : $x+y+z=6$ ; $2x+y-z=1$ ; $x-y+2z=5$.\nLa première donne $z=6-x-y$. Les deux autres deviennent $3x+2y=7$ et $x+3y=7$.\nOn trouve $x=1$, $y=2$, puis $z=3$.",
+      "exemple": "**Exemple** : $x+y+z=6$ ; $2x+y-z=1$ ; $x-y+2z=5$.\nLa méthode (substitution) : on tire une inconnue d'une équation et on la remplace dans les deux autres : il reste un système de deux équations.\nLa première donne $z=6-x-y$. Les deux autres deviennent $3x+2y=7$ et $x+3y=7$.\nOn trouve $x=1$, $y=2$, puis $z=3$.",
       "epreuves": [
         "P1999",
         "P2002",
@@ -774,15 +809,15 @@
         "RCE2024",
         "RCE2025"
       ],
-      "piege": "Après un changement d'inconnue, revenir à $y$ et $z$ : $Y=y^2$ donne en général deux valeurs de $y$.",
+      "piege": "S'arrêter à $X$, $Y$, $Z$ après un changement d'inconnue : il faut revenir à $x$, $y$, $z$ ; $Y=y^2$ donne en général deux valeurs de $y$.",
       "exercice": "(d'après le Probatoire D 2024) Résoudre : $27X+9Y+3Z=0$ ; $X+Y+Z=-4$ ; $27X+6Y+Z=0$.",
       "rubrique": "Algèbre",
-      "reponse": "La première donne $Z=-9X-3Y$. Les deux autres deviennent $-8X-2Y=-4$ et $18X+3Y=0$. D'où $X=-1$, $Y=6$, $Z=-9$."
+      "reponse": "La méthode (substitution) : la première donne $Z=-9X-3Y$.\nLes deux autres deviennent $-8X-2Y=-4$ et $18X+3Y=0$. D'où $Y=-6X$, $4X=-4$ : $X=-1$, $Y=6$, $Z=-9$."
     },
     {
       "terme": "Comment mettre un problème concret en équations ?",
       "definition": "**La méthode**\n1. Lire tout le texte et repérer ce qu'on cherche.\n2. Nommer les inconnues, avec leurs unités et leurs conditions (positif, entier…).\n3. Traduire **chaque phrase** utile par une égalité.\n4. Résoudre le système ou l'équation.\n5. Rejeter les valeurs impossibles.\n6. Vérifier avec le texte et répondre par une phrase.",
-      "exemple": "**Exemple** : un montant à réunir à parts égales entre $n$ membres. Avec deux membres de plus, la part baisse de $d$ :\n$\\dfrac{M}{n}-\\dfrac{M}{n+2}=d$",
+      "exemple": "**Exemple** : un montant $M$ à réunir à parts égales entre $n$ membres ; avec deux membres de plus, la part baisse de $d$.\nLa méthode : nommer l'inconnue, traduire chaque phrase par une égalité, résoudre, puis vérifier que la solution a un sens.\n$\\dfrac{M}{n}-\\dfrac{M}{n+2}=d$",
       "epreuves": [
         "P2001",
         "P2002",
@@ -800,15 +835,15 @@
         "RCE2025",
         "RC2026"
       ],
-      "piege": "Une solution négative ou non entière pour un nombre de personnes est à rejeter, avec une phrase qui l'explique.",
+      "piege": "Garder une solution négative ou non entière pour un nombre de personnes : on la rejette, avec une phrase qui l'explique.",
       "exercice": "(d'après le Probatoire D 2023) Des membres doivent réunir $500\\,000$ F à parts égales. Avec deux membres de plus, chaque part diminue de $12\\,500$ F. Combien étaient les membres au départ ?",
       "rubrique": "Algèbre",
-      "reponse": "$\\dfrac{500000}{n}-\\dfrac{500000}{n+2}=12500$ donne $n^2+2n-80=0$. $n=8$ (la solution $-10$ est rejetée)."
+      "reponse": "La méthode : la part est $\\dfrac{500000}{n}$ ; avec deux membres de plus, elle baisse de $12\\,500$ F.\n$\\dfrac{500000}{n}-\\dfrac{500000}{n+2}=12500$ donne $n^2+2n-80=0$ ; $\\Delta=324$, donc $n=8$ (la solution $-10$ est rejetée)."
     },
     {
       "terme": "Comment prouver qu'une suite est géométrique ?",
       "definition": "**La méthode** : on donne souvent $V_n$ à partir de $U_n$.\n1. Écrire $V_{n+1}$ avec $U_{n+1}$.\n2. Remplacer $U_{n+1}$ par son expression en $U_n$.\n3. **Factoriser** pour faire apparaître $V_n$.\n4. Obtenir $V_{n+1}=q\\,V_n$, avec $q$ constant.\n5. Donner la raison $q$ et le premier terme.",
-      "exemple": "**Exemple** : $U_{n+1}=2U_n-3$ et $V_n=U_n-3$.\n$V_{n+1}=2U_n-6=2(U_n-3)=2V_n$\n$(V_n)$ est géométrique de raison $2$.",
+      "exemple": "**Exemple** : $U_{n+1}=2U_n-3$ et $V_n=U_n-3$.\nLa règle : $(V_n)$ est géométrique de raison $q$ si $V_{n+1}=q\\,V_n$ pour tout $n$.\n$V_{n+1}=U_{n+1}-3=2U_n-6=2(U_n-3)=2V_n$\n$(V_n)$ est géométrique de raison $2$.",
       "epreuves": [
         "P2000",
         "P2002",
@@ -825,15 +860,15 @@
         "RCE2008",
         "RCE2024"
       ],
-      "piege": "Vérifier quelques termes ne suffit pas. Et le premier terme n'est pas toujours $V_0$ : certaines suites commencent à $n=1$.",
+      "piege": "Conclure en vérifiant quelques termes : il faut $V_{n+1}=q\\,V_n$ pour tout $n$. Et prendre $V_0$ pour premier terme d'une suite qui commence à $n=1$.",
       "exercice": "(d'après le Probatoire D 2013) $u_0=1$, $u_{n+1}=-\\dfrac12u_n+3$ et $v_n=u_n-2$. Montrer que $(v_n)$ est géométrique.",
       "rubrique": "Suites",
-      "reponse": "$v_{n+1}=-\\dfrac12u_n+1=-\\dfrac12(u_n-2)=-\\dfrac12v_n$. Raison $-\\dfrac12$, premier terme $v_0=-1$."
+      "reponse": "La règle : on montre que $v_{n+1}=q\\,v_n$ pour tout $n$.\n$v_{n+1}=u_{n+1}-2=-\\dfrac12u_n+1=-\\dfrac12(u_n-2)=-\\dfrac12v_n$. Raison $-\\dfrac12$, premier terme $v_0=1-2=-1$."
     },
     {
       "terme": "Comment prouver qu'une suite est arithmétique ?",
       "definition": "**La méthode**\n1. Calculer la différence $V_{n+1}-V_n$.\n2. Remplacer avec la définition de la suite.\n3. Réduire au même dénominateur si besoin.\n4. Si le résultat est un nombre $r$ qui ne dépend pas de $n$, la suite est arithmétique de raison $r$.\n5. Donner le premier terme.",
-      "exemple": "**Exemple** : $U_n=\\dfrac n2+\\dfrac{21}{4}$.\n$U_{n+1}-U_n=\\dfrac12$, constant.\n$(U_n)$ est arithmétique de raison $\\dfrac12$, avec $U_0=\\dfrac{21}{4}$.",
+      "exemple": "**Exemple** : $U_n=\\dfrac n2+\\dfrac{21}{4}$.\nLa règle : $(U_n)$ est arithmétique de raison $r$ si $U_{n+1}-U_n=r$, un nombre qui ne dépend pas de $n$.\n$U_{n+1}-U_n=\\dfrac{n+1}{2}-\\dfrac n2=\\dfrac12$ : arithmétique de raison $\\dfrac12$, avec $U_0=\\dfrac{21}{4}$.",
       "epreuves": [
         "P2007",
         "P2016",
@@ -844,15 +879,15 @@
         "RCE2015",
         "RCE2019"
       ],
-      "piege": "Une différence qui contient encore $n$ montre que la suite **n'est pas** arithmétique.",
+      "piege": "Conclure « arithmétique » alors que la différence contient encore $n$ : la suite ne l'est pas.",
       "exercice": "(d'après le Probatoire D 2019) $u_{n+1}=\\dfrac{3u_n-1}{u_n+1}$ et $v_n=\\dfrac{1}{u_n-1}$ (les termes sont différents de $1$). Montrer que $(v_n)$ est arithmétique.",
       "rubrique": "Suites",
-      "reponse": "$u_{n+1}-1=\\dfrac{2(u_n-1)}{u_n+1}$, donc $v_{n+1}=\\dfrac{u_n+1}{2(u_n-1)}$. Alors $v_{n+1}-v_n=\\dfrac{u_n-1}{2(u_n-1)}=\\dfrac12$."
+      "reponse": "La règle : on montre que $v_{n+1}-v_n$ est constant.\n$u_{n+1}-1=\\dfrac{2(u_n-1)}{u_n+1}$, donc $v_{n+1}=\\dfrac{u_n+1}{2(u_n-1)}$. Alors $v_{n+1}-v_n=\\dfrac{u_n+1-2}{2(u_n-1)}=\\dfrac12$."
     },
     {
       "terme": "Comment exprimer le terme général d'une suite en fonction de n ?",
       "definition": "**Les formules**\n- Géométrique : $V_n=V_0\\,q^n$, ou $V_n=V_1\\,q^{n-1}$.\n- Arithmétique : $V_n=V_0+nr$, ou $V_n=V_1+(n-1)r$.\n\n**La méthode**\n1. Écrire la formule qui correspond à la nature et au **premier indice**.\n2. Obtenir $V_n$.\n3. Revenir à $U_n$ en isolant $U_n$ dans la relation qui lie $U_n$ et $V_n$.\n4. Vérifier avec le premier terme.",
-      "exemple": "**Exemple** : $V_n=U_n-3$, $V_0=-2$, $q=2$.\n$V_n=-2\\times2^n$, donc $U_n=3-2^{n+1}$.",
+      "exemple": "**Exemple** : $V_n=U_n-3$, avec $V_0=-2$ et $q=2$.\nLa formule : une suite géométrique vérifie $V_n=V_0\\times q^n$ (ou $V_n=V_1\\times q^{n-1}$ si elle commence à $1$).\n$V_n=-2\\times2^n=-2^{n+1}$, donc $U_n=V_n+3=3-2^{n+1}$.",
       "epreuves": [
         "P2000",
         "P2002",
@@ -876,15 +911,15 @@
         "RCE2020",
         "RCE2024"
       ],
-      "piege": "$-2\\times2^n$ ne vaut pas $(-4)^n$. Toujours vérifier la formule pour $n=0$.",
+      "piege": "Écrire $-2\\times2^n=(-4)^n$. Toujours vérifier la formule pour $n=0$.",
       "exercice": "(d'après le Probatoire D 2025) $U_1=400$, $V_n=1200-U_n$ et $(V_n)$ est géométrique de raison $\\dfrac34$. Exprimer $U_n$.",
       "rubrique": "Suites",
-      "reponse": "$V_1=800$, donc $V_n=800\\left(\\dfrac34\\right)^{n-1}$ et $U_n=1200-800\\left(\\dfrac34\\right)^{n-1}$."
+      "reponse": "La formule : la suite commence à $n=1$, donc $V_n=V_1\\times q^{n-1}$, avec $V_1=1200-400=800$.\n$V_n=800\\left(\\dfrac34\\right)^{n-1}$ et $U_n=1200-800\\left(\\dfrac34\\right)^{n-1}$."
     },
     {
       "terme": "Comment calculer une somme de termes consécutifs ?",
       "definition": "**Les formules**\n- Arithmétique : somme $=\\text{nombre de termes}\\times\\dfrac{\\text{premier}+\\text{dernier}}{2}$.\n- Géométrique ($q\\ne1$) : somme $=\\text{premier}\\times\\dfrac{1-q^{N}}{1-q}$, avec $N$ termes.\n\n**La méthode**\n1. Reconnaître la nature de la suite.\n2. **Compter les termes** : de $V_0$ à $V_n$, il y en a $n+1$ ; de $V_1$ à $V_n$, il y en a $n$.\n3. Appliquer la formule.\n4. Si $U_n=V_n+c$, la somme des $U_n$ vaut celle des $V_n$ plus $N\\times c$.",
-      "exemple": "**Exemple** : $1+2+4+\\dots+2^n=2^{n+1}-1$ ($n+1$ termes).",
+      "exemple": "**Exemple** : $1+2+4+\\dots+2^n$.\nLa formule (géométrique) : somme $=\\text{premier terme}\\times\\dfrac{1-q^{\\text{nombre de termes}}}{1-q}$.\nPremier terme $1$, raison $2$, $n+1$ termes : $\\dfrac{1-2^{n+1}}{1-2}=2^{n+1}-1$.",
       "epreuves": [
         "P2002",
         "P2004",
@@ -904,15 +939,15 @@
         "RCE2020",
         "RCE2023"
       ],
-      "piege": "L'erreur la plus fréquente porte sur le nombre de termes.",
+      "piege": "Se tromper sur le nombre de termes : de $U_0$ à $U_n$, il y en a $n+1$.",
       "exercice": "(d'après le Probatoire D 2011) On rembourse $240\\,000$ F le premier mois, puis chaque mois $10\\,000$ F de moins, pendant $24$ mois. Quelle est la somme totale ?",
       "rubrique": "Suites",
-      "reponse": "Le 24e versement vaut $240000-23\\times10000=10000$. Somme $=24\\times\\dfrac{240000+10000}{2}=3\\,000\\,000$ F."
+      "reponse": "La formule (arithmétique) : somme $=\\text{nombre de termes}\\times\\dfrac{\\text{premier}+\\text{dernier}}{2}$.\nLe 24e versement vaut $240000-23\\times10000=10000$. Somme $=24\\times\\dfrac{240000+10000}{2}=3\\,000\\,000$ F."
     },
     {
       "terme": "Comment traduire une évolution par une suite ?",
       "definition": "**Les trois modèles**\n- On **ajoute** la même quantité $r$ : $U_{n+1}=U_n+r$ (arithmétique).\n- On augmente de $t\\,\\%$ : $U_{n+1}=\\left(1+\\dfrac{t}{100}\\right)U_n$ (géométrique).\n- Les deux à la fois : $U_{n+1}=qU_n+r$.\n\n**La méthode**\n1. Préciser ce que représente $U_n$ et l'année de $U_0$.\n2. Écrire $U_{n+1}$ en fonction de $U_n$.\n3. Trouver le bon indice $n$ pour l'année demandée.",
-      "exemple": "**Exemple** : un capital augmenté de $8\\,\\%$ par an, avec un retrait de $40\\,000$ F :\n$U_{n+1}=1{,}08\\,U_n-40\\,000$",
+      "exemple": "**Exemple** : un capital augmenté de $8\\,\\%$ par an, avec un retrait de $40\\,000$ F chaque année.\nLa règle : augmenter de $t\\,\\%$, c'est multiplier par $1+\\dfrac{t}{100}$.\n$U_{n+1}=1{,}08\\,U_n-40\\,000$",
       "epreuves": [
         "P2000",
         "P2006",
@@ -930,15 +965,15 @@
         "RCE2025",
         "RC2026"
       ],
-      "piege": "Augmenter de $7\\,\\%$, c'est multiplier par $1{,}07$, et non ajouter $0{,}07$.",
+      "piege": "Ajouter $0{,}07$ au lieu de multiplier par $1{,}07$ pour une hausse de $7\\,\\%$.",
       "exercice": "(d'après le Probatoire D 2015) Un capital de $300\\,000$ F augmente de $7\\,\\%$ par an à partir de 2010. Au bout de combien d'années atteint-il $390\\,000$ F ?",
       "rubrique": "Suites",
-      "reponse": "$u_n=300000\\times1{,}07^n$. $u_3\\approx367513$ et $u_4\\approx393239$ : au bout de $4$ ans, au 1er janvier 2014."
+      "reponse": "La règle : augmenter de $7\\,\\%$, c'est multiplier par $1{,}07$ : $u_n=300000\\times1{,}07^n$.\n$u_3\\approx367513$ et $u_4\\approx393239$ : au bout de $4$ ans, au 1er janvier 2014."
     },
     {
       "terme": "Comment compléter un tableau d'effectifs, de fréquences et de cumuls ?",
       "definition": "**Les définitions**\n- Fréquence $=\\dfrac{\\text{effectif}}{\\text{effectif total}}$ (la somme des fréquences vaut $1$, ou $100\\,\\%$).\n- Effectif cumulé **croissant** : somme des effectifs jusqu'à la classe comprise.\n- Effectif cumulé **décroissant** : somme à partir de la classe jusqu'à la fin.\n- Centre d'une classe $[a\\,;b[$ : $\\dfrac{a+b}{2}$.\n\n**Retrouver une case** : un effectif est la différence de deux cumuls voisins.",
-      "exemple": "**Exemple** : cumuls croissants $34$ puis $110$. L'effectif de la deuxième classe est $110-34=76$.",
+      "exemple": "**Exemple** : cumuls croissants $34$ puis $110$.\nLa règle : l'effectif cumulé croissant d'une classe est la somme de son effectif et de ceux des classes d'avant.\nL'effectif de la deuxième classe est donc $110-34=76$.",
       "epreuves": [
         "P2001",
         "P2004",
@@ -948,15 +983,17 @@
         "P2015",
         "P2025"
       ],
-      "piege": "Le dernier cumul croissant et le premier cumul décroissant sont égaux à l'effectif total : c'est la vérification.",
+      "piege": "Laisser passer une erreur de cumul : le dernier cumul croissant doit être égal à l'effectif total.",
       "exercice": "(d'après le Probatoire D 2025) Effectifs : $6$ ; $10$ ; $16$ ; $14$ ; $4$. Donner les effectifs cumulés croissants.",
       "rubrique": "Statistiques",
-      "reponse": "$6$ ; $16$ ; $32$ ; $46$ ; $50$."
+      "reponse": "La règle : chaque cumul ajoute l'effectif de la classe au cumul précédent.\n$6$ ; $6+10=16$ ; $16+16=32$ ; $32+14=46$ ; $46+4=50$.",
+      "figure_exemple": "figures/maths-probd-cumuls-exemple.svg",
+      "figure_exercice": "figures/maths-probd-cumuls-exercice.svg"
     },
     {
       "terme": "Comment trouver la classe modale et le mode ?",
       "definition": "**Si les classes ont la même amplitude** : la classe modale est celle du plus grand effectif.\n\n**Si les amplitudes sont différentes**\n1. Calculer la densité de chaque classe : effectif divisé par amplitude.\n2. La classe modale est celle de la plus grande densité.\n\nIl peut y avoir **plusieurs** classes modales : les citer toutes. Quand l'énoncé demande « le mode », beaucoup de corrigés donnent le centre de la classe modale : suivre la convention du cours.",
-      "exemple": "**Exemple** : $[0;2[$ : 19 ; $[2;4[$ : 21 ; $[6;8[$ : 25, toutes d'amplitude $2$.\nLa classe modale est $[6;8[$.",
+      "exemple": "**Exemple** : $[0;2[$ : 19 ; $[2;4[$ : 21 ; $[6;8[$ : 25, toutes d'amplitude $2$.\nLa règle : à amplitudes égales, la classe modale est celle du plus grand effectif ; sinon, celle de la plus grande densité (effectif ÷ amplitude).\nAmplitudes égales : la classe modale est $[6;8[$.",
       "epreuves": [
         "P2001",
         "P2006",
@@ -965,15 +1002,16 @@
         "P2016",
         "P2015"
       ],
-      "piege": "Avec des amplitudes inégales, le plus grand effectif ne désigne pas forcément la classe modale.",
+      "piege": "Prendre la classe du plus grand effectif alors que les amplitudes sont inégales : on compare les densités.",
       "exercice": "(d'après le Probatoire D 2016) $[0;3[$ : 25 ; $[3;5[$ : 23 ; $[5;7[$ : 32 ; $[7;11[$ : 10. Quelle est la classe modale ?",
       "rubrique": "Statistiques",
-      "reponse": "Densités : $8{,}33$ ; $11{,}5$ ; $16$ ; $2{,}5$. La classe modale est $[5;7[$."
+      "reponse": "La règle : amplitudes inégales, on compare les densités (effectif ÷ amplitude).\n$\\dfrac{25}{3}\\approx8{,}33$ ; $\\dfrac{23}{2}=11{,}5$ ; $\\dfrac{32}{2}=16$ ; $\\dfrac{10}{4}=2{,}5$. La classe modale est $[5;7[$.",
+      "figure_exemple": "figures/maths-probd-classe-modale-exemple.svg"
     },
     {
       "terme": "Comment calculer la moyenne d'une série en classes ?",
       "definition": "**La formule** : $\\bar x=\\dfrac{\\sum n_ic_i}{N}$, où $c_i$ est le **centre** de la classe et $N$ l'effectif total.\n\n**La méthode**\n1. Calculer chaque centre.\n2. Multiplier chaque centre par son effectif.\n3. Additionner les produits.\n4. Diviser par $N$.\n5. Arrondir comme le demande l'énoncé.\n\nAvec des fréquences en pourcentage, diviser la somme par $100$.",
-      "exemple": "**Exemple** : $[0;2[$ : 3 ; $[2;4[$ : 7.\n$\\bar x=\\dfrac{3\\times1+7\\times3}{10}=2{,}4$",
+      "exemple": "**Exemple** : $[0;2[$ : 3 ; $[2;4[$ : 7.\nLa formule : $\\bar x=\\dfrac{\\sum n_ic_i}{N}$, où $c_i$ est le centre de la classe et $N$ l'effectif total.\nCentres $1$ et $3$ : $\\bar x=\\dfrac{3\\times1+7\\times3}{10}=2{,}4$",
       "epreuves": [
         "P2007",
         "P2009",
@@ -988,15 +1026,16 @@
         "RCE2007",
         "RCE2018"
       ],
-      "piege": "On divise par l'effectif total, pas par le nombre de classes. La moyenne doit tomber entre la première et la dernière borne.",
+      "piege": "Diviser par le nombre de classes au lieu de l'effectif total. Contrôle : la moyenne tombe entre la première et la dernière borne.",
       "exercice": "(d'après le Probatoire D 2026) $[0;1[$ : 15 ; $[1;2[$ : 15 ; $[2;4[$ : 20 ; $[4;5[$ : 15 ; $[5;6[$ : 15. Calculer l'âge moyen.",
       "rubrique": "Statistiques",
-      "reponse": "$\\bar x=\\dfrac{7{,}5+22{,}5+60+67{,}5+82{,}5}{80}=\\dfrac{240}{80}=3$ ans."
+      "reponse": "La formule : $\\bar x=\\dfrac{\\sum n_ic_i}{N}$, avec les centres $0{,}5$ ; $1{,}5$ ; $3$ ; $4{,}5$ ; $5{,}5$.\n$\\bar x=\\dfrac{7{,}5+22{,}5+60+67{,}5+82{,}5}{80}=\\dfrac{240}{80}=3$ ans.",
+      "figure_exemple": "figures/maths-probd-moyenne-exemple.svg"
     },
     {
       "terme": "Comment calculer la variance et l'écart type ?",
       "definition": "**Les formules**\n- Variance : $V=\\dfrac{\\sum n_ic_i^2}{N}-\\bar x^2$\n- Écart type : $\\sigma=\\sqrt V$\n\n**La méthode**\n1. Calculer la moyenne $\\bar x$ (sans l'arrondir trop tôt).\n2. Ajouter au tableau une ligne $n_ic_i^2$.\n3. Faire la somme, diviser par $N$.\n4. Soustraire $\\bar x^2$.\n5. Prendre la racine pour $\\sigma$.\n\nUn écart type **petit** signifie des valeurs regroupées autour de la moyenne.",
-      "exemple": "**Exemple** : centres $1$ et $3$, effectifs $3$ et $7$, $\\bar x=2{,}4$.\n$V=\\dfrac{3+63}{10}-5{,}76=0{,}84$ et $\\sigma\\approx0{,}92$.",
+      "exemple": "**Exemple** : centres $1$ et $3$, effectifs $3$ et $7$, $\\bar x=2{,}4$.\nLes formules : $V=\\dfrac{\\sum n_ic_i^2}{N}-\\bar x^2$ et $\\sigma=\\sqrt V$.\n$V=\\dfrac{3\\times1+7\\times9}{10}-2{,}4^2=6{,}6-5{,}76=0{,}84$ et $\\sigma=\\sqrt{0{,}84}\\approx0{,}92$.",
       "epreuves": [
         "P2004",
         "P2005",
@@ -1010,30 +1049,32 @@
         "RCE2007",
         "RCE2018"
       ],
-      "piege": "$c_i^2$ se multiplie par $n_i$ : $n_ic_i^2$, et non $(n_ic_i)^2$. La variance n'est jamais négative.",
+      "piege": "Calculer $(n_ic_i)^2$ au lieu de $n_ic_i^2$. Contrôle : la variance n'est jamais négative.",
       "exercice": "(d'après le Probatoire D 2022) $[0;300[$ : 13 ; $[300;500[$ : 20 ; $[500;600[$ : 15 ; $[600;800[$ : 10 ; $[800;1000[$ : 2. La moyenne est $450$. Calculer la variance.",
       "rubrique": "Statistiques",
-      "reponse": "Centres $150$, $400$, $550$, $700$, $900$. $\\sum n_ic_i^2=14\\,550\\,000$. $V=242\\,500-202\\,500=40\\,000$, donc $\\sigma=200$."
+      "reponse": "Les formules : $V=\\dfrac{\\sum n_ic_i^2}{N}-\\bar x^2$, avec les centres $150$, $400$, $550$, $700$, $900$ et $N=60$.\n$\\sum n_ic_i^2=14\\,550\\,000$. $V=242\\,500-450^2=242\\,500-202\\,500=40\\,000$, donc $\\sigma=200$.",
+      "figure_exemple": "figures/maths-probd-variance-exemple.svg"
     },
     {
       "terme": "Comment construire un histogramme ?",
       "definition": "**La règle** : l'**aire** de chaque rectangle est proportionnelle à l'effectif.\n\n**La méthode**\n1. Graduer l'axe horizontal avec les bornes des classes, à l'échelle.\n2. Amplitudes égales : la hauteur est l'effectif.\n3. Amplitudes inégales : choisir une amplitude de référence $a$. La hauteur est $\\text{effectif}\\times\\dfrac{a}{\\text{amplitude}}$.\n4. Dessiner des rectangles collés.\n5. Indiquer les échelles et la légende.",
-      "exemple": "**Exemple** : référence $5$. La classe $[170;190[$, d'effectif $5$ et d'amplitude $20$, a une hauteur de $5\\times\\dfrac{5}{20}=1{,}25$.",
+      "exemple": "**Exemple** : amplitude de référence $5$ ; la classe $[170;190[$ a un effectif $5$ et une amplitude $20$.\nLa formule : hauteur $=$ effectif $\\times\\dfrac{\\text{amplitude de référence}}{\\text{amplitude de la classe}}$.\nHauteur $=5\\times\\dfrac{5}{20}=1{,}25$.",
       "epreuves": [
         "P2005",
         "P2007",
         "P2009",
         "P2018"
       ],
-      "piege": "Ne pas laisser d'espace entre les rectangles : ce ne serait plus un histogramme.",
+      "piege": "Laisser un espace entre les rectangles : ce ne serait plus un histogramme.",
       "exercice": "(d'après le Probatoire D 2018) Classes $[145;155[$ : 5 ; $[155;160[$ : 10. Référence $5$. Quelles hauteurs ?",
       "rubrique": "Statistiques",
-      "reponse": "$2{,}5$ pour $[145;155[$ (amplitude $10$) et $10$ pour $[155;160[$."
+      "reponse": "La formule : hauteur $=$ effectif $\\times\\dfrac{5}{\\text{amplitude}}$.\n$[145;155[$ : $5\\times\\dfrac{5}{10}=2{,}5$ ; $[155;160[$ : $10\\times\\dfrac55=10$.",
+      "figure_exemple": "figures/maths-probd-histogramme-exemple.svg"
     },
     {
       "terme": "Comment tracer un polygone des effectifs cumulés ?",
       "definition": "**Cumulés croissants**\n1. Le premier point est (borne gauche de la première classe ; $0$).\n2. Pour chaque classe, placer le point (borne **droite** ; effectif cumulé).\n3. Relier les points par des segments.\n\n**Cumulés décroissants**\n1. Pour chaque classe, placer (borne **gauche** ; effectif restant).\n2. Le dernier point est (dernière borne ; $0$).\n\nRespecter les échelles demandées et nommer les axes. Les deux courbes se coupent à l'abscisse de la **médiane**.",
-      "exemple": "**Exemple** : classes $[0;4[$ : 6 et $[4;8[$ : 10. Points croissants : $(0;0)$, $(4;6)$, $(8;16)$.",
+      "exemple": "**Exemple** : classes $[0;4[$ : 6 et $[4;8[$ : 10.\nLa règle : chaque point a pour abscisse la borne **supérieure** de la classe et pour ordonnée l'effectif cumulé croissant ; on part de la borne inférieure de la première classe, à $0$.\nPoints : $(0;0)$, $(4;6)$, $(8;6+10)=(8;16)$.",
       "epreuves": [
         "P2001",
         "P2004",
@@ -1048,15 +1089,16 @@
         "P2025",
         "P2026"
       ],
-      "piege": "Ne pas placer les cumuls au centre des classes : c'est la borne qui compte.",
+      "piege": "Placer les cumuls au centre des classes : c'est la borne supérieure qui compte.",
       "exercice": "(d'après le Probatoire D 2025) Effectifs $6$ ; $10$ ; $16$ sur $[0;4[$, $[4;8[$, $[8;12[$. Donner les points du polygone croissant.",
       "rubrique": "Statistiques",
-      "reponse": "$(0;0)$ ; $(4;6)$ ; $(8;16)$ ; $(12;32)$."
+      "reponse": "La règle : (borne supérieure ; effectif cumulé), en partant de $(0;0)$.\nCumuls $6$ ; $16$ ; $32$, d'où $(0;0)$ ; $(4;6)$ ; $(8;16)$ ; $(12;32)$.",
+      "figure_exemple": "figures/maths-probd-polygone-cumules-exemple.svg"
     },
     {
       "terme": "Comment calculer la médiane par interpolation linéaire ?",
       "definition": "**L'idée** : la médiane est la valeur qui partage l'effectif en deux moitiés.\n\n**La méthode**\n1. Calculer $\\dfrac N2$ (ou prendre $50\\,\\%$).\n2. Avec les cumuls croissants, trouver la classe $[a\\,;b[$ où le cumul atteint $\\dfrac N2$.\n3. Noter $F_a$ et $F_b$, les cumuls aux bornes $a$ et $b$.\n4. Appliquer :\n$$Me=a+(b-a)\\times\\dfrac{\\frac N2-F_a}{F_b-F_a}$$\n5. Vérifier que $a\\le Me\\le b$.",
-      "exemple": "**Exemple** : $N=50$, cumul $16$ en $8$ et $32$ en $12$.\n$Me=8+4\\times\\dfrac{25-16}{32-16}=10{,}25$",
+      "exemple": "**Exemple** : $N=50$ ; cumul $16$ en $8$ et $32$ en $12$.\nLa formule : $Me=a+(b-a)\\times\\dfrac{\\frac N2-F_a}{F_b-F_a}$, où $[a;b[$ est la classe où le cumul passe $\\frac N2$.\n$\\frac N2=25$, donc $Me=8+4\\times\\dfrac{25-16}{32-16}$\n$Me=8+2{,}25=10{,}25$",
       "epreuves": [
         "P2005",
         "P2015",
@@ -1070,15 +1112,16 @@
         "P2024",
         "P2026"
       ],
-      "piege": "$F_a$ est le cumul **avant** la classe médiane, pas son effectif.",
+      "piege": "Prendre pour $F_a$ l'effectif de la classe médiane : c'est le cumul **avant** elle.",
       "exercice": "(d'après le Probatoire D 2023) $[40;45[$ : 16 ; $[45;50[$ : 20 ; $[50;60[$ : 24 ; $[60;75[$ : 14 ; $[75;85[$ : 6. Calculer la médiane.",
       "rubrique": "Statistiques",
-      "reponse": "$N=80$, la moitié est $40$. Cumul $36$ en $50$ et $60$ en $60$. $Me=50+10\\times\\dfrac{4}{24}\\approx51{,}67$."
+      "reponse": "La formule : $Me=a+(b-a)\\times\\dfrac{\\frac N2-F_a}{F_b-F_a}$. $N=80$, donc $\\frac N2=40$, atteint dans $[50;60[$ : cumul $36$ en $50$ et $60$ en $60$.\n$Me=50+10\\times\\dfrac{40-36}{60-36}$\n$Me=50+10\\times\\dfrac{4}{24}\\approx51{,}67$",
+      "figure_exemple": "figures/maths-probd-mediane-exemple.svg"
     },
     {
       "terme": "Comment compter des choix faits en même temps ?",
       "definition": "**Quand ?** On choisit $p$ éléments parmi $n$, **sans ordre** et sans répétition : « au hasard et simultanément », « un groupe », « un comité sans rôles ».\n\n**La formule** :\n$$C_n^p=\\dfrac{n!}{p!\\,(n-p)!}$$\n\n**La méthode**\n1. Vérifier que l'ordre ne compte pas.\n2. Identifier $n$ et $p$.\n3. Calculer.\n4. Pour choisir dans plusieurs catégories à la fois (« et »), **multiplier** les combinaisons.",
-      "exemple": "**Exemple** : choisir $3$ personnes parmi $10$.\n$C_{10}^3=\\dfrac{10\\times9\\times8}{3\\times2\\times1}=120$",
+      "exemple": "**Exemple** : choisir $3$ personnes parmi $10$.\nLa formule : sans ordre et sans répétition, $C_n^p=\\dfrac{n(n-1)\\cdots(n-p+1)}{p!}$.\n$C_{10}^3=\\dfrac{10\\times9\\times8}{3\\times2\\times1}=120$",
       "epreuves": [
         "P2010",
         "P2011",
@@ -1096,15 +1139,16 @@
         "RCE2021",
         "RCE2022"
       ],
-      "piege": "Les « poignées de main » entre $n$ personnes se comptent avec $C_n^2=\\dfrac{n(n-1)}{2}$ : chaque paire une seule fois.",
+      "piege": "Compter $n(n-1)$ poignées de main : chaque paire serait comptée deux fois. Le bon nombre est $C_n^2=\\dfrac{n(n-1)}{2}$.",
       "exercice": "(d'après le Probatoire D 2025) Dans une réunion, chacun serre une fois la main de chacun : on compte $325$ poignées de main. Combien de personnes ?",
       "rubrique": "Dénombrement",
-      "reponse": "$\\dfrac{n(n-1)}{2}=325$ donne $n^2-n-650=0$, donc $n=26$."
+      "reponse": "La formule : chaque poignée de main est une paire, sans ordre : $C_n^2=\\dfrac{n(n-1)}{2}$.\n$\\dfrac{n(n-1)}{2}=325$ donne $n^2-n-650=0$ ; $\\Delta=2601=51^2$, donc $n=\\dfrac{1+51}{2}=26$.",
+      "figure_exemple": "figures/maths-probd-combinaisons-exemple.svg"
     },
     {
       "terme": "Comment compter les choix « exactement » ou « au moins » ?",
       "definition": "**La méthode**\n- **Exactement $k$** d'une catégorie : en choisir $k$ dans la catégorie **et** les autres hors de la catégorie ; multiplier.\n- **Au moins $k$** : additionner les cas « exactement $k$ », « exactement $k+1$ », etc.\n- **Au moins un** : plus rapide avec le contraire : total moins « aucun ».\n\nPour des cas qui ne peuvent pas arriver ensemble (« ou »), **additionner**.",
-      "exemple": "**Exemple** : $6$ candidats dont $3$ femmes, groupe de $3$ avec au moins $2$ femmes.\n$C_3^2C_3^1+C_3^3=9+1=10$",
+      "exemple": "**Exemple** : $6$ candidats dont $3$ femmes ; un groupe de $3$ avec au moins $2$ femmes.\nLa règle : « au moins » se compte en additionnant les cas « exactement », ou par le contraire (total moins les cas exclus).\nExactement $2$ femmes : $C_3^2C_3^1=9$ ; exactement $3$ : $C_3^3=1$. Total : $10$.",
       "epreuves": [
         "P2010",
         "P2011",
@@ -1114,15 +1158,16 @@
         "P2019",
         "P2023"
       ],
-      "piege": "Pour « exactement 2 femmes », ne pas oublier de choisir **aussi** les autres membres parmi les non-femmes.",
+      "piege": "Pour « exactement 2 femmes », choisir les 2 femmes et oublier de choisir **aussi** les autres membres parmi les hommes.",
       "exercice": "(d'après le Probatoire D 2013) $10$ personnes réparties en groupes de $4$, $3$, $2$ et $1$. On en choisit $3$. Combien de choix où au moins deux sont du même groupe ?",
       "rubrique": "Dénombrement",
-      "reponse": "Contraire : les trois de groupes différents : $4\\times3\\times2+4\\times3\\times1+4\\times2\\times1+3\\times2\\times1=50$. Total $120$, donc $120-50=70$."
+      "reponse": "La règle : par le contraire. Le contraire de « au moins deux du même groupe » est « trois de groupes différents ».\n$4\\times3\\times2+4\\times3\\times1+4\\times2\\times1+3\\times2\\times1=50$. Total $C_{10}^3=120$, donc $120-50=70$.",
+      "figure_exemple": "figures/maths-probd-au-moins-exemple.svg"
     },
     {
       "terme": "Combinaisons, arrangements ou listes : quelle formule choisir ?",
       "definition": "**Deux questions à se poser**\n1. L'**ordre** (ou le rôle de chacun) compte-t-il ?\n2. Peut-on prendre **deux fois** le même élément ?\n\n**Les trois cas**\n- Ordre, avec répétition (deux lancers d'un dé) : $n^p$.\n- Ordre, sans répétition (bureau avec des postes différents) : $A_n^p=n(n-1)\\dots(n-p+1)$.\n- Sans ordre, sans répétition (groupe) : $C_n^p$.",
-      "exemple": "**Exemple** : $80$ membres, un bureau avec président, commissaire et censeur :\n$A_{80}^3=80\\times79\\times78=492\\,960$",
+      "exemple": "**Exemple** : $80$ membres élisent un bureau : président, commissaire, censeur.\nLa règle : l'ordre compte sans répétition : $A_n^p$ ; l'ordre compte avec répétition : $n^p$ ; l'ordre ne compte pas : $C_n^p$.\nLes postes sont différents (l'ordre compte) et une personne n'a qu'un poste : $A_{80}^3=80\\times79\\times78=492\\,960$.",
       "epreuves": [
         "P2014",
         "P2016",
@@ -1133,10 +1178,11 @@
         "RCE2016",
         "RC2026"
       ],
-      "piege": "« Un bureau » avec des postes différents n'est pas la même chose qu'« un groupe » : les postes rendent l'ordre important.",
+      "piege": "Compter un bureau (postes différents) comme un groupe, avec $C_n^p$ : les postes rendent l'ordre important, c'est $A_n^p$.",
       "exercice": "(d'après le Probatoire D 2020) On lance deux fois un dé dont les six faces portent six nombres différents, et on note $(a\\,;b)$. Combien de couples possibles ?",
       "rubrique": "Dénombrement",
-      "reponse": "L'ordre compte et la répétition est possible : $6^2=36$."
+      "reponse": "La règle : l'ordre compte et la répétition est possible : $n^p$.\n$6^2=36$ couples.",
+      "figure_exemple": "figures/maths-probd-arrangements-exemple.svg"
     }
   ]
 }

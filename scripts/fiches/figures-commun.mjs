@@ -291,7 +291,7 @@ export function droite({ A, B, k, x: [xmin, xmax], y: [ymin, ymax], places }) {
 // ---------------------------------------------------------------- autres figures de géométrie
 
 /** Les points d'un arc de cercle (en pixels), de l'angle a0 à l'angle a1 (radians, sens de l'écran). */
-const arc = (O, R, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => {
+export const arc = (O, R, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => {
   const t = a0 + ((a1 - a0) * i) / n
   return [O[0] + R * Math.cos(t), O[1] + R * Math.sin(t)]
 })
@@ -394,6 +394,9 @@ const nombre = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("fr-FR").replace(/
  *   { droite: [P, Q], couleur, texte, a: t, place }          une droite qui traverse le cadre ; étiquette au point P + t(Q − P)
  *   { codage: [P, Q] }                                       deux petits traits : longueurs égales
  *   { angleDroit: [V, P, Q] }                                le carré d'un angle droit
+ *   { courbe: [[x, y], …], couleur, pointilles }             une courbe point par point (voir branches)
+ *   { cercle: [C, R], couleur, pointilles }                  un cercle de centre C et de rayon R
+ *   { texte, en: [x, y], place }                             un texte libre
  */
 export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx, pasX = 1, pasY = 1, titres = {}, elements, legende }) {
   const fig = new Figure()
@@ -430,7 +433,7 @@ export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx,
       let t0 = 0, t1 = 0
       while (dedans(plus(A, fois(dir, t0 - pas)))) t0 -= pas
       while (dedans(plus(A, fois(dir, t1 + pas)))) t1 += pas
-      fig.trait([p(plus(A, fois(dir, t0))), p(plus(A, fois(dir, t1)))], { couleur: e.couleur ?? COULEUR.hyp, epaisseur: 2.8 })
+      fig.trait([p(plus(A, fois(dir, t0))), p(plus(A, fois(dir, t1)))], { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.pointilles ? 2 : 2.8, pointilles: e.pointilles })
       etiquette(plus(A, fois(dir, e.a ?? 1)), e, COULEUR.hyp)
     } else if (e.segment) {
       fig.trait(e.segment.map(p), { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.pointilles ? 2 : 2.8, pointilles: e.pointilles })
@@ -449,7 +452,12 @@ export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx,
       angleDroit(fig, V, P, Q, 11)
     } else if (e.courbe) {
       // Une courbe donnée point par point (une vitesse par phases, une sinusoïde échantillonnée).
-      fig.trait(e.courbe.map(p), { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.epaisseur ?? 2.8 })
+      fig.trait(e.courbe.map(p), { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.epaisseur ?? 2.8, pointilles: e.pointilles })
+    } else if (e.cercle) {
+      // Un cercle de centre C et de rayon R (unités du repère).
+      const [[cx, cy], R] = e.cercle
+      fig.trait(Array.from({ length: 97 }, (_, i) => p([cx + R * Math.cos((i * Math.PI) / 48), cy + R * Math.sin((i * Math.PI) / 48)])),
+        { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.epaisseur ?? 2.6, pointilles: e.pointilles })
     } else if (e.texte && e.en) {
       const [nx, ny] = e.place ?? [0, 0]
       fig.texte(plus(p(e.en), [nx * 6, ny * 6]), e.texte, { nx, ny, taille: e.taille ?? 15, gras: e.gras ?? true, couleur: e.couleur ?? COULEUR.trait })
@@ -459,8 +467,168 @@ export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx,
   for (const e of elements.filter((e) => e.point)) {
     fig.disque(p(e.point), 4.5, e.couleur ?? COULEUR.trait)
     const [nx, ny] = e.place ?? [1, -1]
-    fig.texte(plus(p(e.point), [nx * 10, ny * 10]), e.nom, { nx, ny, taille: 16, gras: true, couleur: e.couleur ?? COULEUR.trait })
+    if (e.nom) fig.texte(plus(p(e.point), [nx * 10, ny * 10]), e.nom, { nx, ny, taille: 16, gras: true, couleur: e.couleur ?? COULEUR.trait })
   }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Les points d'une courbe y = f(x) dans le cadre [ymin ; ymax], en morceaux : un morceau s'arrête au bord du cadre (le
+ * dernier point est posé sur le bord) et reprend quand la courbe y revient (les deux branches d'une asymptote verticale).
+ * Chaque morceau se donne à repereGraphique comme un élément { courbe }.
+ */
+export function branches(f, [x0, x1], [ymin, ymax], pas = (x1 - x0) / 800) {
+  const morceaux = []
+  let courant = [], avant = null
+  const dedans = (y) => Number.isFinite(y) && y >= ymin && y <= ymax
+  const bord = (a, b) => {
+    const cible = b[1] > ymax || a[1] > ymax ? ymax : ymin
+    const t = (cible - a[1]) / (b[1] - a[1])
+    return [a[0] + t * (b[0] - a[0]), cible]
+  }
+  for (let i = 0; x0 + i * pas <= x1 + 1e-9; i++) {
+    const x = x0 + i * pas, y = f(x), point = [x, y]
+    if (dedans(y)) {
+      if (!courant.length && avant && Number.isFinite(avant[1])) courant.push(bord(avant, point))
+      courant.push(point)
+    } else {
+      if (courant.length && Number.isFinite(y)) courant.push(bord(courant.at(-1), point))
+      if (courant.length > 1) morceaux.push(courant)
+      courant = []
+    }
+    avant = point
+  }
+  if (courant.length > 1) morceaux.push(courant)
+  return morceaux
+}
+
+/**
+ * Le cercle trigonométrique : axes, cercle de rayon 1 (R pixels), points associés à des angles (en radians, écrits en
+ * texte : « π/6 »). Au choix : une droite horizontale y = k ou verticale x = k en pointillés (sin x = k, cos x = k), un
+ * arc épais en couleur (les solutions d'une inéquation), les projections d'un point sur les axes (ses coordonnées).
+ *   points : [{ angle, texte, couleur, place: [nx, ny], projections: [texte sur l'axe des x, texte sur l'axe des y] }]
+ */
+export function cercleTrigo({ R = 120, points = [], horizontale, verticale, arcSolutions, legende }) {
+  const fig = new Figure()
+  const p = ([x, y]) => [x * R, -y * R]
+  const L = 1.32
+  fig.trait([p([-L, 0]), p([L, 0])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fig.trait([p([0, -L]), p([0, L])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  for (const [bout, d] of [[p([L, 0]), [1, 0]], [p([0, L]), [0, -1]]]) {
+    const n = [-d[1], d[0]]
+    fig.trait([plus(plus(bout, fois(d, -10)), fois(n, 5.5)), bout, plus(plus(bout, fois(d, -10)), fois(n, -5.5))], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  }
+  cercle(fig, [0, 0], R, { epaisseur: 2 })
+  if (arcSolutions) {
+    const { de, a, couleur = COULEUR.hyp } = arcSolutions
+    fig.trait(arc([0, 0], R, -de, -a, 64), { couleur, epaisseur: 7 })
+  }
+  const grad = { taille: 14, couleur: COULEUR.aide }
+  fig.texte(plus(p([1, 0]), [5, -5]), "1", { ...grad, nx: 1, ny: -1 })
+  fig.texte(plus(p([-1, 0]), [-5, -5]), "−1", { ...grad, nx: -1, ny: -1 })
+  fig.texte(plus(p([0, 1]), [-5, -5]), "1", { ...grad, nx: -1, ny: -1 })
+  fig.texte(plus(p([0, -1]), [-5, 5]), "−1", { ...grad, nx: -1, ny: 1 })
+  fig.texte(plus(p([0, 0]), [-5, 5]), "O", { nx: -1, ny: 1, taille: 15, police: SERIF, italique: true, couleur: COULEUR.aide })
+  if (horizontale) {
+    const { y, texte, couleur = COULEUR.adj } = horizontale
+    fig.trait([p([-1.22, y]), p([1.22, y])], { couleur, epaisseur: 2, pointilles: true })
+    if (texte) fig.texte(plus(p([1.22, y]), [6, 0]), texte, { nx: 1, taille: 15, gras: true, couleur })
+  }
+  if (verticale) {
+    const { x, texte, couleur = COULEUR.adj } = verticale
+    fig.trait([p([x, -1.22]), p([x, 1.22])], { couleur, epaisseur: 2, pointilles: true })
+    if (texte) fig.texte(plus(p([x, 1.22]), [0, -6]), texte, { ny: -1, taille: 15, gras: true, couleur })
+  }
+  for (const pt of points) {
+    const [c, s] = [Math.cos(pt.angle), Math.sin(pt.angle)]
+    const P = p([c, s]), couleur = pt.couleur ?? COULEUR.opp
+    if (pt.projections) {
+      const [tx, ty] = pt.projections
+      fig.trait([P, p([c, 0])], { couleur, epaisseur: 1.4, pointilles: true })
+      fig.trait([P, p([0, s])], { couleur, epaisseur: 1.4, pointilles: true })
+      if (tx) fig.texte(plus(p([c, 0]), [0, s >= 0 ? 6 : -6]), tx, { ny: s >= 0 ? 1 : -1, taille: 15, gras: true, couleur })
+      if (ty) fig.texte(plus(p([0, s]), [c >= 0 ? -5 : 5, -4]), ty, { nx: c >= 0 ? -1 : 1, ny: -1, taille: 15, gras: true, couleur })
+    }
+    fig.disque(P, 5, couleur)
+    const [nx, ny] = pt.place ?? [c, -s]
+    if (pt.texte) fig.texte(plus(P, [nx * 12, ny * 12]), pt.texte, { nx, ny, taille: 17, gras: true, couleur })
+  }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Un tableau de variation : la ligne des x, celle du signe de f′ et celle des variations de f, avec les flèches.
+ *   x : les valeurs de x (textes) ; signes : un signe entre deux valeurs voisines ; zeros : { indice: "0" } ;
+ *   interdites : les indices des valeurs interdites (double barre) ;
+ *   noeuds : [{ i, haut, texte, cote: "g" | "d" }], dans l'ordre ; cote place un nœud à gauche ou à droite d'une valeur
+ *   interdite (les deux côtés ne sont pas reliés).
+ */
+export function tableauVariations({ x, signes, zeros = {}, interdites = [], noeuds, nomF = "f", pas = 110, legende }) {
+  const fig = new Figure()
+  const [W0, h1, h2, h3] = [78, 38, 38, 100]
+  const col = (i) => W0 + 36 + i * pas
+  const [W, H] = [col(x.length - 1) + 36, h1 + h2 + h3]
+  const bordure = { couleur: "#9ca3af", epaisseur: 1.4 }
+  fig.trait([[0, 0], [W, 0], [W, H], [0, H]], { ...bordure, ferme: true, remplir: "#ffffff" })
+  fig.trait([[0, h1], [W, h1]], bordure)
+  fig.trait([[0, h1 + h2], [W, h1 + h2]], bordure)
+  fig.trait([[W0, 0], [W0, H]], bordure)
+  const entete = { taille: 18, police: SERIF, italique: true }
+  fig.texte([W0 / 2, h1 / 2], "x", entete)
+  fig.texte([W0 / 2, h1 + h2 / 2], `${nomF}′(x)`, entete)
+  fig.texte([W0 / 2, h1 + h2 + h3 / 2], `${nomF}(x)`, entete)
+  x.forEach((v, i) => fig.texte([col(i), h1 / 2], v, { taille: 17 }))
+  signes.forEach((s, i) => fig.texte([(col(i) + col(i + 1)) / 2, h1 + h2 / 2], s,
+    { taille: 21, gras: true, couleur: s === "+" ? COULEUR.hyp : "#b91c1c" }))
+  for (const [i, z] of Object.entries(zeros)) fig.texte([col(+i), h1 + h2 / 2], z, { taille: 17 })
+  for (const i of interdites) for (const d of [-2.5, 2.5]) fig.trait([[col(i) + d, h1], [col(i) + d, H]], { epaisseur: 1.6 })
+  const [yHaut, yBas] = [h1 + h2 + 22, H - 22]
+  const largeur = (t) => [...t].length * 17 * 0.56
+  const pos = (nd) => [col(nd.i) + (nd.cote === "g" ? -12 : nd.cote === "d" ? 12 : 0), nd.haut ? yHaut : yBas]
+  const bords = (nd) => {
+    const [px] = pos(nd), w = largeur(nd.texte)
+    return nd.cote === "g" ? [px - w, px] : nd.cote === "d" ? [px, px + w] : [px - w / 2, px + w / 2]
+  }
+  for (const nd of noeuds) fig.texte(pos(nd), nd.texte, { nx: nd.cote === "g" ? -1 : nd.cote === "d" ? 1 : 0, taille: 17, gras: true })
+  noeuds.forEach((a, k) => {
+    const b = noeuds[k + 1]
+    if (!b || a.i === b.i) return
+    const [, ay] = pos(a), [, by] = pos(b)
+    fleche(fig, [bords(a)[1] + 6, ay + (a.haut ? 10 : -10)], [bords(b)[0] - 6, by + (b.haut ? 10 : -10)], { epaisseur: 2, pointe: 9 })
+  })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Un histogramme : des rectangles accolés, larges de l'amplitude de leur classe (à l'échelle) et hauts de la hauteur
+ * donnée. fantome : un rectangle en pointillés rouges (la hauteur fausse qu'on obtiendrait sans corriger l'amplitude).
+ */
+export function histogramme({ classes, hauteurs, x: [xmin, xmax], graduationsX, kx, ky, pasY = 1, textes = [], fantome, titres = {}, legende }) {
+  const fig = new Figure()
+  const p = ([x, y]) => [(x - xmin) * kx, -y * ky]
+  const H = Math.max(...hauteurs, fantome?.hauteur ?? 0)
+  const virgule = (v) => String(+v.toFixed(2)).replace(".", ",")
+  for (let y = 0; y <= H + 1e-9; y += pasY) {
+    fig.trait([p([xmin, y]), p([xmax, y])], { couleur: COULEUR.grille, epaisseur: 1 })
+    fig.texte(plus(p([xmin, y]), [-6, 0]), virgule(y), { nx: -1, taille: 13, couleur: COULEUR.aide })
+  }
+  const rect = ([a, b], h) => [p([a, 0]), p([b, 0]), p([b, h]), p([a, h])]
+  if (fantome) {
+    fig.trait(rect(fantome.classe, fantome.hauteur), { ferme: true, couleur: "#b91c1c", epaisseur: 2, pointilles: true })
+    if (fantome.texte) fig.texte(plus(p([(fantome.classe[0] + fantome.classe[1]) / 2, fantome.hauteur]), [0, -5]), fantome.texte, { ny: -1, taille: 15, gras: true, couleur: "#b91c1c" })
+  }
+  classes.forEach((c, i) => {
+    fig.trait(rect(c, hauteurs[i]), { ferme: true, remplir: "#cfe8dc", couleur: COULEUR.hyp, epaisseur: 2 })
+    if (textes[i]) fig.texte(plus(p([(c[0] + c[1]) / 2, hauteurs[i]]), [0, -5]), textes[i], { ny: -1, taille: 15, gras: true, couleur: COULEUR.hyp })
+  })
+  fig.trait([p([xmin, 0]), plus(p([xmax, 0]), [10, 0])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fig.trait([p([xmin, 0]), plus(p([xmin, H]), [0, -14])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  for (const g of graduationsX) fig.texte(plus(p([g, 0]), [0, 6]), String(g), { ny: 1, taille: 14 })
+  if (titres.x) fig.texte(plus(p([xmax, 0]), [14, 6]), titres.x, { nx: 1, ny: 1, taille: 14, couleur: COULEUR.aide })
+  if (titres.y) fig.texte(plus(p([xmin, H]), [6, -16]), titres.y, { nx: 1, ny: -1, taille: 14, couleur: COULEUR.aide })
   if (legende) fig.legende(legende)
   return fig.svg()
 }
