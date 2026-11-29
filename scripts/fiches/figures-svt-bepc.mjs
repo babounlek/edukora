@@ -183,7 +183,7 @@ const FIGURES = {
     legende: ["La porte d'entrée est la bouche : on la protège", "(eau potable, mains lavées, aliments couverts)"],
   }),
   "svt-bepc-asepsie-exemple": blocs({
-    largeur: 150, hauteur: 78, ecart: 36,
+    parLigne: 2, largeur: 180, hauteur: 78, ecart: 44,
     etapes: [
       { titre: "Nettoyer", texte: ["eau propre", "et savon"] },
       { titre: "Désinfecter", texte: ["antiseptique :", "antisepsie"], couleur: COULEUR.adj },
@@ -250,7 +250,7 @@ const FIGURES = {
 
   // Fonctionnement du corps
   "svt-bepc-avc-exemple": blocs({
-    largeur: 150, hauteur: 70, ecart: 36,
+    parLigne: 2, largeur: 180, hauteur: 74, ecart: 44,
     etapes: [
       { titre: "Visage", texte: "« Souris. »" },
       { titre: "Bras", texte: ["« Lève les", "deux bras. »"] },

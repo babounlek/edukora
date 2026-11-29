@@ -119,6 +119,8 @@ extérieure (`memos.models.valider_figure`).
   cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures. Ajoute au module commun ce qui manque
   plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie) et
   `figures-svt-bepc.mjs` (caryotype, coupes annotées, cycles, courbes d'expérience).
+- **Une figure reste à peu près aussi haute que large** : une chaîne de quatre blocs sur une ligne devient illisible
+  dans les vidéos 9:16 (vu le 29/11/2026, asepsie) ; passe-la en 2 × 2 (`parLigne: 2`).
 - **Un calcul long se coupe en lignes** dans l'exemple et la réponse, une égalité par ligne en répétant le membre de
   gauche (`$Me=50+10\times\dfrac{40-36}{60-36}$` puis `$Me=50+10\times\dfrac{4}{24}\approx51{,}67$`) : sur les
   images 4:5, KaTeX renvoie sinon « < 0 » ou « ≈ 51,67 » seuls à la ligne.
