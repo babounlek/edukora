@@ -280,7 +280,8 @@ l'enseignant, et que rien n'est publié. Les images sont dans `images/4x5/` (Fac
 ## Corriger une fiche (après la relecture de l'enseignant, ou pour les exigences ci-dessus)
 
 Une correction se fait **sur la fiche**, jamais seulement dans les images : l'élève qui clique doit trouver sur le site
-ce que montre l'image. Dans l'ordre :
+ce que montre l'image. Le fond d'une fiche (rédaction, figures, contrôles) relève de la compétence `fiches-edukora` ;
+ici, l'enchaînement jusqu'aux images. Dans l'ordre :
 
 1. **Le fichier source**, dans git : `backend/memos/donnees/<fichier>.json` (et ses figures dans
    `backend/memos/donnees/figures/`). Modifie le texte exact du champ, sans reformater le fichier. Fais rendre chaque
