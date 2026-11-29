@@ -108,9 +108,11 @@ LISEZMOI de la semaine, sous « À corriger avant publication », et dis-le dans
 mesures), jamais à main levée ni avec une image trouvée ailleurs. Pour les maths du BEPC,
 `scripts/fiches/figures-maths-bepc.mjs` écrit `backend/memos/donnees/figures/*.svg`, et le JSON de la matière les
 nomme (`"figure_exemple": "figures/maths-bepc-angle-exemple.svg"`). Pour une autre matière, écris
-`scripts/fiches/figures-<matiere>-<examen>.mjs` ; ses outils de dessin (cadrage, textes écartés des traits, cotes,
-angle droit, flèches) sont dans le générateur des maths : déplace-les d'abord dans un module commun
-(`scripts/fiches/figures-commun.mjs`) plutôt que de les copier. Les mêmes règles partout : traits sombres sur fond
+`scripts/fiches/figures-<matiere>-<examen>.mjs`, qui importe les outils de `scripts/fiches/figures-commun.mjs`
+(cadrage, textes écartés des traits, cotes, angles, triangle rectangle, Thalès et sa réciproque, cercle et angles,
+pyramide et pyramide réduite, rectangle, repère gradué avec points, segments, vecteurs et droites, tableau de valeurs,
+diagramme en bâtons, diagramme circulaire) ; ajoute-y ce qui manque plutôt que de copier. Une figure qui donnerait la
+réponse de l'exercice (la droite à tracer, la plus haute barre) ne se met qu'à l'exemple. Les mêmes règles partout : traits sombres sur fond
 blanc, textes lisibles (en grand dans les images), l'inconnue en « ? », chaque élément nommé dans sa couleur quand la
 fiche les nomme, ni police web, ni image, ni lien (le site refuse une figure qui en contient :
 `memos.models.valider_figure`). Au GCE, les libellés sont en anglais. Regarde toujours l'aperçu (`--apercu

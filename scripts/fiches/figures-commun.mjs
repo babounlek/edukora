@@ -1,0 +1,542 @@
+// Les outils de dessin des figures de Fiches EduKora (toutes matières) : une figure se pose en pixels, se cadre sur ce
+// qui est dessiné et sort en SVG autonome (ni police web, ni image, ni lien : le site refuse sinon, voir
+// memos.models.valider_figure). Les générateurs de chaque matière (figures-<matiere>-<examen>.mjs) les importent.
+//
+// Règles de dessin : traits sombres sur fond blanc ; noms des points en italique à serif, longueurs en sans-serif ;
+// l'inconnue est un « ? » ; quand la fiche nomme des éléments (opposé, adjacent, hypoténuse), chacun a sa couleur.
+import { writeFileSync } from "node:fs"
+
+export const COULEUR = { trait: "#1f2a37", hyp: "#0f7a4f", adj: "#b45309", opp: "#1d4ed8", aide: "#6b7280", grille: "#e5e7eb" }
+export const SERIF = "Georgia, 'Times New Roman', serif"
+export const SANS = "Arial, Helvetica, sans-serif"
+
+// ---------------------------------------------------------------- outils
+export const r1 = (v) => Math.round(v * 10) / 10
+export const sous = (p, q) => [p[0] - q[0], p[1] - q[1]]
+export const plus = (p, q) => [p[0] + q[0], p[1] + q[1]]
+export const fois = (p, k) => [p[0] * k, p[1] * k]
+export const norme = (p) => Math.hypot(p[0], p[1])
+export const unite = (p) => fois(p, 1 / norme(p))
+export const echapper = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+/** Une figure : on y pose des traits et des textes en pixels (y vers le bas), puis on cadre sur ce qui est dessiné. */
+export class Figure {
+  constructor() {
+    this.elements = []
+    this.boite = [Infinity, Infinity, -Infinity, -Infinity]
+  }
+  etendre(x, y) {
+    const b = this.boite
+    this.boite = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]
+  }
+  trait(points, { couleur = COULEUR.trait, epaisseur = 2.2, pointilles = false, ferme = false, remplir = "none" } = {}) {
+    points.forEach(([x, y]) => this.etendre(x, y))
+    const d = points.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("") + (ferme ? "Z" : "")
+    this.elements.push(`<path d="${d}" fill="${remplir}" stroke="${couleur}" stroke-width="${epaisseur}" stroke-linejoin="round"` +
+      ` stroke-linecap="round"${pointilles ? ' stroke-dasharray="6 5"' : ""}/>`)
+  }
+  disque([x, y], rayon, couleur = COULEUR.trait) {
+    this.etendre(x - rayon, y - rayon)
+    this.etendre(x + rayon, y + rayon)
+    this.elements.push(`<circle cx="${r1(x)}" cy="${r1(y)}" r="${rayon}" fill="${couleur}"/>`)
+  }
+  /**
+   * Un texte posé près de (x, y), écarté dans la direction (nx, ny) : il ne recouvre jamais le point ni le trait.
+   * Plusieurs lignes possibles ; la largeur est estimée pour le cadrage.
+   */
+  texte([x, y], lignes, { nx = 0, ny = 0, taille = 17, police = SANS, couleur = COULEUR.trait, gras = false, italique = false } = {}) {
+    lignes = [].concat(lignes)
+    const hauteurLigne = taille * 1.18
+    const ancre = nx > 0.35 ? "start" : nx < -0.35 ? "end" : "middle"
+    let premiere
+    if (ny > 0.35) premiere = y + taille * 0.82
+    else if (ny < -0.35) premiere = y - 3 - (lignes.length - 1) * hauteurLigne
+    else premiere = y - ((lignes.length - 1) * hauteurLigne) / 2 + taille * 0.34
+    lignes.forEach((ligne, i) => {
+      const largeur = [...ligne].length * taille * (italique ? 0.5 : 0.56)
+      const x0 = ancre === "start" ? x : ancre === "end" ? x - largeur : x - largeur / 2
+      const base = premiere + i * hauteurLigne
+      this.etendre(x0, base - taille * 0.8)
+      this.etendre(x0 + largeur, base + taille * 0.25)
+    })
+    const style = `font-family="${police}" font-size="${taille}" fill="${couleur}" text-anchor="${ancre}"` +
+      (gras ? ' font-weight="bold"' : "") + (italique ? ' font-style="italic"' : "")
+    const spans = lignes.map((l, i) => `<tspan x="${r1(x)}" y="${r1(premiere + i * hauteurLigne)}">${echapper(l)}</tspan>`).join("")
+    this.elements.push(`<text ${style}>${spans}</text>`)
+  }
+  /** Une légende sous tout le reste, centrée. */
+  legende(lignes) {
+    this.aLegende = [].concat(lignes)
+  }
+  svg() {
+    let [x0, y0, x1, y1] = this.boite
+    if (this.aLegende) {
+      const milieu = (x0 + x1) / 2
+      this.texte([milieu, y1 + 14], this.aLegende, { ny: 1, taille: 15, couleur: "#374151" })
+      ;[x0, y0, x1, y1] = this.boite
+    }
+    const m = 8
+    const [l, h] = [Math.ceil(x1 - x0 + 2 * m), Math.ceil(y1 - y0 + 2 * m)]
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}" viewBox="${r1(x0 - m)} ${r1(y0 - m)} ${l} ${h}">` +
+      `<rect x="${r1(x0 - m)}" y="${r1(y0 - m)}" width="${l}" height="${h}" fill="#ffffff"/>${this.elements.join("")}</svg>\n`
+  }
+}
+
+/** Passe des centimètres de l'énoncé (y vers le haut) aux pixels (y vers le bas). */
+export const repere = (k) => (p) => [p[0] * k, -p[1] * k]
+
+/** Le petit carré de l'angle droit en V, entre les directions de P et de Q. */
+export function angleDroit(fig, V, P, Q, cote = 13) {
+  const u = fois(unite(sous(P, V)), cote)
+  const w = fois(unite(sous(Q, V)), cote)
+  fig.trait([plus(V, u), plus(plus(V, u), w), plus(V, w)], { epaisseur: 1.6 })
+}
+
+/**
+ * L'arc d'un angle en V (entre P et Q), et son étiquette sur la bissectrice. Un angle trop fermé n'a pas la place de son
+ * étiquette : elle passe alors au-delà du côté VQ, hors du triangle (hors = true).
+ */
+export function arcAngle(fig, V, P, Q, etiquette, rayon = 34, hors = false) {
+  const a = Math.atan2(P[1] - V[1], P[0] - V[0])
+  const b = Math.atan2(Q[1] - V[1], Q[0] - V[0])
+  let delta = b - a
+  while (delta > Math.PI) delta -= 2 * Math.PI
+  while (delta < -Math.PI) delta += 2 * Math.PI
+  const points = Array.from({ length: 21 }, (_, i) => {
+    const t = a + (delta * i) / 20
+    return [V[0] + rayon * Math.cos(t), V[1] + rayon * Math.sin(t)]
+  })
+  fig.trait(points, { epaisseur: 2, couleur: "#b91c1c" })
+  const milieu = hors ? a + delta + Math.sign(delta) * 0.35 : a + delta / 2
+  const dir = [Math.cos(milieu), Math.sin(milieu)]
+  if (etiquette) fig.texte(plus(V, fois(dir, rayon + 12)), etiquette, { nx: dir[0], ny: dir[1], taille: 19, gras: true, couleur: "#b91c1c" })
+}
+
+/** Le nom d'un point, écarté du centre de la figure. */
+export function nomPoint(fig, nom, P, centre, ecart = 13) {
+  const dir = unite(sous(P, centre))
+  fig.texte(plus(P, fois(dir, ecart)), nom, { nx: dir[0], ny: dir[1], taille: 21, police: SERIF, italique: true })
+}
+
+/** La normale d'un segment, tournée vers l'extérieur (à l'opposé du centre) ou vers l'intérieur. */
+export function normale(P, Q, centre, dehors = true) {
+  const d = unite(sous(Q, P))
+  let n = [-d[1], d[0]]
+  const m = fois(plus(P, Q), 0.5)
+  const versCentre = sous(centre, m)
+  if ((n[0] * versCentre[0] + n[1] * versCentre[1] > 0) === dehors) n = fois(n, -1)
+  return n
+}
+
+/** L'étiquette d'un côté, posée au milieu, à l'extérieur (ou à l'intérieur) de la figure. */
+export function etiquetteCote(fig, P, Q, centre, lignes, { couleur = COULEUR.trait, dehors = true, ecart = 9, gras = false } = {}) {
+  const n = normale(P, Q, centre, dehors)
+  const m = fois(plus(P, Q), 0.5)
+  fig.texte(plus(m, fois(n, ecart)), lignes, { nx: n[0], ny: n[1], couleur, gras })
+}
+
+/** Une cote : un trait parallèle au segment, écarté vers l'extérieur, avec ses petits traits d'extrémité et sa longueur. */
+export function cote(fig, P, Q, centre, texte, ecart = 30) {
+  const n = normale(P, Q, centre, true)
+  const [P2, Q2] = [plus(P, fois(n, ecart)), plus(Q, fois(n, ecart))]
+  fig.trait([plus(P, fois(n, 6)), plus(P2, fois(n, 5))], { couleur: COULEUR.aide, epaisseur: 1 })
+  fig.trait([plus(Q, fois(n, 6)), plus(Q2, fois(n, 5))], { couleur: COULEUR.aide, epaisseur: 1 })
+  const d = unite(sous(Q, P))
+  fig.trait([P2, Q2], { couleur: COULEUR.aide, epaisseur: 1.3 })
+  for (const X of [P2, Q2]) fig.trait([plus(X, fois(plus(d, n), 5)), plus(X, fois(plus(d, n), -5))], { couleur: COULEUR.aide, epaisseur: 1.3 })
+  fig.texte(plus(fois(plus(P2, Q2), 0.5), fois(n, 7)), texte, { nx: n[0], ny: n[1] })
+}
+
+/** Deux petits chevrons au milieu d'un segment : le signe des droites parallèles. */
+export function chevrons(fig, P, Q, couleur = COULEUR.trait) {
+  const d = unite(sous(Q, P))
+  const n = [-d[1], d[0]]
+  const m = fois(plus(P, Q), 0.5)
+  for (const decalage of [-5, 5]) {
+    const c = plus(m, fois(d, decalage))
+    fig.trait([plus(plus(c, fois(d, -6)), fois(n, 6)), c, plus(plus(c, fois(d, -6)), fois(n, -6))], { couleur, epaisseur: 2 })
+  }
+}
+
+// ---------------------------------------------------------------- figures
+
+/** Un triangle rectangle : sommets en cm, angle droit, côtés étiquetés (et colorés), angle cherché. */
+/**
+ * Un triangle rectangle (ou qu'on veut prouver rectangle : droitInconnu, un « ? » rouge remplace le carré de l'angle
+ * droit). Sommets en cm, côtés étiquetés (et colorés quand la fiche les nomme), angle marqué.
+ */
+export function triangleRectangle({ points, droit, cotes, angle, k, legende, droitInconnu = false }) {
+  const fig = new Figure()
+  const px = Object.fromEntries(Object.entries(points).map(([nom, p]) => [nom, repere(k)(p)]))
+  const centre = fois(Object.values(px).reduce(plus), 1 / 3)
+  const [a, b, c] = Object.keys(px)
+  for (const [P, Q] of [[a, b], [b, c], [c, a]]) {
+    const def = cotes.find((s) => s.cote === P + Q || s.cote === Q + P)
+    fig.trait([px[P], px[Q]], { couleur: def?.couleur ?? COULEUR.trait, epaisseur: def?.couleur ? 3.2 : 2.4 })
+  }
+  const autres = Object.keys(px).filter((n) => n !== droit)
+  if (droitInconnu) {
+    const versDedans = unite(sous(centre, px[droit]))
+    fig.texte(plus(px[droit], fois(versDedans, 22)), "?", { taille: 22, gras: true, couleur: "#b91c1c" })
+  } else angleDroit(fig, px[droit], px[autres[0]], px[autres[1]])
+  if (angle) {
+    const [P, Q] = Object.keys(px).filter((n) => n !== angle.en)
+    // L'arc part du côté de l'angle droit (P) vers l'hypoténuse (Q) : une étiquette « hors » sort par l'hypoténuse.
+    const [deCote, versHyp] = P === droit ? [P, Q] : [Q, P]
+    arcAngle(fig, px[angle.en], px[deCote], px[versHyp], angle.texte, angle.rayon ?? 34, angle.hors)
+  }
+  for (const s of cotes) {
+    etiquetteCote(fig, px[s.cote[0]], px[s.cote[1]], centre, s.texte, { couleur: s.couleur ?? COULEUR.trait, gras: !!s.couleur })
+  }
+  for (const nom of Object.keys(px)) nomPoint(fig, nom, px[nom], centre)
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * La situation de Thalès : M sur [AB], N sur [AC], (MN) // (BC). L'inconnue s'écrit du côté où il y a la place :
+ * sous (MN) quand le petit triangle est petit, au-dessus sinon.
+ */
+export function thales({ A, B, C, t, noms, k, longueurs, inconnue, inconnueDessous, paralleles = true, legende }) {
+  const fig = new Figure()
+  const p = repere(k)
+  const [a, b, c] = [p(A), p(B), p(C)]
+  const m = plus(a, fois(sous(b, a), t))
+  const n = plus(a, fois(sous(c, a), t))
+  const centre = fois(plus(plus(a, b), c), 1 / 3)
+  fig.trait([a, b, c], { ferme: true, epaisseur: 2.4 })
+  fig.trait([m, n], { couleur: COULEUR.hyp, epaisseur: 3 })
+  // Les chevrons des parallèles, près de l'extrémité droite : le milieu reste aux longueurs. Pas de chevrons quand le
+  // parallélisme est ce qu'il faut prouver (réciproque) : la figure ne doit pas donner la réponse.
+  if (paralleles) {
+    chevrons(fig, plus(m, fois(sous(n, m), 0.6)), n, COULEUR.hyp)
+    chevrons(fig, plus(b, fois(sous(c, b), 0.6)), c, COULEUR.hyp)
+  }
+  for (const X of [m, n]) fig.disque(X, 3.2)
+  // Les longueurs du sommet : la petite à l'intérieur, la grande en cote à l'extérieur.
+  // La petite longueur (AM) contre son côté, à l'extérieur ; la cote de AB passe plus loin, au-delà.
+  etiquetteCote(fig, a, m, centre, longueurs.petit, { ecart: 8 })
+  cote(fig, a, b, centre, longueurs.grand1, 60)
+  if (longueurs.petit2) etiquetteCote(fig, a, n, centre, longueurs.petit2, { ecart: 8 })
+  if (longueurs.grand2) cote(fig, a, c, centre, longueurs.grand2, longueurs.petit2 ? 60 : 42)
+  if (longueurs.base) etiquetteCote(fig, b, c, centre, longueurs.base, { ecart: 10 })
+  const ouInconnue = plus(plus(m, fois(sous(n, m), 0.32)), [0, inconnueDessous ? 5 : -5])
+  fig.texte(ouInconnue, inconnue, { ny: inconnueDessous ? 1 : -1, taille: 18, gras: true, couleur: COULEUR.hyp })
+  nomPoint(fig, noms[0], a, centre)
+  nomPoint(fig, noms[1], b, centre)
+  nomPoint(fig, noms[2], c, centre)
+  // M et N : à côté du point, vers l'extérieur du grand triangle.
+  for (const [nom, X, P, Q] of [[noms[3], m, a, b], [noms[4], n, a, c]]) {
+    const dir = normale(P, Q, centre, true)
+    fig.texte(plus(X, fois(dir, 12)), nom, { nx: dir[0], ny: dir[1], taille: 21, police: SERIF, italique: true })
+  }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Une pyramide à base carrée en perspective cavalière : arêtes cachées en pointillés, hauteur h en pointillés. */
+export function pyramide({ cote: a, hauteur: h, k, legende }) {
+  const fig = new Figure()
+  const p = repere(k)
+  const fuite = (40 * Math.PI) / 180
+  const d = 0.5 * a
+  const [ux, uy] = [d * Math.cos(fuite), d * Math.sin(fuite)]
+  const P0 = p([0, 0]), P1 = p([a, 0]), P2 = p([a + ux, uy]), P3 = p([ux, uy])
+  const O = fois(plus(P0, P2), 0.5)
+  const S = plus(O, [0, -h * k])
+  for (const [X, Y] of [[P0, P1], [P1, P2], [S, P0], [S, P1], [S, P2]]) fig.trait([X, Y], { epaisseur: 2.4 })
+  for (const [X, Y] of [[P2, P3], [P3, P0], [S, P3]]) fig.trait([X, Y], { pointilles: true, epaisseur: 1.8, couleur: COULEUR.aide })
+  fig.trait([S, O], { pointilles: true, epaisseur: 2.4, couleur: COULEUR.hyp })
+  fig.disque(O, 3)
+  angleDroit(fig, O, S, fois(plus(P0, P1), 0.5), 11)
+  fig.texte(plus(fois(plus(S, O), 0.5), [-7, 0]), "h", { nx: -1, taille: 21, police: SERIF, italique: true, couleur: COULEUR.hyp, gras: true })
+  fig.texte(plus(fois(plus(P0, P1), 0.5), [0, 8]), `${a} cm`, { ny: 1 })
+  fig.texte(plus(fois(plus(P1, P2), 0.5), [8, 4]), `${a} cm`, { nx: 1 })
+  fig.legende(legende)
+  return fig.svg()
+}
+
+/** Un repère avec deux points et la droite qui les joint. */
+export function droite({ A, B, k, x: [xmin, xmax], y: [ymin, ymax], places }) {
+  const fig = new Figure()
+  const p = repere(k)
+  for (let x = xmin; x <= xmax; x++) fig.trait([p([x, ymin - 0.4]), p([x, ymax + 0.4])], { couleur: COULEUR.grille, epaisseur: 1 })
+  for (let y = ymin; y <= ymax; y++) fig.trait([p([xmin - 0.4, y]), p([xmax + 0.4, y])], { couleur: COULEUR.grille, epaisseur: 1 })
+  const fleche = (bout, dir) => {
+    const n = [-dir[1], dir[0]]
+    fig.trait([plus(plus(bout, fois(dir, -9)), fois(n, 5)), bout, plus(plus(bout, fois(dir, -9)), fois(n, -5))], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  }
+  fig.trait([p([xmin - 0.4, 0]), p([xmax + 0.6, 0])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fig.trait([p([0, ymin - 0.4]), p([0, ymax + 0.6])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fleche(p([xmax + 0.6, 0]), [1, 0])
+  fleche(p([0, ymax + 0.6]), [0, -1])
+  for (let x = xmin; x <= xmax; x++) if (x) fig.texte(plus(p([x, 0]), [0, 6]), String(x), { ny: 1, taille: 13, couleur: COULEUR.aide })
+  for (let y = ymin; y <= ymax; y++) if (y) fig.texte(plus(p([0, y]), [-6, 0]), String(y), { nx: -1, taille: 13, couleur: COULEUR.aide })
+  fig.texte(plus(p([0, 0]), [-6, 6]), "O", { nx: -1, ny: 1, taille: 15, police: SERIF, italique: true, couleur: COULEUR.aide })
+  // La droite traverse tout le cadre.
+  const dir = unite(sous(B, A))
+  const bornes = (t) => plus(A, fois(dir, t))
+  const dedans = (q) => q[0] >= xmin - 0.4 && q[0] <= xmax + 0.4 && q[1] >= ymin - 0.4 && q[1] <= ymax + 0.4
+  let t0 = 0, t1 = 0
+  while (dedans(bornes(t0 - 0.05))) t0 -= 0.05
+  while (dedans(bornes(t1 + 0.05))) t1 += 0.05
+  fig.trait([p(bornes(t0)), p(bornes(t1))], { couleur: COULEUR.hyp, epaisseur: 2.8 })
+  for (const [nom, X, [nx, ny]] of [["A", A, places.A], ["B", B, places.B]]) {
+    fig.disque(p(X), 4.5)
+    fig.texte(plus(p(X), [nx * 10, ny * 10]), `${nom}(${X[0]} ; ${X[1]})`, { nx, ny, taille: 17, gras: true })
+  }
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- autres figures de géométrie
+
+/** Les points d'un arc de cercle (en pixels), de l'angle a0 à l'angle a1 (radians, sens de l'écran). */
+const arc = (O, R, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = a0 + ((a1 - a0) * i) / n
+  return [O[0] + R * Math.cos(t), O[1] + R * Math.sin(t)]
+})
+
+/**
+ * Le « papillon » de Thalès : (BD) et (CE) se coupent en A, A entre B et D et entre C et E. Les longueurs sont celles de
+ * l'énoncé ; u et v donnent les directions des deux droites. Les segments [BC] et [DE] sont en couleur.
+ */
+export function papillon({ u, v, longueurs: L, k, legende }) {
+  const fig = new Figure()
+  const p = repere(k)
+  const [du, dv] = [unite(u), unite(v)]
+  const A = p([0, 0]), B = p(fois(du, -L.AB)), D = p(fois(du, L.AD)), C = p(fois(dv, -L.AC)), E = p(fois(dv, L.AE))
+  fig.trait([B, D], { epaisseur: 2.4 })
+  fig.trait([C, E], { epaisseur: 2.4 })
+  fig.trait([B, C], { couleur: COULEUR.hyp, epaisseur: 3 })
+  fig.trait([D, E], { couleur: COULEUR.hyp, epaisseur: 3 })
+  fig.disque(A, 3.2)
+  const gauche = fois(plus(plus(A, B), C), 1 / 3), droite_ = fois(plus(plus(A, D), E), 1 / 3)
+  etiquetteCote(fig, A, B, gauche, String(L.AB))
+  etiquetteCote(fig, A, C, gauche, String(L.AC))
+  etiquetteCote(fig, A, D, droite_, String(L.AD))
+  etiquetteCote(fig, A, E, droite_, String(L.AE))
+  nomPoint(fig, "B", B, gauche)
+  nomPoint(fig, "C", C, gauche)
+  nomPoint(fig, "D", D, droite_)
+  nomPoint(fig, "E", E, droite_)
+  // A : au-dessus du point, entre les deux droites qui montent.
+  fig.texte(plus(A, [0, -12]), "A", { ny: -1, taille: 21, police: SERIF, italique: true })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Un cercle de centre O, un angle inscrit en A et l'angle au centre BOC qui interceptent le même arc BC (en couleur).
+ * inscrit : la mesure de l'angle inscrit, en degrés ; les étiquettes disent ce qu'on connaît et ce qu'on cherche.
+ */
+export function cercleAngles({ inscrit, R = 110, etiquetteInscrit, etiquetteCentre, legende }) {
+  const fig = new Figure()
+  const O = [0, 0]
+  const a = (inscrit * Math.PI) / 180
+  const sur = (t) => [R * Math.cos(t), R * Math.sin(t)]
+  const B = sur(Math.PI / 2 + a), C = sur(Math.PI / 2 - a), A = sur(-Math.PI / 2 - 0.8)
+  fig.trait(arc(O, R, 0, 2 * Math.PI, 96), { epaisseur: 2 })
+  fig.trait(arc(O, R, Math.PI / 2 - a, Math.PI / 2 + a, 24), { couleur: COULEUR.hyp, epaisseur: 4.5 })
+  fig.trait([B, O, C], { couleur: COULEUR.opp, epaisseur: 2.4 })
+  fig.trait([B, A, C], { couleur: COULEUR.adj, epaisseur: 2.4 })
+  for (const X of [A, B, C, O]) fig.disque(X, 3.2)
+  arcAngle(fig, A, B, C, etiquetteInscrit, 40)
+  arcAngle(fig, O, B, C, etiquetteCentre, 30)
+  for (const [nom, X] of [["A", A], ["B", B], ["C", C]]) nomPoint(fig, nom, X, O, 12)
+  fig.texte(plus(O, [-8, -6]), "O", { nx: -1, ny: -1, taille: 21, police: SERIF, italique: true })
+  fig.texte(plus(sur(Math.PI / 2), [0, 10]), "arc BC", { ny: 1, taille: 15, couleur: COULEUR.hyp, gras: true })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Une pyramide à base carrée et, en vert, la petite pyramide du haut, réduite au rapport kr (coupe parallèle à la base). */
+export function pyramideReduite({ cote: a, hauteur: h, k, kr, legende }) {
+  const fig = new Figure()
+  const p = repere(k)
+  const fuite = (40 * Math.PI) / 180
+  const d = 0.5 * a
+  const [ux, uy] = [d * Math.cos(fuite), d * Math.sin(fuite)]
+  const P = [p([0, 0]), p([a, 0]), p([a + ux, uy]), p([ux, uy])]
+  const O = fois(plus(P[0], P[2]), 0.5)
+  const S = plus(O, [0, -h * k])
+  const Q = P.map((X) => plus(S, fois(sous(X, S), kr)))
+  fig.trait([S, Q[0], Q[1], Q[2]], { ferme: true, epaisseur: 0.1, couleur: "#d9f2e6", remplir: "#d9f2e6" })
+  for (const [X, Y] of [[P[0], P[1]], [P[1], P[2]], [S, P[0]], [S, P[1]], [S, P[2]]]) fig.trait([X, Y], { epaisseur: 2.4 })
+  for (const [X, Y] of [[P[2], P[3]], [P[3], P[0]], [S, P[3]]]) fig.trait([X, Y], { pointilles: true, epaisseur: 1.8, couleur: COULEUR.aide })
+  fig.trait([Q[0], Q[1], Q[2]], { couleur: COULEUR.hyp, epaisseur: 3 })
+  fig.trait([Q[2], Q[3], Q[0]], { couleur: COULEUR.hyp, epaisseur: 2, pointilles: true })
+  fig.legende(legende)
+  return fig.svg()
+}
+
+/** Un rectangle et ses côtés nommés (un problème à mettre en équations). */
+export function rectangle({ largeur, longueur, k, haut, gauche, legende }) {
+  const fig = new Figure()
+  const [l, L] = [largeur * k, longueur * k]
+  fig.trait([[0, 0], [L, 0], [L, l], [0, l]], { ferme: true, epaisseur: 2.6 })
+  for (const [V, P, Q] of [[[0, l], [L, l], [0, 0]], [[L, l], [0, l], [L, 0]]]) angleDroit(fig, V, P, Q, 11)
+  fig.texte([L / 2, -8], haut, { ny: -1, taille: 19, gras: true, couleur: COULEUR.hyp })
+  fig.texte([-8, l / 2], gauche, { nx: -1, taille: 19, gras: true, couleur: COULEUR.adj })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- repère et graphiques
+
+/** Un nombre pour une graduation : « 10 000 » (espace des milliers), « -2 ». */
+const nombre = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("fr-FR").replace(/ | /g, " ") : String(v))
+
+/**
+ * Un repère, gradué, avec ce qu'on y place. Éléments (coordonnées de l'énoncé) :
+ *   { point: [x, y], nom, place: [nx, ny], couleur }        un point et son étiquette (place : où écrire, -1..1)
+ *   { segment: [P, Q], couleur, pointilles, texte, place }   un segment, son étiquette au milieu
+ *   { vecteur: [P, Q], couleur, pointilles, texte, place }   une flèche
+ *   { droite: [P, Q], couleur, texte, a: t, place }          une droite qui traverse le cadre ; étiquette au point P + t(Q − P)
+ *   { codage: [P, Q] }                                       deux petits traits : longueurs égales
+ *   { angleDroit: [V, P, Q] }                                le carré d'un angle droit
+ */
+export function repereGraphique({ x: [xmin, xmax], y: [ymin, ymax], kx, ky = kx, pasX = 1, pasY = 1, titres = {}, elements, legende }) {
+  const fig = new Figure()
+  const p = ([x, y]) => [x * kx, -y * ky]
+  const [mx, my] = [0.4 * pasX, 0.4 * pasY]
+  for (let x = Math.ceil(xmin / pasX) * pasX; x <= xmax; x += pasX) fig.trait([p([x, ymin - my]), p([x, ymax + my])], { couleur: COULEUR.grille, epaisseur: 1 })
+  for (let y = Math.ceil(ymin / pasY) * pasY; y <= ymax; y += pasY) fig.trait([p([xmin - mx, y]), p([xmax + mx, y])], { couleur: COULEUR.grille, epaisseur: 1 })
+  const fleche = (bout, dir, couleur, epaisseur = 1.6) => {
+    const n = [-dir[1], dir[0]]
+    fig.trait([plus(plus(bout, fois(dir, -10)), fois(n, 5.5)), bout, plus(plus(bout, fois(dir, -10)), fois(n, -5.5))], { couleur, epaisseur })
+  }
+  // Les axes passent par l'origine quand elle est dans le cadre ; sinon par le bord (un graphique de prix commence à 0).
+  const x0 = xmin <= 0 && xmax >= 0 ? 0 : xmin, y0 = ymin <= 0 && ymax >= 0 ? 0 : ymin
+  fig.trait([p([xmin - mx, y0]), p([xmax + 1.5 * mx, y0])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fig.trait([p([x0, ymin - my]), p([x0, ymax + 1.5 * my])], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fleche(p([xmax + 1.5 * mx, y0]), [1, 0], COULEUR.aide)
+  fleche(p([x0, ymax + 1.5 * my]), [0, -1], COULEUR.aide)
+  for (let x = Math.ceil(xmin / pasX) * pasX; x <= xmax; x += pasX) if (x !== x0) fig.texte(plus(p([x, y0]), [0, 6]), nombre(x), { ny: 1, taille: 13, couleur: COULEUR.aide })
+  for (let y = Math.ceil(ymin / pasY) * pasY; y <= ymax; y += pasY) if (y !== y0) fig.texte(plus(p([x0, y]), [-6, 0]), nombre(y), { nx: -1, taille: 13, couleur: COULEUR.aide })
+  if (x0 === 0 && y0 === 0) fig.texte(plus(p([0, 0]), [-6, 6]), "O", { nx: -1, ny: 1, taille: 15, police: SERIF, italique: true, couleur: COULEUR.aide })
+  if (titres.x) fig.texte(plus(p([xmax + 1.5 * mx, y0]), [8, 0]), titres.x, { nx: 1, taille: 14, couleur: COULEUR.aide })
+  if (titres.y) fig.texte(plus(p([x0, ymax + 1.5 * my]), [8, 0]), titres.y, { nx: 1, taille: 14, couleur: COULEUR.aide })
+  const dedans = (q) => q[0] >= xmin - mx && q[0] <= xmax + mx && q[1] >= ymin - my && q[1] <= ymax + my
+  const etiquette = (P, e, couleurDefaut) => {
+    if (!e.texte) return
+    const [nx, ny] = e.place ?? [1, -1]
+    fig.texte(plus(p(P), [nx * 10, ny * 10]), e.texte, { nx, ny, taille: 16, gras: true, couleur: e.couleur ?? couleurDefaut })
+  }
+  for (const e of elements) {
+    if (e.droite) {
+      const [A, B] = e.droite
+      const dir = sous(B, A)
+      const pas = 0.02 / Math.max(Math.abs(dir[0]) / pasX, Math.abs(dir[1]) / pasY)
+      let t0 = 0, t1 = 0
+      while (dedans(plus(A, fois(dir, t0 - pas)))) t0 -= pas
+      while (dedans(plus(A, fois(dir, t1 + pas)))) t1 += pas
+      fig.trait([p(plus(A, fois(dir, t0))), p(plus(A, fois(dir, t1)))], { couleur: e.couleur ?? COULEUR.hyp, epaisseur: 2.8 })
+      etiquette(plus(A, fois(dir, e.a ?? 1)), e, COULEUR.hyp)
+    } else if (e.segment) {
+      fig.trait(e.segment.map(p), { couleur: e.couleur ?? COULEUR.hyp, epaisseur: e.pointilles ? 2 : 2.8, pointilles: e.pointilles })
+      etiquette(plus(e.segment[0], fois(sous(e.segment[1], e.segment[0]), e.a ?? 0.5)), e, COULEUR.hyp)
+    } else if (e.vecteur) {
+      const [P, Q] = e.vecteur.map(p)
+      fig.trait([P, Q], { couleur: e.couleur ?? COULEUR.hyp, epaisseur: 3, pointilles: e.pointilles })
+      fleche(Q, unite(sous(Q, P)), e.couleur ?? COULEUR.hyp, 3)
+      etiquette(fois(plus(e.vecteur[0], e.vecteur[1]), 0.5), e, COULEUR.hyp)
+    } else if (e.codage) {
+      const [P, Q] = e.codage.map(p)
+      const m = fois(plus(P, Q), 0.5), d = unite(sous(Q, P)), n = [-d[1], d[0]]
+      for (const s of [-3, 3]) fig.trait([plus(plus(m, fois(d, s)), fois(n, 7)), plus(plus(m, fois(d, s)), fois(n, -7))], { epaisseur: 2 })
+    } else if (e.angleDroit) {
+      const [V, P, Q] = e.angleDroit.map(p)
+      angleDroit(fig, V, P, Q, 11)
+    }
+  }
+  // Les points en dernier : par-dessus les traits.
+  for (const e of elements.filter((e) => e.point)) {
+    fig.disque(p(e.point), 4.5, e.couleur ?? COULEUR.trait)
+    const [nx, ny] = e.place ?? [1, -1]
+    fig.texte(plus(p(e.point), [nx * 10, ny * 10]), e.nom, { nx, ny, taille: 16, gras: true, couleur: e.couleur ?? COULEUR.trait })
+  }
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- statistiques
+
+/**
+ * Un tableau de valeurs : lignes de cellules, la première colonne en en-tête. surligneLigne : une ligne en vert (celle
+ * que la méthode calcule) ; surligneColonnes : des colonnes en orange (celles que la question vise).
+ */
+export function tableau({ lignes, surligneLigne = -1, surligneColonnes = [], legende }) {
+  const fig = new Figure()
+  const taille = 16, h = 34
+  const larg = lignes[0].map((_, j) => Math.max(...lignes.map((l) => [...String(l[j] ?? "")].length)) * taille * 0.6 + 18)
+  const xs = larg.reduce((acc, w) => [...acc, acc.at(-1) + w], [0])
+  lignes.forEach((ligne, i) => ligne.forEach((v, j) => {
+    const [x0, x1, y0] = [xs[j], xs[j + 1], i * h]
+    const fond = i === surligneLigne ? "#dff3e9" : surligneColonnes.includes(j) ? "#fdebd0" : j === 0 ? "#f1f3f2" : "#ffffff"
+    fig.trait([[x0, y0], [x1, y0], [x1, y0 + h], [x0, y0 + h]], { ferme: true, remplir: fond, couleur: "#9ca3af", epaisseur: 1.2 })
+    fig.texte([(x0 + x1) / 2, y0 + h / 2], String(v), { taille, gras: j === 0 || i === surligneLigne, couleur: i === surligneLigne ? COULEUR.hyp : COULEUR.trait })
+  }))
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Un diagramme en bâtons : une barre par valeur, la plus haute (ou celles qu'on désigne) en couleur, l'effectif au-dessus. */
+export function batons({ valeurs, effectifs, surligne = [], k = 9, largeurBarre = 34, ecart = 22, titres = {}, legende }) {
+  const fig = new Figure()
+  const max = Math.max(...effectifs)
+  const pasY = 5
+  const H = Math.ceil(max / pasY) * pasY
+  const largeur = valeurs.length * (largeurBarre + ecart) + ecart
+  for (let y = 0; y <= H; y += pasY) {
+    fig.trait([[0, -y * k], [largeur, -y * k]], { couleur: COULEUR.grille, epaisseur: 1 })
+    fig.texte([-6, -y * k], String(y), { nx: -1, taille: 13, couleur: COULEUR.aide })
+  }
+  fig.trait([[0, 0], [largeur + 10, 0]], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  fig.trait([[0, 0], [0, -H * k - 14]], { couleur: COULEUR.aide, epaisseur: 1.6 })
+  valeurs.forEach((v, i) => {
+    const x0 = ecart + i * (largeurBarre + ecart)
+    const haut = -effectifs[i] * k
+    const forte = surligne.includes(i)
+    fig.trait([[x0, 0], [x0 + largeurBarre, 0], [x0 + largeurBarre, haut], [x0, haut]], {
+      ferme: true, remplir: forte ? COULEUR.hyp : "#cbd5e1", couleur: forte ? COULEUR.hyp : "#94a3b8", epaisseur: 1.2,
+    })
+    fig.texte([x0 + largeurBarre / 2, haut - 4], String(effectifs[i]), { ny: -1, taille: 15, gras: forte, couleur: forte ? COULEUR.hyp : COULEUR.trait })
+    fig.texte([x0 + largeurBarre / 2, 6], String(v), { ny: 1, taille: 15, gras: forte })
+  })
+  if (titres.x) fig.texte([largeur + 12, 6], titres.x, { nx: 1, ny: 1, taille: 14, couleur: COULEUR.aide })
+  if (titres.y) fig.texte([6, -H * k - 16], titres.y, { nx: 1, ny: -1, taille: 14, couleur: COULEUR.aide })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Un diagramme circulaire : chaque secteur dans sa couleur, avec son texte (« 25 élèves : 150° »). */
+export function camembert({ parts, R = 120, legende }) {
+  const fig = new Figure()
+  const couleurs = ["#cfe8dc", "#fde3c0", "#d6e1fb", "#f5d0d0", "#e7dcf7"]
+  let debut = -Math.PI / 2
+  parts.forEach((part, i) => {
+    const fin = debut + (part.angle * Math.PI) / 180
+    fig.trait([[0, 0], ...arc([0, 0], R, debut, fin, Math.max(8, Math.round(part.angle / 4)))], {
+      ferme: true, remplir: couleurs[i % couleurs.length], couleur: "#ffffff", epaisseur: 2.5,
+    })
+    const milieu = (debut + fin) / 2
+    fig.texte([0.6 * R * Math.cos(milieu), 0.6 * R * Math.sin(milieu)], part.texte, { taille: 15, gras: true })
+    debut = fin
+  })
+  fig.trait(arc([0, 0], R, 0, 2 * Math.PI, 96), { couleur: COULEUR.aide, epaisseur: 1.5 })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/** Écrit chaque figure (nom → SVG) dans le dossier, et une page d'aperçu si on la demande (--apercu <fichier.html>). */
+export function ecrireFigures(figures, dossier, argv = process.argv) {
+  for (const [nom, svg] of Object.entries(figures)) writeFileSync(`${dossier}/${nom}.svg`, svg, "utf8")
+  console.log(`${Object.keys(figures).length} figures dans ${dossier}`)
+  const i = argv.indexOf("--apercu")
+  if (i < 0) return
+  const page = `<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#eef2f0;font:14px Arial">` +
+    Object.entries(figures).map(([nom, svg]) => `<figure style="display:inline-block;margin:8px;padding:8px;background:#fff;border-radius:8px;vertical-align:top">${svg}<figcaption>${nom}</figcaption></figure>`).join("") +
+    "</body>"
+  const sortie = argv[i + 1]
+  writeFileSync(sortie && !sortie.startsWith("--") ? sortie : `${dossier}/apercu.html`, page, "utf8")
+}
