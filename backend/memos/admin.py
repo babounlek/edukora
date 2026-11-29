@@ -21,7 +21,9 @@ class MemoAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         # Une retouche du texte dans l'administration protège la fiche d'une réécriture par l'extraction.
-        if change and {"definition", "exemple", "piege", "exercice", "reponse", "rubrique", "terme"} & set(form.changed_data):
+        champs_rediges = {"definition", "exemple", "piege", "exercice", "reponse", "rubrique", "terme",
+                          "figure_exemple", "figure_exercice"}
+        if change and champs_rediges & set(form.changed_data):
             obj.modifie_a_la_main = True
         super().save_model(request, obj, form, change)
 

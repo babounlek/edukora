@@ -2425,6 +2425,8 @@ export const fr = {
   "fe.piege": "Le piège",
   "fe.voir_reponse": "Voir la réponse",
   "fe.masquer_reponse": "Masquer la réponse",
+  "fe.figure_exemple": "Figure de l'exemple",
+  "fe.figure_exercice": "Figure de l'exercice",
   "fe.toutes": "Toutes",
   "fe.imp_reponses": "Réponses des « À toi »",
   "fe.rubriques_aria": "Rubriques",

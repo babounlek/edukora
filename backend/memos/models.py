@@ -10,7 +10,27 @@ Jamais publiée sans relecture : une fiche naît BROUILLON (extraite des corrig�
 memos.extraction), un enseignant la relit, l'administrateur la publie.
 """
 
+import re
+
+from django.core.exceptions import ValidationError
 from django.db import models
+
+# Ce qu'une figure ne contient jamais : elle est montrée par <img> (aucun script n'y tourne), mais elle part aussi dans les
+# images des publications et rien ne justifie qu'elle appelle quoi que ce soit hors d'elle-même.
+_INTERDIT_DANS_UNE_FIGURE = re.compile(
+    r"<\s*(script|foreignObject|iframe|object|embed|image|use)\b|\bon[a-z]+\s*=|\b(href|src)\s*=|javascript:|url\(", re.I,
+)
+
+
+def valider_figure(svg):
+    """Une figure de fiche est un dessin SVG autonome : ni script, ni lien, ni image ou police venue d'ailleurs."""
+    if not svg:
+        return
+    texte = svg.strip()
+    if not (texte.startswith("<svg") and texte.endswith("</svg>")):
+        raise ValidationError("Une figure est un SVG : elle commence par « <svg » et finit par « </svg> ».")
+    if _INTERDIT_DANS_UNE_FIGURE.search(texte):
+        raise ValidationError("Une figure ne contient ni script, ni événement, ni lien, ni image ou ressource extérieure.")
 
 
 class StatutMemo(models.TextChoices):
@@ -32,6 +52,14 @@ class Memo(models.Model):
     piege = models.TextField(blank=True, help_text="L'erreur à éviter (Markdown, formules entre $).")
     exercice = models.TextField(blank=True, help_text="« À toi » : un exercice court, à faire sans regarder la méthode.")
     reponse = models.TextField(blank=True, help_text="La réponse de l'exercice, montrée quand l'élève la demande.")
+    # Une figure aide l'élève à voir la situation (le triangle et ses côtés, le solide, le repère) : un SVG autonome,
+    # montré en image avec l'exemple ou sous l'énoncé de l'exercice, sur le site comme dans les publications.
+    figure_exemple = models.TextField(
+        blank=True, validators=[valider_figure], help_text="La figure de l'exemple : un SVG autonome (facultatif).",
+    )
+    figure_exercice = models.TextField(
+        blank=True, validators=[valider_figure], help_text="La figure de l'exercice « À toi » : un SVG autonome (facultatif).",
+    )
     rubrique = models.CharField(
         max_length=40, blank=True, help_text="Pour ranger les fiches d'une matière : « Calcul », « Géométrie »…",
     )

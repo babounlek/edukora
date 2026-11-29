@@ -84,6 +84,8 @@ def entree(memo, *, lisible, gardee, cursus_id=None, liens=None):
         "piege": memo.piege if lisible else "",
         "exercice": memo.exercice if lisible else "",
         "reponse": memo.reponse if lisible else "",
+        "figure_exemple": memo.figure_exemple if lisible else "",
+        "figure_exercice": memo.figure_exercice if lisible else "",
         "rubrique": memo.rubrique,
         # Les années de CET examen seulement (voir memos.gratuites).
         "sessions": sessions_de(memo, cursus_id),

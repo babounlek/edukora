@@ -23,6 +23,18 @@ describe("BlocsFiche", () => {
     expect(screen.queryByText("Résultat attendu")).toBeNull()
   })
 
+  it("montre les figures en image, celle de l'exemple et celle de l'exercice", () => {
+    const dessin = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0L10 10"/></svg>'
+    render(
+      <BlocsFiche
+        fiche={fiche({ exemple: "Exemple.", figure_exemple: dessin, exercice: "Calcule.", figure_exercice: dessin, reponse: "4" })}
+      />,
+    )
+    const exemple = screen.getByRole("img", { name: "Figure de l'exemple" }) as HTMLImageElement
+    expect(exemple.src).toBe(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(dessin)}`)
+    expect(screen.getByRole("img", { name: "Figure de l'exercice" })).toBeTruthy()
+  })
+
   it("ne montre aucun bloc vide pour une fiche de définition", () => {
     const { container } = render(<BlocsFiche fiche={fiche()} />)
     expect(container.textContent).toBe("")

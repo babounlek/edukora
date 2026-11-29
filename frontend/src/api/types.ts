@@ -2353,6 +2353,9 @@ export interface FicheEdukora {
   piege?: string
   exercice?: string
   reponse?: string
+  /** Les figures (un SVG autonome, montré en image) : celle de l'exemple et celle de l'exercice « À toi ». */
+  figure_exemple?: string
+  figure_exercice?: string
   /** « Calcul », « Géométrie »… ; vide quand la matière n'est pas rangée par rubriques. */
   rubrique?: string
   sessions: { annee: number; origine: string }[]

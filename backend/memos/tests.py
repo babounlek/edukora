@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
@@ -13,7 +14,7 @@ from users.models import User
 
 from . import extraction, redaction, services
 from .gratuites import fusionner_sessions
-from .models import Memo, StatutMemo
+from .models import Memo, StatutMemo, valider_figure
 
 
 class _Base(APITestCase):
@@ -384,6 +385,9 @@ class ExtractionTests(_Base):
                 self.assertTrue(set(n["epreuves"]) <= set(donnees["epreuves"]), n["terme"])
                 note = f"{n['definition']}\n\n{n['exemple']}\n\n**Piège** : {n['piege']}"
                 self.assertLessEqual(len(note), 2000, n["terme"])
+                # Une figure nommée existe à côté du fichier et passe le contrôle (lire_figure lève sinon).
+                for champ in redaction.CHAMPS_FIGURES:
+                    redaction.lire_figure(n.get(champ, ""))
 
     @override_settings(MEMOS_MONTRER_BROUILLONS=True)
     def test_in_development_drafts_show_flagged_as_to_review(self):
@@ -412,6 +416,20 @@ class FicheDeMethodeTests(_Base):
             self.assertEqual(par_terme["Payante"][champ], "")
         # La rubrique reste : une fiche verrouillée se range avec les autres.
         self.assertEqual(par_terme["Payante"]["rubrique"], "Calcul")
+
+    def test_figures_are_served_with_a_readable_card_and_anything_but_a_plain_drawing_is_refused(self):
+        dessin = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>'
+        self.memo("Gratuite", gratuit=True, figure_exemple=dessin, figure_exercice=dessin, **self.BLOCS)
+        self.memo("Payante", figure_exemple=dessin, figure_exercice=dessin, **self.BLOCS)
+        par_terme = {f["terme"]: f for f in self.fiches()}
+        self.assertEqual((par_terme["Gratuite"]["figure_exemple"], par_terme["Gratuite"]["figure_exercice"]), (dessin, dessin))
+        self.assertEqual((par_terme["Payante"]["figure_exemple"], par_terme["Payante"]["figure_exercice"]), ("", ""))
+        valider_figure(dessin)
+        for refusee in ('<svg><script>alert(1)</script></svg>', '<svg onload="x()"></svg>',
+                        '<svg><image href="https://ailleurs.example/a.png"/></svg>', '<svg><a href="#">x</a></svg>',
+                        '<svg><rect style="fill:url(https://ailleurs.example/f)"/></svg>', "<p>un texte</p>"):
+            with self.assertRaises(ValidationError, msg=refusee):
+                valider_figure(refusee)
 
     def test_a_kept_method_card_carries_its_trap_but_not_the_exercise(self):
         fiche = self.memo("Gratuite", gratuit=True, **self.BLOCS)

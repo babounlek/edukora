@@ -62,7 +62,9 @@ async function prendreInstantane() {
       const deja = parId.get(f.id)
       if (deja) { deja.sessions = fusionner(deja.sessions, f.sessions); deja.cursus.push(c); continue }
       const { id, terme, definition, exemple, piege, exercice, reponse, rubrique, sessions } = f
-      parId.set(f.id, { id, terme, definition, exemple, piege, exercice, reponse, rubrique, sessions, cursus: [c] })
+      // Les figures (SVG) suivent la fiche : vides quand elle n'en a pas.
+      const figures = { figure_exemple: f.figure_exemple ?? "", figure_exercice: f.figure_exercice ?? "" }
+      parId.set(f.id, { id, terme, definition, exemple, piege, exercice, reponse, ...figures, rubrique, sessions, cursus: [c] })
     }
   }
   // Un essai de quiz sans compte dans CETTE matière, pour chaque série de la semaine ? Sinon l'invitation renvoie ailleurs.
@@ -72,7 +74,7 @@ async function prendreInstantane() {
   return { pris_le: new Date().toISOString().slice(0, 10), fiches: [...parId.values()], essais }
 }
 
-const CHAMPS = ["terme", "definition", "exemple", "piege", "exercice", "reponse"]
+const CHAMPS = ["terme", "definition", "exemple", "piege", "exercice", "reponse", "figure_exemple", "figure_exercice"]
 function ecarts(ancien, nouveau) {
   const lignes = []
   for (const { id } of S.fiches) {
@@ -486,6 +488,13 @@ if (S.format === "methode") {
     return o ? { titre: m[1], origine: `<p class="origine">${enLigne(majuscule(o[1]))}</p>`, corps: [majuscule(o[2]), ...reste].join("\n") }
       : { titre: m[1], origine: "", corps: [majuscule(m[2]), ...reste].join("\n") }
   }
+  // La figure d'une fiche (le même SVG que sur le site), en image ; rien quand la fiche n'en a pas. Sur un téléphone, ses
+  // libellés ne se lisent que si elle est grande : « grande » là où le texte est court (À toi), « petite » à côté d'une
+  // réponse en 9:16 ; aucune sur la réponse en 4:5, trop pleine (la figure était sur l'image du matin). La figure de
+  // l'exemple va avec le piège, qu'elle illustre (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h) :
+  // l'image de l'exemple, déjà pleine de texte, ne la montrerait qu'en tout petit.
+  const figure = (svg, classe = "") => svg
+    ? `<img class="figure ${classe}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">` : ""
   const sujetDe = (f) => {
     const m = f.exercice.match(/^\((.+?)\)\s*([\s\S]*)$/)
     return m ? { origine: `<p class="origine">${enLigne(majuscule(m[1]))}</p>`, enonce: m[2] } : { origine: "", enonce: f.exercice }
@@ -500,18 +509,20 @@ if (S.format === "methode") {
       corps: `<p class="surtitre">${typeFiche(f, i)}</p><h1>${question(f)}</h1><p class="preuve">${preuveDe(f)}</p>` })
     page(`${p}-2-methode`, "post", { pied: suite(2), corps: markdown(f.definition, { titres: true }) })
     page(`${p}-3-exemple`, "post", { pied: suite(3), corps: `<h2>${enLigne(ex.titre)}</h2>${ex.origine}${markdown(ex.corps)}` })
-    page(`${p}-4-piege`, "post", { pied: suite(4), corps: `<div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>` })
+    page(`${p}-4-piege`, "post", { pied: suite(4),
+      corps: `<div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>${figure(f.figure_exemple, "grande")}` })
     page(`${p}-5-a-toi`, "post", { pied: suite(5),
-      corps: `<h2>${T.aToi}</h2>${at.origine}${markdown(at.enonce)}<p class="appel">${T.appelPost}</p>` })
+      corps: `<h2>${T.aToi}</h2>${at.origine}${markdown(at.enonce)}${figure(f.figure_exercice, "grande")}<p class="appel">${T.appelPost}</p>` })
     page(`${p}-6-reponse-soir`, "post", {
       corps: `<p class="surtitre">${T.reponse}</p>${markdown(at.enonce)}<div class="reponse">${markdown(f.reponse)}</div>${INVITATION}` })
 
     const s = `9x16/j${i + 1}-${f.cle}`
     page(`${s}-1-a-toi`, "statut", {
-      corps: `<p class="surtitre">${T.aToi}</p><h2>${question(f)}</h2>${at.origine}${markdown(at.enonce)}<p class="appel">${T.appelStatut}</p>` })
-    page(`${s}-2-piege`, "statut", { corps: `<h2>${question(f)}</h2><div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>` })
+      corps: `<p class="surtitre">${T.aToi}</p><h2>${question(f)}</h2>${at.origine}${markdown(at.enonce)}${figure(f.figure_exercice, "grande")}<p class="appel">${T.appelStatut}</p>` })
+    page(`${s}-2-piege`, "statut", {
+      corps: `<h2>${question(f)}</h2><div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>${figure(f.figure_exemple, "grande")}` })
     page(`${s}-3-reponse-soir`, "statut", {
-      corps: `<p class="surtitre">${T.reponse}</p>${markdown(at.enonce)}<div class="reponse">${markdown(f.reponse)}</div>${INVITATION}` })
+      corps: `<p class="surtitre">${T.reponse}</p>${markdown(at.enonce)}${figure(f.figure_exercice, "petite")}<div class="reponse">${markdown(f.reponse)}</div>${INVITATION}` })
 
     videos.push({ nom: `j${i + 1}-${f.cle}`, scenes: [
       { id: "question", sombre: true, duree: lecture(f.terme, 3.5, 6),
@@ -520,9 +531,9 @@ if (S.format === "methode") {
       // et la réponse applique une formule jamais montrée. Même contenu que l'image 2 de la fiche.
       { id: "methode", duree: lecture(f.definition, 6, 14), html: markdown(f.definition, { titres: true }) },
       { id: "piege", duree: lecture(f.piege, 4, 9),
-        html: `<p class="rappel">${question(f)}</p><div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>` },
+        html: `<p class="rappel">${question(f)}</p><div class="piege"><h2>${T.piege}</h2>${markdown(f.piege)}</div>${figure(f.figure_exemple, "grande")}` },
       { id: "a-toi", duree: lecture(at.enonce, 3, 8) + COMPTE, compte: COMPTE,
-        html: `<h2>${T.aToi}</h2>${at.origine}${markdown(at.enonce)}<div class="compte"></div><p class="appel">${T.videoAppel}</p>` },
+        html: `<h2>${T.aToi}</h2>${at.origine}${markdown(at.enonce)}${figure(f.figure_exercice, "grande")}<div class="compte"></div><p class="appel">${T.videoAppel}</p>` },
       { id: "reponse", duree: lecture(f.reponse, 3.5, 8),
         html: `<p class="surtitre">${T.reponse}</p><div class="reponse">${markdown(f.reponse)}</div>` },
       finVideo(i),
@@ -533,7 +544,7 @@ if (S.format === "methode") {
   page("4x5/j6-pieges-0-couverture", "post", { sombre: true, pied: T.touchePieges,
     corps: `<p class="surtitre">${T.semaineEn(echapper(S.matiere_nom))}</p><h1>${T.pieges(EXAMEN)}</h1><p class="preuve">${T.lequel}</p>` })
   fiches.forEach((f, i) => page(`4x5/j6-pieges-${i + 1}-${f.cle}`, "post", { pied: T.piegeN(i + 1),
-    corps: `<h2>${question(f)}</h2><div class="piege">${markdown(f.piege)}</div>${i === fiches.length - 1 ? INVITATION : ""}` }))
+    corps: `<h2>${question(f)}</h2><div class="piege">${markdown(f.piege)}</div>${figure(f.figure_exemple, "grande")}${i === fiches.length - 1 ? INVITATION : ""}` }))
 
   // Dimanche : les 5 exercices sans la méthode, puis les 5 réponses. Un intitulé court situe chaque question.
   const liste = (champ, de = 0, a = 5) => `<ol class="defi"${de ? ` start="${de + 1}"` : ""}>${fiches.slice(de, a).map((f) =>
@@ -627,6 +638,7 @@ code{font-family:Consolas,monospace;font-size:.95em;background:hsl(150 12% 91%);
 .appel{font-weight:600;color:hsl(158 83% 22%);margin-top:1.4em!important}
 .defi li{margin-top:.7em;font-size:.95em}
 .katex{font-size:1.08em;white-space:nowrap}.katex-display{margin:.35em 0}
+.figure{display:block;margin:.4em auto;max-width:100%;width:100%;height:7em;object-fit:contain}.figure.grande{height:12em}
 .ns{white-space:nowrap}.formule-longue .katex{white-space:normal}
 .contenu p:has(.mfrac) .katex .base,.contenu li:has(.mfrac) .katex .base{margin:.14em 0}
 .contenu p:has(.mfrac)+p,.contenu p+p:has(.mfrac){margin-top:.6em}
@@ -680,6 +692,7 @@ ol,ul{padding-left:1.3em}li{margin-top:.3em}
   font-family:Fraunces,serif;font-size:130px;font-weight:600;color:hsl(24 85% 33%);margin:.5em auto 0!important}
 code{font-family:Consolas,monospace;font-size:.95em;background:hsl(150 12% 91%);border-radius:8px;padding:.05em .3em}
 .katex{font-size:1.06em;white-space:nowrap}.katex-display{margin:.3em 0}
+.figure{display:block;margin:.4em auto;max-width:100%;width:100%;height:8em;object-fit:contain}.figure.grande{height:13em}.figure.petite{height:7em}
 .ns{white-space:nowrap}.formule-longue .katex{white-space:normal}
 .contenu p:has(.mfrac) .katex .base,.contenu li:has(.mfrac) .katex .base{margin:.14em 0}
 .contenu p:has(.mfrac)+p,.contenu p+p:has(.mfrac){margin-top:.6em}

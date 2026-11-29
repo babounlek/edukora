@@ -2416,6 +2416,8 @@ export const en: Partial<Record<CleI18n, string>> = {
   "fe.piege": "The trap",
   "fe.voir_reponse": "Show the answer",
   "fe.masquer_reponse": "Hide the answer",
+  "fe.figure_exemple": "Figure for the example",
+  "fe.figure_exercice": "Figure for the exercise",
   "fe.toutes": "All",
   "fe.imp_reponses": "Answers to \"Your turn\"",
   "fe.rubriques_aria": "Sections",

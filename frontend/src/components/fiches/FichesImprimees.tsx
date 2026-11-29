@@ -1,5 +1,6 @@
 import type { FicheEdukora } from "@/api/types"
 import { NoteTexte } from "@/components/NoteTexte"
+import { FigureFiche } from "@/components/fiches/BlocsFiche"
 import { SITE_NAME } from "@/lib/site"
 import { localeCourante, t, tn, useI18n } from "@/lib/i18n"
 
@@ -57,6 +58,7 @@ export function FichesImprimees({ titre, fiches }: { titre: string; fiches: Fich
             <NoteTexte texte={fiche.definition ?? ""} className="mt-1 text-[10pt] leading-[1.38]" />
             {fiche.exemple && (
               <div className="mt-1.5 border-l border-neutral-500 pl-2">
+                <FigureFiche svg={fiche.figure_exemple} alt={t("fe.figure_exemple")} className="mb-1 max-h-[38mm] p-0" />
                 <NoteTexte texte={fiche.exemple} className="text-[9.5pt] leading-[1.35]" />
               </div>
             )}
@@ -70,6 +72,7 @@ export function FichesImprimees({ titre, fiches }: { titre: string; fiches: Fich
               <div className="mt-1.5 border border-dashed border-neutral-600 px-2 py-1">
                 <p className="font-sans text-[7.5pt] font-bold uppercase tracking-wide">{t("fe.a_toi")}</p>
                 <NoteTexte texte={fiche.exercice} className="text-[9.5pt] leading-[1.35]" />
+                <FigureFiche svg={fiche.figure_exercice} alt={t("fe.figure_exercice")} className="mt-1 max-h-[34mm] p-0" />
               </div>
             )}
           </li>

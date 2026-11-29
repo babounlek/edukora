@@ -9,11 +9,13 @@ lues sur les épreuves nommées. Comme les fiches extraites, elles naissent BROU
 import json
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
+
 from catalog.models import Lesson, Subject, Tag
 
 from .extraction import _cle
 from .gratuites import assurer_gratuites, fusionner_sessions
-from .models import Memo, StatutMemo
+from .models import Memo, StatutMemo, valider_figure
 
 DOSSIER = Path(__file__).resolve().parent / "donnees"
 
@@ -30,10 +32,29 @@ def lire(nom):
 
 
 CHAMPS_FACULTATIFS = ("exemple", "piege", "exercice", "reponse", "rubrique")
+# Dans le fichier, une figure est nommée (« figures/maths-bepc-angle-exemple.svg », à côté du JSON) ; la base garde le
+# dessin lui-même, que l'API sert tel quel.
+CHAMPS_FIGURES = ("figure_exemple", "figure_exercice")
+
+
+def lire_figure(nom):
+    if not nom:
+        return ""
+    chemin = (DOSSIER / nom).resolve()
+    if DOSSIER not in chemin.parents or chemin.suffix != ".svg" or not chemin.exists():
+        raise FichierInvalide(f"Figure introuvable : {nom}")
+    svg = chemin.read_text(encoding="utf-8").strip()
+    try:
+        valider_figure(svg)
+    except ValidationError as exc:
+        raise FichierInvalide(f"{nom} : {exc.messages[0]}")
+    return svg
 
 
 def _facultatifs(notion):
-    return {champ: notion.get(champ, "") for champ in CHAMPS_FACULTATIFS}
+    champs = {champ: notion.get(champ, "") for champ in CHAMPS_FACULTATIFS}
+    champs.update({champ: lire_figure(notion.get(champ, "")) for champ in CHAMPS_FIGURES})
+    return champs
 
 
 def importer(donnees, dry_run=False):
@@ -52,7 +73,11 @@ def importer(donnees, dry_run=False):
     noms = {n["theme"] for n in donnees["notions"] if n.get("theme")}
     themes = {tag.name: tag for tag in Tag.objects.filter(name__in=noms)}
     bilan["themes_absents"] = sorted(noms - set(themes))
-    existantes = {_cle(m.terme): m for m in Memo.objects.filter(subject=subject)}
+    # Une figure absente ou refusée arrête l'import avant la première écriture.
+    for notion in donnees["notions"]:
+        for champ in CHAMPS_FIGURES:
+            lire_figure(notion.get(champ, ""))
+    existantes ={_cle(m.terme): m for m in Memo.objects.filter(subject=subject)}
     for rang, notion in enumerate(donnees["notions"]):
         inconnus = [a for a in notion["epreuves"] if a not in donnees["epreuves"]]
         if inconnus:
