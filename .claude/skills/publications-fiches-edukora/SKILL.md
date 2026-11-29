@@ -1,6 +1,6 @@
 ---
 name: publications-fiches-edukora
-description: Prépare une semaine de publications pour les réseaux sociaux d'EduKora (Facebook, Instagram, statuts WhatsApp, vidéos TikTok) à partir des Fiches EduKora GRATUITES du site, pour n'importe quel examen (BEPC, Probatoire, BAC, et GCE en anglais) et n'importe quelle matière. Choisit la prochaine semaine dans la réserve des gratuites, produit les images 4:5 et 9:16, une vidéo TikTok par fiche, les légendes, le PDF pour l'enseignant et les lignes du planning dans docs-relecture/publications/semaines/. Ne publie jamais rien. À utiliser dès que l'utilisateur parle de contenu pour ses pages ou ses plateformes, de posts, de carrousels, de statuts, de vidéos TikTok ou de reels, de « la semaine suivante », de « prépare la semaine des maths du Probatoire », du planning ou du calendrier de publication, de la réserve de fiches gratuites, même sans dire « réseaux sociaux » ni « semaine ». Aussi pour regénérer une semaine après une correction de l'enseignant, ou pour vérifier une semaine juste avant de la publier.
+description: Prépare une semaine de publications pour les réseaux sociaux d'EduKora (Facebook, Instagram, statuts WhatsApp, vidéos TikTok) à partir des Fiches EduKora GRATUITES du site, pour n'importe quel examen (BEPC, Probatoire, BAC, et GCE en anglais) et n'importe quelle matière. Choisit la prochaine semaine dans la réserve des gratuites, produit les images 4:5 et 9:16, une vidéo TikTok par fiche, les légendes, le PDF pour l'enseignant et les lignes du planning dans docs-relecture/publications/semaines/. Ne publie jamais rien. À utiliser dès que l'utilisateur parle de contenu pour ses pages ou ses plateformes, de posts, de carrousels, de statuts, de vidéos TikTok ou de reels, de « la semaine suivante », de « prépare la semaine des maths du Probatoire », du planning ou du calendrier de publication, de la réserve de fiches gratuites, même sans dire « réseaux sociaux » ni « semaine ». Aussi pour regénérer une semaine après une correction de l'enseignant, pour mettre une fiche aux exigences de la série avant de la publier (formules rappelées, figures), ou pour vérifier une semaine juste avant de la publier.
 ---
 
 # Publications des Fiches EduKora
@@ -31,6 +31,7 @@ node scripts/publications/planning-facebook-chaine.mjs docs-relecture/publicatio
 node scripts/publications/construire.mjs docs-relecture/publications/semaines/<semaine>          [--actualiser | --verifier]
 video-facebook/.venv/Scripts/python.exe scripts/publications/photographier.py docs-relecture/publications/semaines/<semaine>
 video-facebook/.venv/Scripts/python.exe scripts/publications/filmer.py docs-relecture/publications/semaines/<semaine> [j1-cle …]
+node scripts/fiches/figures-maths-bepc.mjs [--apercu <fichier.html>]          (figures des fiches de maths du BEPC)
 ```
 
 `filmer.py` fait les vidéos TikTok (une par fiche, 9:16, de 35 à 55 s selon la longueur des textes) : environ 20 s de
@@ -60,6 +61,40 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
   de chaque scène (demande de l'utilisateur : le nom de domaine doit se voir tout au long de la vidéo). Elle est muette : le son se choisit
   dans TikTok au moment de publier (sa bibliothèque y est autorisée ; une musique ajoutée par nous ne le serait pas
   forcément). Pas de voix de synthèse : elle lirait mal les formules.
+
+## Ce qu'une fiche doit montrer (exigences de l'utilisateur, 29/11/2026)
+
+En relisant la première semaine, l'utilisateur a jugé une réponse « pas très explicite », puis demandé : « toujours
+rappeler les formules », et « il faut illustrer par des figures pour que l'enfant comprenne bien », sur le site comme
+dans les publications (« partout »). Avant de construire une semaine, lis chaque fiche avec ces exigences :
+
+- **La formule avant les valeurs**, dans l'exemple **et** dans la réponse : nommer les éléments (« par rapport à
+  l'angle C, AB est le côté opposé »), écrire la formule générale (`\cos\widehat{B}=\dfrac{\text{côté adjacent}}{\text{hypoténuse}}`,
+  `V=\dfrac{B\times h}{3}`, `a=\dfrac{y_B-y_A}{x_B-x_A}`, les rapports de Thalès), puis les valeurs, puis la conclusion
+  avec l'unité. Une donnée « à calculer d'abord » se dit en clair (« l'hypoténuse a été calculée avant, avec
+  Pythagore : BC = 10 cm »). Une réponse commence par une phrase, pas par une formule centrée : sinon, dans le défi
+  du dimanche, le numéro reste seul à gauche.
+- **Une figure dès que la notion se voit** : triangle et ses côtés, configuration de Thalès, solide et sa hauteur,
+  repère et ses points, et ailleurs circuit, schéma, courbe. Une fiche a deux figures facultatives, `figure_exemple` et
+  `figure_exercice` (un SVG autonome, champs du modèle `memos.Memo` depuis la migration `memos 0003`). Le moteur les
+  place seul :
+  - la figure de l'**exercice** en grand sur « À toi » (4:5, 9:16, vidéo), en plus petit sur la réponse 9:16 ;
+  - la figure de l'**exemple** en grand avec **le piège** (4:5, 9:16, vidéo, pièges du samedi), qu'elle illustre
+    (l'hypoténuse à repérer, le côté adjacent, AM et AB, la hauteur h). Pas sur l'image de l'exemple : déjà pleine de
+    texte, elle n'y serait lisible qu'en tout petit ;
+  - aucune sur la réponse 4:5 ni dans le défi du dimanche (trop pleins).
+- Une fiche qui ne remplit pas ces exigences **se corrige sur la fiche** (voir « Corriger une fiche »), jamais dans les
+  images seules. Si tu ne peux pas la corriger, écris-le en tête du LISEZMOI de la semaine, sous « À corriger avant
+  publication ».
+
+Les figures se dessinent par un générateur, à l'échelle, à partir des données de la fiche (jamais à main levée) : pour
+les maths du BEPC, `scripts/fiches/figures-maths-bepc.mjs` écrit `backend/memos/donnees/figures/*.svg`, et le JSON de
+la matière les nomme (`"figure_exemple": "figures/maths-bepc-angle-exemple.svg"`). Pour une autre matière, ajoute ses
+figures au même générateur ou à un générateur voisin, avec les mêmes règles : traits sombres sur fond blanc, noms de
+points en italique, longueurs en clair, l'inconnue en « ? », chaque côté nommé dans sa couleur quand la fiche les
+nomme, ni police web, ni image, ni lien (le site refuse une figure qui en contient : `memos.models.valider_figure`).
+Regarde toujours l'aperçu (`--apercu <fichier.html>`, photographié avec Playwright) : un libellé qui chevauche un trait
+ou un autre libellé se corrige dans le générateur.
 
 ## La page Facebook et la chaîne WhatsApp (semaines francophones)
 
@@ -145,10 +180,14 @@ Le moteur s'arrête avec un message clair si une fiche n'est plus gratuite, si l
 du samedi donne la réponse : corrige `semaine.json` et relance.
 
 Une page du défi du dimanche trop chargée (réponses longues) est remplacée d'elle-même par deux images, `-a` (fiches 1 à
-3) et `-b` (4 et 5) : `photographier.py` le signale (« coupee_en_deux ») ; publie les deux à la suite.
+3) et `-b` (4 et 5) : `photographier.py` le signale (« coupee_en_deux ») ; publie les deux à la suite. Avec des réponses
+qui rappellent leurs formules, c'est le cas ordinaire en maths. Dans `legendes-chaine-whatsapp.md`, nomme les deux
+images (« Images : `…-a.png`, puis `…-b.png` ») ; sur Facebook, un commentaire ne prend qu'une image : `-a` en
+commentaire, `-b` en réponse à ce commentaire. Dans `planning.csv`, laisse le nom sans `-a`/`-b` (voir « Pièges »).
 
 **Regarde les images toi-même** (outil Read sur les PNG) : au moins, pour chaque jour, la carte du matin
-(`-1-question`), la vue méthode (`-2-methode`), la réponse du soir, puis le samedi et le dimanche. Le contrôle
+(`-1-question`), la vue méthode (`-2-methode`), le piège et « À toi » quand la fiche a des figures (elles doivent se
+lire sur un téléphone : libellés nets, rien qui se chevauche), la réponse du soir, puis le samedi et le dimanche. Le contrôle
 automatique ne repère que le texte trop petit, qui déborde, ou un bandeau sur deux lignes ; il ne voit pas un titre
 coupé au mauvais endroit, une formule mal placée, une liste qui se lit mal. Une vue signalée « sous 36 px sans
 débordement » est souvent lisible : regarde-la avant de conclure. Un titre qui se coupe au milieu d'une formule
@@ -200,7 +239,8 @@ Une correction se fait sur la fiche en ligne (et dans le fichier du dépôt s'il
 
 Les points pour l'enseignant sont la partie la plus utile du LISEZMOI : lis chaque fiche comme un élève qui ne connaît
 pas la notion, refais chaque calcul, et note ce qui le ferait trébucher (une étape que la méthode ne donne pas mais
-que la réponse utilise, un piège que l'exercice n'exerce pas, un mot jamais défini). Dis que ce sont tes jugements, à
+que la réponse utilise, un piège que l'exercice n'exerce pas, un mot jamais défini, une formule appliquée sans être
+écrite, une figure qui manque ou ne correspond pas aux données). Dis que ce sont tes jugements, à
 confirmer. Si tu peux lire les sujets (base locale, en lecture seule), confronte-y les années annoncées ; sinon laisse
 ce point à l'enseignant.
 
@@ -214,13 +254,33 @@ légendes concordent. Dans ton compte rendu : la semaine et ses dates, les 5 fic
 l'enseignant, et que rien n'est publié. Les images sont dans `images/4x5/` (Facebook, Instagram) et `images/9x16/`
 (statuts, stories), les vidéos dans `videos/` (TikTok ; un `.jpg` à côté de chaque vidéo peut servir de couverture).
 
-## Après la relecture de l'enseignant
+## Corriger une fiche (après la relecture de l'enseignant, ou pour les exigences ci-dessus)
 
-Une correction se fait **sur la fiche** (administration du site ; et dans `backend/memos/donnees/<fichier>.json` si la
-matière en a un), jamais seulement dans les images. Puis `construire.mjs --actualiser` (il liste ce qui a changé),
-`photographier.py`, `filmer.py` (seulement les vidéos des fiches touchées : `filmer.py <semaine> j3-cle`), et reporte à
-la main dans `legendes.md` et `legendes-tiktok.md` ce que la correction touche (les légendes ne sont jamais réécrites
-par le moteur). Dans `planning.csv`, le statut passe à `Relu (par qui)`.
+Une correction se fait **sur la fiche**, jamais seulement dans les images : l'élève qui clique doit trouver sur le site
+ce que montre l'image. Dans l'ordre :
+
+1. **Le fichier source**, dans git : `backend/memos/donnees/<fichier>.json` (et ses figures dans
+   `backend/memos/donnees/figures/`). Modifie le texte exact du champ, sans reformater le fichier. Fais rendre chaque
+   formule touchée par KaTeX (`frontend/node_modules/katex`, `throwOnError: true`) avant d'aller plus loin.
+2. **La base locale** : `importer_memos <fichier>` dans le conteneur backend (l'image n'a pas le code monté :
+   `docker cp` d'abord le JSON et le dossier `figures/`). L'import ne réécrit que les fiches non publiées et non
+   retouchées dans l'administration.
+3. **La production**, seulement avec l'accord de l'utilisateur. L'import ne réécrit jamais une fiche publiée : on écrit
+   par un script passé à `manage.py shell` en SSH. D'abord la sauvegarde (`bash deploy/sync-lot.sh sauvegarde
+   <AAAAMMJJ-HHMMSS>-<commit sur 8 caractères>` sur le serveur), puis un essai qui n'écrit rien et affiche, pour chaque
+   id, le terme, le statut, « gratuit » et les champs qui changeraient, puis l'écriture par
+   `Memo.objects.filter(pk=…).update(…)` (jamais `save()` sur un objet lu avant), et une relecture qui compare. Les
+   figures n'existent en ligne qu'une fois le code des figures déployé (migration `memos 0003`, affichage du site) ;
+   avant, `--actualiser` reprend des fiches sans figure, et les images les perdent.
+4. **La semaine** : `construire.mjs --actualiser` (il liste ce qui a changé en ligne), `photographier.py`, `filmer.py`
+   (seulement les vidéos des fiches touchées : `filmer.py <semaine> j3-cle`), puis reporte à la main ce que la
+   correction touche dans `legendes.md`, `legendes-chaine-whatsapp.md` **et** `legendes-tiktok.md` (le moteur ne les
+   réécrit jamais). `--verifier` pour finir. Dans `planning.csv`, le statut passe à `Relu (par qui)` après une
+   relecture.
+
+Une semaine déjà préparée dont une fiche change : refais-la de la même façon. Une correction qui vaut pour toute une
+matière (une formule jamais rappelée, des figures manquantes) se fait dans le fichier de la matière, pas fiche par
+fiche au fil des semaines.
 
 ## Juste avant de publier
 
@@ -244,5 +304,10 @@ après) servira à choisir les semaines à reprendre quand la réserve sera vide
   (voir le `_commentaire` du fichier dans `backend/memos/donnees/`). « Notion demandée » reste vrai ; « comme à
   l'examen » ou « l'examen te demandera de la définir » ne l'est pas.
 - `planning.csv` : le moteur n'ajoute que les lignes dont la semaine n'a pas encore les mêmes images ou vidéos. Une date
-  ou une heure changée à la main reste ; une plateforme ajoutée au moteur s'ajoute aux semaines déjà faites.
+  ou une heure changée à la main reste ; une plateforme ajoutée au moteur s'ajoute aux semaines déjà faites. **Ne
+  change jamais la colonne Images d'une ligne existante** (pas même pour y écrire `-a puis -b`) : c'est la clé du
+  moteur, qui rajouterait la ligne d'origine en double au passage suivant.
+- Les images d'une semaine viennent de l'instantané (`sources/fiches-en-ligne.json`). Pour voir une correction avant
+  sa mise en ligne, on peut la reporter dans l'instantané et reconstruire ; dis-le, et fais `--actualiser` une fois la
+  fiche corrigée en ligne : c'est le site qui fait foi.
 - Le brouillon `legendes.md` n'est écrit que s'il n'existe pas ; pour repartir de zéro, supprime-le d'abord.

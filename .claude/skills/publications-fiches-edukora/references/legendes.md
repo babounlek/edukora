@@ -19,8 +19,12 @@ parfois avec peu de données. Les parents lisent aussi. On tutoie l'élève.
   soir » (format methode) ou « La fiche arrive ce soir » (format definition, déjà écrit).
 - Pas d'émoji en dehors du 📘 de l'en-tête. Pas de points d'exclamation en série. Pas de total de fiches.
 - Le statut WhatsApp tient sur une ligne : la question de l'exercice, dite simplement.
-- Le soir : la réponse de la fiche, puis **le pourquoi** en une phrase (la règle qui la donne, l'erreur à éviter).
-  Reprends la réponse rappelée dans le passage `⟦…⟧` ; ne refais pas le calcul de tête et n'arrondis pas autrement.
+- Le soir : la réponse de la fiche, puis **le pourquoi**, dans cet ordre : nommer les éléments (« AB est le côté
+  opposé, AC le côté adjacent »), **écrire la formule générale** (« tan C = côté opposé / côté adjacent »), y mettre
+  les valeurs, conclure avec l'unité. Exigence de l'utilisateur (29/11/2026) : « toujours rappeler les formules » ; une
+  réponse réduite au calcul (« tan C = 4/12 = 1/3, donc C ≈ 18° ») lui a paru « pas très explicite ». Reprends la
+  réponse rappelée dans le passage `⟦…⟧` ; ne refais pas le calcul de tête et n'arrondis pas autrement. Si la fiche
+  elle-même ne rappelle pas sa formule, c'est la fiche à corriger (voir SKILL.md, « Ce qu'une fiche doit montrer »).
 - Le hashtag du jour nomme la notion ou son domaine : `#Pythagore`, `#Trigonométrie`, `#Géométrie`, `#Solutions`,
   `#Algorithmique`. Un seul, sans espace (`#ÉducationCivique` est accepté).
 - **Formules en texte simple** : Facebook, Instagram et WhatsApp n'affichent pas le LaTeX. Écris `11/(2(2x − 3))`,
@@ -40,19 +44,25 @@ Maths BEPC, jour 1 :
 
 Statut : « À toi : calcule AC. Réponds à ce statut, correction ce soir. »
 
-Le soir : « La réponse : AC = 10 cm. Ton angle droit est en B : l'hypoténuse est donc [AC], on additionne les carrés. »
+Le soir : « La réponse : AC = 10 cm. Ton angle droit est en B : l'hypoténuse est donc [AC], on additionne les carrés.
+AC² = AB² + BC² = 6² + 8² = 36 + 64 = 100, donc AC = √100 = 10 cm. »
 
 Maths BEPC, jour 2 :
 
 > Cosinus, sinus ou tangente ? Le choix dépend des deux côtés que tu connais.
 > Regarde la méthode, puis trouve l'angle de la dernière image. Écris ta réponse en commentaire, correction ce soir.
 
-Le soir : « On connaît le côté opposé et le côté adjacent à l'angle C : c'est la tangente. L'angle mesure environ 18°. »
+Le soir : « La réponse : environ 18°. Par rapport à l'angle C, AB est le côté opposé et AC le côté adjacent : c'est la
+tangente. tan C = côté opposé / côté adjacent = AB / AC = 4/12 = 1/3, et la calculatrice (touche tan⁻¹, en degrés)
+donne C ≈ 18°. »
 
 Maths BEPC, jour 4 :
 
 > Pyramide ou cône : une seule formule, et une division à ne pas oublier.
 > Calcule le volume de la dernière image et écris-le en commentaire, avec son unité.
+
+Le soir : « V = 32 cm³. La formule : V = B × h ÷ 3 (B : aire de la base, h : hauteur). Ici B = 4² = 16 cm² et h = 6 cm,
+donc V = 16 × 6 ÷ 3 = 32 cm³. »
 
 Maths Probatoire D, jour 3 :
 
@@ -88,7 +98,7 @@ dans `legendes-tiktok.md` seulement. Pas de lien cliquable : « edukora.africa �
 ## Avant de rendre
 
 - Plus aucun `⟦` dans le fichier (`construire.mjs … --verifier` le contrôle).
-- Chaque réponse du soir correspond à celle de la fiche.
+- Chaque réponse du soir correspond à celle de la fiche, et rappelle sa formule avant les valeurs.
 - Aucune légende n'annonce un nombre de fiches, une note garantie ou un « nouveau » qui ne l'est pas.
 - Pour une notion sensible (élections, religion, politique), une ligne dans le LISEZMOI de la semaine : surveiller les
   commentaires et écarter ceux qui tournent au débat partisan.
