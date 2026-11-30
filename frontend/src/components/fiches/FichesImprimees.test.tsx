@@ -26,6 +26,17 @@ describe("FichesImprimees", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 
+  it("nomme trois années au plus, et résume au-delà comme à l'écran", () => {
+    const officielles = (annees: number[]) => annees.map((annee) => ({ annee, origine: "OFFICIEL" }))
+    const { container, rerender } = render(
+      <FichesImprimees titre="Maths" fiches={[fiche({ sessions: officielles([2019, 2023, 2025]) })]} />,
+    )
+    expect(container.textContent).toContain("Tombé en 2019, 2023, 2025")
+    rerender(<FichesImprimees titre="Maths" fiches={[fiche({ sessions: officielles([2026, 2008, 2012, 2019]) })]} />)
+    expect(container.textContent).toContain("Tombé 4 fois entre 2008 et 2026")
+    expect(container.textContent).not.toContain("2012")
+  })
+
   it("laisse de côté les fiches verrouillées, et ne sort rien s'il n'y a qu'elles", () => {
     const verrouillee = fiche({ id: 2, terme: "Fiche réservée", definition: null, verrouillee: true })
     const { container, rerender } = render(<FichesImprimees titre="Maths" fiches={[fiche(), verrouillee]} />)

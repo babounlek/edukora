@@ -1,15 +1,19 @@
 import type { FicheEdukora } from "@/api/types"
 import { NoteTexte } from "@/components/NoteTexte"
 import { FigureFiche } from "@/components/fiches/BlocsFiche"
+import { anneesOfficielles, resumeAnnees } from "@/lib/anneesFiche"
 import { SITE_NAME } from "@/lib/site"
 import { localeCourante, t, tn, useI18n } from "@/lib/i18n"
 
-/** « Tombé en 2018, 2019 · Examen blanc : 2021 » : sur papier, toutes les années, rien à déplier. */
+/**
+ * « Tombé en 2018, 2019 · Examen blanc : 2021 », ou « Tombé 15 fois entre 2008 et 2026 » au-delà de trois années : la
+ * même règle qu'à l'écran (voir lib/anneesFiche).
+ */
 function annees(fiche: FicheEdukora): string {
-  const officielles = fiche.sessions.filter((s) => s.origine === "OFFICIEL").map((s) => s.annee).sort((a, b) => a - b)
+  const officielles = anneesOfficielles(fiche.sessions)
   const blancs = [...new Set(fiche.sessions.filter((s) => s.origine !== "OFFICIEL").map((s) => s.annee))]
   return [
-    officielles.length ? `${tn("fe.tombe", officielles.length)} ${officielles.join(", ")}` : "",
+    officielles.length ? (resumeAnnees(officielles) ?? `${tn("fe.tombe", officielles.length)} ${officielles.join(", ")}`) : "",
     blancs.length ? t("fe.blanc", { annees: blancs.join(", ") }) : "",
   ]
     .filter(Boolean)

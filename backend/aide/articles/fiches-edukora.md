@@ -37,7 +37,7 @@ Les deux se rejoignent : « Garder dans mes notes » copie une fiche dans le dos
 
 ## « Tombé en 2018, 2019 », ça veut dire quoi ?
 
-Que la notion a été demandée à l'examen officiel ces années-là. Une notion tombée plusieurs fois mérite d'être sue en premier : les fiches sont rangées dans cet ordre. Les examens blancs sont indiqués à part.
+Que la notion a été demandée à l'examen officiel ces années-là. Au-delà de trois années, la fiche le dit en une phrase : « Tombé 15 fois entre 2008 et 2026 » veut dire que la notion est tombée à 15 sessions, de 2008 à 2026. Une notion tombée plusieurs fois mérite d'être sue en premier : les fiches sont rangées dans cet ordre. Les examens blancs sont indiqués à part.
 
 ## Gratuit ou payant ?
 

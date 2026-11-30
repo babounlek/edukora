@@ -34,7 +34,7 @@ They meet: "Keep in my notes" copies a sheet into the folder of its subject. It 
 
 ## What does "Came up in 2018, 2019" mean?
 
-That the notion was asked in the official exam in those years. A notion that came up several times deserves to be learned first: sheets are sorted in that order. Mock exams are shown separately.
+That the notion was asked in the official exam in those years. Beyond three years, the sheet says it in one sentence: "Came up 15 times between 2008 and 2026" means the notion came up in 15 sessions, from 2008 to 2026. A notion that came up several times deserves to be learned first: sheets are sorted in that order. Mock exams are shown separately.
 
 ## Free or paid?
 

@@ -4,44 +4,35 @@ import { Eye, EyeOff, PencilLine, TriangleAlert } from "lucide-react"
 import type { FicheEdukora } from "@/api/types"
 import { NoteTexte } from "@/components/NoteTexte"
 import { Button } from "@/components/ui/button"
+import { anneesOfficielles, resumeAnnees } from "@/lib/anneesFiche"
 import { t, tn, useI18n } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-/** Les années montrées d'emblée : au-delà, une rangée d'étiquettes repoussait la méthode sous l'écran du téléphone. */
-export const ANNEES_VISIBLES = 4
-
-/** « Tombé au BEPC 2018, 2019 » et, à part, les examens blancs : seules les sessions officielles font foi. */
+/**
+ * Les années où la notion est tombée et, à part, les examens blancs : seules les sessions officielles font foi. Trois
+ * années au plus sont nommées (« Tombé en 2018 2019 ») ; au-delà, une phrase (voir lib/anneesFiche).
+ */
 export function Sessions({ fiche }: { fiche: FicheEdukora }) {
   useI18n()
-  const [toutes, setToutes] = useState(false)
-  const officielles = fiche.sessions.filter((s) => s.origine === "OFFICIEL").map((s) => s.annee)
+  const officielles = anneesOfficielles(fiche.sessions)
   const autres = fiche.sessions.filter((s) => s.origine !== "OFFICIEL").map((s) => s.annee)
   if (officielles.length === 0 && autres.length === 0) return null
-  // Les plus récentes d'abord à l'écran quand il faut choisir ; l'ordre reste chronologique.
-  const triees = [...officielles].sort((a, b) => a - b)
-  const repliees = toutes ? 0 : Math.max(0, triees.length - ANNEES_VISIBLES)
+  const resume = resumeAnnees(officielles)
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-xs">
-      {triees.length > 0 && (
-        <>
-          {/* Le compte porte sur toutes les sessions, y compris les repliées. */}
-          <span className="font-medium text-gold-text">{tn("fe.tombe", triees.length)}</span>
-          {repliees > 0 && (
-            <button
-              type="button"
-              onClick={() => setToutes(true)}
-              aria-label={tn("fe.autres_annees", repliees)}
-              className="min-h-7 rounded-full border border-gold/50 px-2 py-0.5 font-semibold tabular-nums text-gold-text hover:bg-gold/10"
-            >
-              +{repliees}
-            </button>
-          )}
-          {triees.slice(repliees).map((a) => (
-            <span key={a} className="rounded-full bg-gold/15 px-2 py-0.5 font-semibold tabular-nums text-gold-text">
-              {a}
-            </span>
-          ))}
-        </>
+      {resume ? (
+        <span className="rounded-md bg-gold/15 px-2 py-0.5 font-semibold tabular-nums text-gold-text">{resume}</span>
+      ) : (
+        officielles.length > 0 && (
+          <>
+            <span className="font-medium text-gold-text">{tn("fe.tombe", officielles.length)}</span>
+            {officielles.map((a) => (
+              <span key={a} className="rounded-full bg-gold/15 px-2 py-0.5 font-semibold tabular-nums text-gold-text">
+                {a}
+              </span>
+            ))}
+          </>
+        )
       )}
       {autres.length > 0 && (
         <span className="text-muted-foreground">{t("fe.blanc", { annees: [...new Set(autres)].join(", ") })}</span>

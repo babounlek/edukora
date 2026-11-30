@@ -6,6 +6,7 @@ import { getFichesApercu } from "@/api/endpoints"
 import type { FicheApercu } from "@/api/types"
 import { NoteTexte } from "@/components/NoteTexte"
 import { Button } from "@/components/ui/button"
+import { anneesOfficielles, resumeAnnees } from "@/lib/anneesFiche"
 import { useAuth } from "@/context/AuthContext"
 import { useCursusDeclare } from "@/lib/cursusAccueil"
 import { couleurMatiere } from "@/lib/matiereCouleur"
@@ -29,7 +30,8 @@ function lienFiche(f: FicheApercu): string {
 
 /** Une fiche en aperçu : la notion, les années où elle est tombée, et le début de sa définition, lisible sans compte. */
 function CarteApercu({ fiche }: { fiche: FicheApercu }) {
-  const annees = fiche.sessions.filter((s) => s.origine === "OFFICIEL").map((s) => s.annee)
+  const annees = anneesOfficielles(fiche.sessions)
+  const resume = resumeAnnees(annees)
   return (
     <Link
       to={lienFiche(fiche)}
@@ -42,12 +44,18 @@ function CarteApercu({ fiche }: { fiche: FicheApercu }) {
       <span className="mt-1 font-display text-lg font-semibold leading-tight tracking-tight">{fiche.terme}</span>
       {annees.length > 0 && (
         <span className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-          <span className="font-medium text-gold-text">{tn("fe.tombe", annees.length)}</span>
-          {annees.map((a) => (
-            <span key={a} className="rounded-full bg-gold/15 px-1.5 py-0.5 font-semibold tabular-nums text-gold-text">
-              {a}
-            </span>
-          ))}
+          {resume ? (
+            <span className="rounded-md bg-gold/15 px-1.5 py-0.5 font-semibold tabular-nums text-gold-text">{resume}</span>
+          ) : (
+            <>
+              <span className="font-medium text-gold-text">{tn("fe.tombe", annees.length)}</span>
+              {annees.map((a) => (
+                <span key={a} className="rounded-full bg-gold/15 px-1.5 py-0.5 font-semibold tabular-nums text-gold-text">
+                  {a}
+                </span>
+              ))}
+            </>
+          )}
         </span>
       )}
       <span className="mt-2.5 block max-h-[6.2rem] overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]">

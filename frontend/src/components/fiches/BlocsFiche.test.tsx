@@ -42,20 +42,28 @@ describe("BlocsFiche", () => {
 })
 
 describe("Sessions", () => {
-  const annees = [2001, 2005, 2009, 2012, 2018, 2022].map((annee) => ({ annee, origine: "OFFICIEL" }))
+  const annees = [2022, 2001, 2005, 2009, 2012, 2018].map((annee) => ({ annee, origine: "OFFICIEL" }))
 
-  it("replie les années les plus anciennes et les rend à la demande", () => {
+  it("résume en une phrase au-delà de trois années, de la plus ancienne à la plus récente", () => {
     render(<Sessions fiche={fiche({ sessions: annees })} />)
-    expect(screen.queryByText("2001")).toBeNull()
-    expect(screen.getByText("2022")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Voir 2 années plus anciennes" }))
-    expect(screen.getByText("2001")).toBeTruthy()
+    expect(screen.getByText("Tombé 6 fois entre 2001 et 2022")).toBeTruthy()
+    expect(screen.queryByText("2005")).toBeNull()
     expect(screen.queryByRole("button")).toBeNull()
   })
 
-  it("ne propose rien à déplier quand quatre années suffisent", () => {
-    render(<Sessions fiche={fiche({ sessions: annees.slice(0, 4) })} />)
-    expect(screen.queryByRole("button")).toBeNull()
+  it("nomme les années quand il y en a trois au plus", () => {
+    render(<Sessions fiche={fiche({ sessions: annees.slice(0, 3) })} />)
+    expect(screen.getByText("Tombé en")).toBeTruthy()
+    expect(screen.getByText("2001")).toBeTruthy()
+    expect(screen.getByText("2022")).toBeTruthy()
+    expect(screen.queryByText(/fois entre/)).toBeNull()
+  })
+
+  it("ne compte pas les examens blancs dans la phrase", () => {
+    const blancs = [2010, 2011].map((annee) => ({ annee, origine: "BLANC" }))
+    render(<Sessions fiche={fiche({ sessions: [...annees.slice(0, 4), ...blancs] })} />)
+    expect(screen.getByText("Tombé 4 fois entre 2001 et 2022")).toBeTruthy()
+    expect(screen.getByText(/2010, 2011/)).toBeTruthy()
   })
 })
 
