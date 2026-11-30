@@ -700,7 +700,9 @@ export function QuizSessionPage({ essai = false }: { essai?: boolean } = {}) {
           <div
             ref={amenerLeRetour}
             className={cn(
-              "mt-5 flex scroll-mb-28 items-start gap-3 rounded-xl border px-4 py-3",
+              // flex-wrap : sur un téléphone étroit (moins de ~380 px), le badge « +N points » passe sous le message
+              // au lieu de le recouvrir (« Exactement ! », « Excellent ! » ne se coupent pas : espace insécable).
+              "mt-5 flex flex-wrap scroll-mb-28 items-start gap-3 rounded-xl border px-4 py-3",
               // Une bonne réponse se FÊTE (rebond du bandeau, message en grand) : « le Bravo, c'est tout petit » (test élève Guyguy).
               correct ? "animate-quiz-bravo border-success/40 bg-success/10" : "animate-fade-up border-border bg-muted/50",
             )}
@@ -713,7 +715,8 @@ export function QuizSessionPage({ essai = false }: { essai?: boolean } = {}) {
             ) : (
               <BookOpenText className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
             )}
-            <div className="min-w-0 flex-1 text-sm">
+            {/* min-w-min : le message ne rétrécit jamais sous son mot le plus long (sinon il déborde sous le badge). */}
+            <div className="min-w-min flex-1 text-sm">
               <p className={cn("font-display font-semibold", correct && "text-lg")}>
                 {correct
                   ? pick(MESSAGES_BONNE, question.id)
