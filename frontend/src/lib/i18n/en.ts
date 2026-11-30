@@ -206,7 +206,7 @@ export const en: Partial<Record<CleI18n, string>> = {
   "parents.comment_payer": "How to pay?",
   "fondateur.titre": "Why I built {site}",
   "fondateur.citation":
-    "“I built {site} for my son, who is preparing for the BEPC. I wanted to follow his work myself instead of paying a home tutor without knowing what was being done. For {duree} now we have not had one, and every week I can see where he stands.”",
+    "“I built {site} for my son, who is preparing for the BEPC. I wanted to follow his work myself instead of paying a home tutor without knowing what was being done. For {duree} now we have not had one, and **every week I can see where he stands**.”",
   "fondateur.mois_en_lettres": "three,four,five,six,seven,eight,nine,ten,eleven",
   "fondateur.duree_mois": "{n} months",
   "fondateur.duree_un_an": "over a year",

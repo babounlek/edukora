@@ -212,13 +212,13 @@ export const fr = {
   "parents.comment_payer": "Comment payer ?",
   "fondateur.titre": "Pourquoi j'ai créé {site}",
   "fondateur.citation":
-    "« J'ai créé {site} pour mon fils, qui prépare le BEPC. Je voulais le suivre moi-même au lieu de payer un répétiteur sans savoir ce qui se faisait. Depuis {duree}, nous n'en avons plus, et je vois chaque semaine où il en est. »",
+    "« J'ai créé {site} pour mon fils, qui prépare le BEPC. Je voulais le suivre moi-même au lieu de payer un répétiteur sans savoir ce qui se faisait. Depuis {duree}, nous n'en avons plus, et **je vois chaque semaine où il en est**. »",
   "fondateur.mois_en_lettres": "trois,quatre,cinq,six,sept,huit,neuf,dix,onze",
   "fondateur.duree_mois": "{n} mois",
   "fondateur.duree_un_an": "plus d'un an",
   "fondateur.duree_ans": "plus de {n} ans",
   "fondateur.nom": "Serge G. Babounlek",
-  "fondateur.role": "parent d'un élève de 3e et fondateur d'{site}",
+  "fondateur.role": "parent d'un élève de 3^e^ et fondateur d'{site}",
   "accueil.pret_texte":
     "Un abonnement au mois : {prix} FCFA par mois et par enfant, tu choisis le nombre de mois jusqu'à ton examen. Paiement par Mobile Money, sans engagement.",
   "accueil.voir_prix": "Voir les prix",

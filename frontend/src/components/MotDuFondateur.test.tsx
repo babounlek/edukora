@@ -36,10 +36,19 @@ describe("MotDuFondateur : une personne, son nom, et son lien avec le site", () 
   })
 
   it("signe du nom et des deux qualités : parent ET fondateur, jamais un parent anonyme", () => {
-    render(<MotDuFondateur />)
+    const { container } = render(<MotDuFondateur />)
 
     expect(screen.getByText("Serge G. Babounlek")).toBeInTheDocument()
-    expect(screen.getByText(/parent d'un élève de 3e et fondateur d'EduKora/)).toBeInTheDocument()
+    expect(container.textContent).toContain("parent d'un élève de 3e et fondateur d'EduKora")
+    // « 3ᵉ » : le « e » en exposant, pas « 3e ».
+    expect(container.querySelector("sup")?.textContent).toBe("e")
+  })
+
+  it("met en valeur la promesse faite au parent : voir chaque semaine où en est l'enfant", () => {
+    const { container } = render(<MotDuFondateur />)
+
+    expect(container.querySelector("blockquote strong")?.textContent).toBe("je vois chaque semaine où il en est")
+    expect(container.querySelector("blockquote")?.textContent).not.toContain("**")
   })
 
   it("ne promet rien pour l'enfant d'un autre : c'est une expérience, pas une garantie", () => {
@@ -51,10 +60,10 @@ describe("MotDuFondateur : une personne, son nom, et son lien avec le site", () 
 })
 
 describe("MotDuFondateur, variante bande : le mot en grand sur l'accueil", () => {
-  function rendre() {
+  function rendre(lien = true) {
     return render(
       <MemoryRouter>
-        <MotDuFondateur variante="bande" />
+        <MotDuFondateur variante="bande" lien={lien} />
       </MemoryRouter>,
     )
   }
@@ -68,14 +77,27 @@ describe("MotDuFondateur, variante bande : le mot en grand sur l'accueil", () =>
     expect(screen.getByRole("link", { name: /Qui est derrière EduKora/ })).toHaveAttribute("href", "/a-propos")
   })
 
+  it("ne mène pas à « À propos » quand on y est déjà", () => {
+    rendre(false)
+
+    expect(screen.queryByRole("link")).toBeNull()
+    expect(screen.getByText("Serge G. Babounlek")).toBeInTheDocument()
+  })
+
   it("montre la photo du fondateur quand il y en a une, et jamais un cadre vide", () => {
     const { container } = rendre()
 
-    const images = container.querySelectorAll("img")
+    // Deux images de la même photo : le portrait (ordinateur) et la pastille à côté du nom (téléphone). Le CSS n'en
+    // affiche qu'une à la fois.
+    const images = [...container.querySelectorAll("img")]
     if (PHOTO_FONDATEUR) {
-      expect(images).toHaveLength(1)
-      expect(images[0]).toHaveAttribute("src", PHOTO_FONDATEUR.src)
-      expect(images[0]).toHaveAccessibleName(/Serge G. Babounlek/)
+      expect(images).toHaveLength(2)
+      for (const image of images) {
+        expect(image).toHaveAttribute("src", PHOTO_FONDATEUR.src)
+        expect(image).toHaveAccessibleName(/Serge G. Babounlek/)
+      }
+      expect(images[0].className).toMatch(/\bhidden\b.*\bsm:block\b/)
+      expect(images[1].className).toMatch(/\bsm:hidden\b/)
     } else {
       expect(images).toHaveLength(0)
     }

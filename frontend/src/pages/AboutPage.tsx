@@ -250,7 +250,7 @@ export function AboutPage() {
           avant les outils. Il était sous la carte de l'éditeur, au bas des neuf écrans de la page, sans portrait. */}
       <div className="border-y border-border bg-muted/60">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <MotDuFondateur variante="bande" />
+          <MotDuFondateur variante="bande" lien={false} />
         </div>
       </div>
 
