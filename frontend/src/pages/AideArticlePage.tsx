@@ -26,7 +26,7 @@ export function AideArticlePage() {
   const titre = article ? remplirGabarits(article.titre) : t("aide.titre")
   // Un article non traduit s'affiche en français sous /en/help/… : il reste lisible mais n'est pas proposé aux moteurs
   // de recherche (le sitemap ne l'annonce pas non plus).
-  useDeclarerLangueContenu(article ? (article.traduit ? "en" : "fr") : null)
+  useDeclarerLangueContenu(article ? (article.traduit ? "fr+en" : "fr") : null)
   useSeo({
     title: titre,
     description: article ? remplirGabarits(article.resume) : t("aide.seo_description", { site: SITE_NAME }),

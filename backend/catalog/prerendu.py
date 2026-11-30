@@ -14,11 +14,15 @@ lecteur. Une épreuve inédite :
 seulement sa fiche (titre, matière, public), jamais l'énoncé. Servir autre chose serait à la fois une fuite de
 contenu payant et un contenu différent de celui des visiteurs (ce que les moteurs sanctionnent).
 
-Une page, une adresse :
-- un contenu rédigé en anglais (GCE) existe en français (`/cours/x/lire`) et en anglais (`/en/lessons/x/read`),
-  chacune son propre canonical, avec hreflang des deux côtés (comme le sitemap) ;
-- un contenu français n'a qu'une adresse : sous `/en/...` (lien de partage, bascule de langue) le canonical est
-  la forme française et aucun hreflang n'est annoncé - sinon deux pages quasi identiques se disputeraient l'index ;
+Une page, une adresse (clé `versions` de chaque page : "fr", "en" ou "fr+en") :
+- un contenu n'existe que dans sa langue : un contenu français (BEPC, Probatoire, BAC) a pour seule adresse la forme
+  française, un contenu rédigé en anglais (GCE) la forme anglaise (`/en/lessons/x/read`). Sous l'autre adresse (lien
+  de partage, bascule de langue de l'interface), la page déclare celle-là pour canonical et n'annonce aucun hreflang,
+  et elle est servie exactement comme elle : liens, libellés et image dans la langue du contenu. Les deux adresses
+  d'un contenu anglais se déclaraient chacune canonique, avec le même texte : Google en écartait une sur deux
+  (« Page en double : Google n'a pas choisi la même URL canonique », Search Console du 2026-11-30, ~1 950 pages) ;
+- seules les pages réellement traduites (pages d'ensemble, article d'aide traduit) ont deux adresses, chacune son
+  canonical, avec hreflang des deux côtés (comme le sitemap) ;
 - le lecteur de cours est la page canonique d'un cours (la fiche `/cours/x` y redirige les visiteurs) ; le lecteur
   d'une épreuve exige un compte, c'est donc la fiche `/<pays>/epreuves/x` qui est canonique - sauf pour une
   épreuve vitrine, dont le lecteur est ouvert à tous : c'est lui, la page canonique, comme un cours.
@@ -36,7 +40,7 @@ from django.utils.html import escape
 from aide.models import ArticleAide
 from inedit.models import EpreuveInedite
 
-from . import pages_examen, pages_statiques
+from . import cache_moteurs, pages_examen, pages_statiques
 from .apercu_partage import _CHEMIN_RE, LOCALES_OG, TEXTES, description_epreuve, langue_du_chemin, titre_epreuve
 from .libelles import libelle_cursus
 from .models import Cours, Langue, Lesson, StatutContenu
@@ -82,8 +86,7 @@ def _page_cours(ident, langue_page, pays=None):
     cours = Cours.objects.visibles().par_slug_ou_id(ident).select_related("subject__country").first()
     if not cours:
         return None
-    bilingue = cours.subject.langue == Langue.EN
-    langue = "en" if bilingue else "fr"
+    langue = "en" if cours.subject.langue == Langue.EN else "fr"
     header = cours.header_info()
     theme = f" - {cours.sous_theme}" if cours.sous_theme else ""
     meta = [header["matiere"], header["serie_libelle"], cours.sous_theme]
@@ -94,7 +97,7 @@ def _page_cours(ident, langue_page, pays=None):
         "titre": cours.titre,
         "description": TEXTES[langue]["cours_description"].format(matiere=cours.subject.label, theme=theme),
         "interne": f"/cours/{cours.slug}/lire",
-        "bilingue": bilingue,
+        "versions": langue,
         "meta": [m for m in meta if m],
         # Ce que lit un visiteur anonyme (voir access.views.read_cours) : jamais les exercices d'application.
         "corps": cours.libre_markdown(),
@@ -121,6 +124,23 @@ def _autres_epreuves_markdown(lesson, code_pays, langue, langue_page, limite=10)
     return "\n\n## " + titre + "\n\n" + "\n".join(lignes)
 
 
+def _cours_associes_markdown(lesson, langue, langue_page):
+    """Les « Cours associés » de l'épreuve, tels que sa page les montre à tout visiteur (EpreuveDetailPage, même source
+    que LessonSerializer.get_related_cours : les rappels de méthode de ses exercices), en liens vers leur lecteur, la
+    page canonique d'un cours. Sans eux, aucune page servie aux moteurs ne menait à un cours : les ~15 000 cours
+    n'étaient connus que par le sitemap, et Google les jugeait sans importance (« Détectée / Explorée, actuellement non
+    indexée », Search Console du 2026-11-30). 86 % des cours sont rattachés à au moins une épreuve."""
+    cours = (
+        Cours.objects.visibles().filter(rappels_source__exercise__lesson=lesson)
+        .order_by("titre").distinct().only("slug", "titre")
+    )
+    lignes = [f"- [{c.titre}]({chemin_public(f'/cours/{c.slug}/lire', langue_page)})" for c in cours]
+    if not lignes:
+        return ""
+    titre = "Related lessons" if langue == "en" else "Cours associés"
+    return "\n\n## " + titre + "\n\n" + "\n".join(lignes)
+
+
 def _page_epreuve(ident, langue_page, pays=None):
     lesson = (
         Lesson.objects.visibles().par_slug_ou_id(ident)
@@ -128,8 +148,7 @@ def _page_epreuve(ident, langue_page, pays=None):
     )
     if not lesson:
         return None
-    bilingue = lesson.subject.langue == Langue.EN
-    langue = "en" if bilingue else "fr"
+    langue = "en" if lesson.subject.langue == Langue.EN else "fr"
     textes = TEXTES[langue]
     type_affiche = textes["types"].get(lesson.lesson_type) or lesson.get_lesson_type_display()
     annee = f" ({lesson.year})" if lesson.year else ""
@@ -151,10 +170,11 @@ def _page_epreuve(ident, langue_page, pays=None):
         # lui la page canonique (comme un cours) et on y sert le corrigé complet, exactement ce que lit un visiteur
         # anonyme sur /lire (access.views.read_lesson, has_access). Les autres : la fiche et le sujet seulement.
         "interne": f"/{code_pays}/epreuves/{lesson.slug}" + ("/lire" if lesson.est_vitrine else ""),
-        "bilingue": bilingue,
+        "versions": langue,
         "meta": [m for m in meta if m],
         # Sinon, le sujet public (voir access.views.preview_lesson) : tous les énoncés, jamais le corrigé.
         "corps": (lesson.content_markdown if lesson.est_vitrine else lesson.preview_markdown())
+        + _cours_associes_markdown(lesson, langue, langue_page)
         + _autres_epreuves_markdown(lesson, code_pays, langue, langue_page),
         "liens": [("liste_epreuves", f"/{code_pays}/epreuves")],
         "image": f"{settings.FRONTEND_URL}/partage-image/epreuves/{lesson.slug}.png" + ("?lang=en" if langue_page == "en" else ""),
@@ -167,8 +187,7 @@ def _page_inedite(ident, langue_page, pays=None):
     epreuve = qs.select_related("subject__country").prefetch_related("cursus__series").distinct().first()
     if not epreuve:
         return None
-    bilingue = epreuve.subject.langue == Langue.EN
-    langue = "en" if bilingue else "fr"
+    langue = "en" if epreuve.subject.langue == Langue.EN else "fr"
     cle = "mini" if epreuve.est_mini else "inedite"
     # Même pays que celui vers lequel la page recanonicalise (EpreuveInediteDetailPage : subject.country).
     code_pays = epreuve.subject.country.code.lower()
@@ -176,7 +195,7 @@ def _page_inedite(ident, langue_page, pays=None):
         "titre": epreuve.titre,
         "description": TEXTES[langue][f"{cle}_description"].format(matiere=epreuve.subject.label, site=settings.SITE_NAME),
         "interne": f"/{code_pays}/epreuves-inedites/{epreuve.slug}",
-        "bilingue": bilingue,
+        "versions": langue,
         "meta": [epreuve.subject.label, libelle_cursus(epreuve.cursus.all())],
         "corps": "",  # l'énoncé d'une inédite est réservé : seule la fiche est publique
         "liens": [("liste_epreuves", f"/{code_pays}/epreuves")],
@@ -188,13 +207,16 @@ def _page_aide(ident, langue_page, pays=None):
     article = ArticleAide.objects.filter(slug=ident, publie=True).first()
     if not article:
         return None
-    bilingue = article.traduit
-    anglais = langue_page == "en" and bilingue
+    anglais = langue_page == "en" and article.traduit
     return {
         "titre": article.titre_en if anglais else article.titre_fr,
         "description": article.resume_en if anglais else article.resume_fr,
         "interne": f"/aide/{article.slug}",
-        "bilingue": bilingue,
+        # Un article traduit est une vraie page dans chaque langue ; sinon, il n'existe qu'en français.
+        "versions": "fr+en" if article.traduit else "fr",
+        # La langue du texte servi : la version anglaise d'un article traduit ne s'annonce plus en anglais sous
+        # l'adresse française (elle portait <html lang="en"> sur un texte français).
+        "langue_texte": "en" if anglais else "fr",
         "meta": [],
         "corps": article.corps_en if anglais else article.corps_fr,
         "liens": [],
@@ -216,7 +238,8 @@ def _page_examen(ident, langue_page, pays=None):
         "titre": textes["titre"],
         "description": textes["description"],
         "interne": f"/{donnees['country']}/examens/{donnees['slug']}",
-        "bilingue": langue == "en",
+        # Le texte de la page est dans la langue de l'examen (le GCE en anglais) : une seule adresse, comme un contenu.
+        "versions": langue,
         "meta": [donnees["libelle"]],
         "fil": [("accueil", f"/{donnees['country']}"), (donnees["libelle"], f"/{donnees['country']}/examens/{donnees['slug']}")],
         "corps": pages_examen.corps_markdown(
@@ -241,13 +264,15 @@ def _sans_gabarits(texte):
 
 
 def adresses(page, langue_page):
-    """(canonical, hreflang) d'une page : voir la docstring du module. `hreflang` : {langue: url}, vide pour un
-    contenu français (une seule adresse)."""
+    """(canonical, hreflang) d'une page : voir la docstring du module. `hreflang` : {langue: url}, vide pour une page
+    qui n'existe que dans une langue (une seule adresse)."""
     base = settings.FRONTEND_URL
     fr = f"{base}{page['interne']}"
-    if not page["bilingue"]:
+    if page["versions"] == "fr":
         return fr, {}
     en = f"{base}{chemin_public(page['interne'], 'en')}"
+    if page["versions"] == "en":
+        return en, {}
     return (en if langue_page == "en" else fr), {"fr": fr, "en": en, "x-default": fr}
 
 
@@ -318,6 +343,22 @@ def _introuvable(langue_page):
     return HttpResponse(html, status=404, content_type="text/html; charset=utf-8")
 
 
+def _page(interne, langue_page):
+    """La page (dict) au chemin interne, construite pour une page dans `langue_page`, ou None."""
+    m = _CHEMIN_RE.match(interne)
+    if m:
+        return _PAGES[m.group("genre")](m.group("ident"), langue_page, m.group("pays"))
+    # Accueil, listes, tarifs, à propos, aide : les pages sans identifiant (voir catalog.pages_statiques).
+    return pages_statiques.page_statique(interne, langue_page)
+
+
+def _en_cache(interne):
+    """Les pages d'ensemble et d'examen : peu nombreuses, souvent redemandées par les moteurs, et lentes à calculer (un
+    décompte d'épreuves par série). Les autres (épreuve, cours...) se construisent en quelques requêtes."""
+    m = _CHEMIN_RE.match(interne)
+    return m is None or m.group("genre") == "examens"
+
+
 def prerendu(request, chemin=""):
     """La page complète à `chemin` (sans « / » initial, avec le préfixe /en le cas échéant), pour un moteur de
     recherche. 404 pour un contenu qui n'existe pas (ou plus, ou pas encore publié) : un vrai statut, plus le
@@ -325,20 +366,34 @@ def prerendu(request, chemin=""):
     langue_page = langue_du_chemin(chemin)
     brut = chemin.strip("/")
     interne = chemin_interne("/" + re.sub(r"^en(/|$)", "", brut)).strip("/") if langue_page == "en" else brut
-    m = _CHEMIN_RE.match(interne)
-    if m:
-        page = _PAGES[m.group("genre")](m.group("ident"), langue_page, m.group("pays"))
+    if _en_cache(interne):
+        html = cache_moteurs.lire_ou_calculer(f"prerendu:{brut}", lambda: _html_page(interne, langue_page))
     else:
-        # Accueil, listes, tarifs, à propos, aide : les pages sans identifiant (voir catalog.pages_statiques).
-        page = pages_statiques.page_statique(interne, langue_page)
-    if not page:
+        html = _html_page(interne, langue_page)
+    if html is None:
         return _introuvable(langue_page)
+    response = HttpResponse(html, content_type="text/html; charset=utf-8")
+    # Réponse propre au User-Agent : jamais mise en cache par un intermédiaire (Cloudflare) pour les autres visiteurs.
+    response["Cache-Control"] = "private, no-cache"
+    patch_vary_headers(response, ["User-Agent"])
+    return response
+
+
+def _html_page(interne, langue_page):
+    """Le HTML de la page, ou None si elle n'existe pas."""
+    page = _page(interne, langue_page)
+    if not page:
+        return None
+    if page["versions"] in ("fr", "en") and page["versions"] != langue_page:
+        # Une page qui n'existe que dans une langue, demandée sous l'adresse de l'autre : servie exactement comme sous
+        # sa seule adresse (liens, libellés, image), qu'elle déclare pour canonical (voir la docstring du module).
+        langue_page = page["versions"]
+        page = _page(interne, langue_page)
 
     site = settings.SITE_NAME
     # <html lang> : la langue du TEXTE servi, qui est celle du contenu (jamais celle d'une interface qu'on ne sert pas).
-    # Une épreuve ou un cours « bilingue » est un contenu anglais (GCE) servi sous deux adresses ; une page d'ensemble,
-    # elle, est écrite dans chaque langue et le dit elle-même (`langue_texte`, voir pages_statiques).
-    langue_texte = page.get("langue_texte") or ("en" if page["bilingue"] else "fr")
+    # Une page d'ensemble ou un article d'aide traduit est écrit dans chaque langue et le dit lui-même (`langue_texte`).
+    langue_texte = page.get("langue_texte") or ("en" if page["versions"] == "en" else "fr")
     canonical, hreflang = adresses(page, langue_page)
     titre = _sans_gabarits(page["titre"])
     description = _sans_gabarits(page["description"])
@@ -358,7 +413,7 @@ def prerendu(request, chemin=""):
     ]
     nav = "".join(f'<li><a href="{escape(href)}">{escape(libelle)}</a></li>' for libelle, href in liens)
 
-    html = (
+    return (
         f'<!doctype html><html lang="{langue_texte}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{t}</title>"
@@ -377,8 +432,3 @@ def prerendu(request, chemin=""):
         f"<main><article><h1>{escape(titre)}</h1>{meta}{corps}</article></main>"
         f"<nav><ul>{nav}</ul></nav></body></html>"
     )
-    response = HttpResponse(html, content_type="text/html; charset=utf-8")
-    # Réponse propre au User-Agent : jamais mise en cache par un intermédiaire (Cloudflare) pour les autres visiteurs.
-    response["Cache-Control"] = "private, no-cache"
-    patch_vary_headers(response, ["User-Agent"])
-    return response

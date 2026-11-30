@@ -88,16 +88,61 @@ class PrerenduTests(TestCase):
         self.assertEqual(_canonical(html), f"{self.base}/cours/{self.cours_fr.slug}/lire")
         self.assertEqual(_alternates(html), {})
 
-    def test_cours_en_anglais_une_adresse_par_langue_avec_hreflang(self):
+    def test_cours_en_anglais_une_seule_adresse_l_anglaise(self):
+        # Sous ses deux adresses, c'est le même texte anglais : les deux se déclaraient canoniques, et Google en
+        # écartait une comme doublon. L'adresse française sert désormais exactement la page anglaise.
         slug = self.cours_en.slug
-        fr, en = f"{self.base}/cours/{slug}/lire", f"{self.base}/en/lessons/{slug}/read"
+        en = f"{self.base}/en/lessons/{slug}/read"
         page_fr = self.get(f"cours/{slug}/lire").content.decode()
         page_en = self.get(f"en/lessons/{slug}/read").content.decode()
-        self.assertEqual(_canonical(page_fr), fr)
-        self.assertEqual(_canonical(page_en), en)
         for html in (page_fr, page_en):
-            self.assertEqual(_alternates(html), {"fr": fr, "en": en, "x-default": fr})
+            self.assertEqual(_canonical(html), en)
+            self.assertEqual(_alternates(html), {})
             self.assertIn('<html lang="en">', html)
+            self.assertIn('og:image" content="', html)
+            self.assertIn(".png?lang=en", html)
+        self.assertEqual(page_fr, page_en)
+
+    def test_epreuve_gce_sous_l_adresse_francaise_sert_la_page_anglaise(self):
+        gce = Lesson.objects.create(
+            title="Mathematics O Level 2024", subject=self.en, lesson_type=LessonType.CORR, year=2024,
+            content_markdown="Paper text.", statut=StatutContenu.VALIDE,
+        )
+        anglaise = f"{self.base}/en/cm/past-papers/{gce.slug}"
+        page_fr = self.get(f"cm/epreuves/{gce.slug}").content.decode()
+        self.assertEqual(_canonical(page_fr), anglaise)
+        self.assertEqual(_alternates(page_fr), {})
+        self.assertEqual(page_fr, self.get(f"en/cm/past-papers/{gce.slug}").content.decode())
+
+    def test_epreuve_liste_ses_cours_associes_vers_leur_lecteur(self):
+        # Les « Cours associés » que montre la page de l'épreuve à tout visiteur : sans eux, aucune page servie aux
+        # moteurs ne menait à un cours.
+        from .models import Exercise, RappelDeMethode
+
+        exercice = Exercise.objects.create(lesson=self.epreuve, numero_exercice="1", statut=StatutContenu.VALIDE)
+        for i, cours in enumerate((self.cours_fr, self.brouillon)):
+            RappelDeMethode.objects.create(
+                exercise=exercice, external_id=f"pre-rdm-{i}", competence="x", contenu_markdown="x", cours=cours,
+            )
+        html = self.get(f"cm/epreuves/{self.epreuve.slug}").content.decode()
+        self.assertIn("<h2>Cours associés</h2>", html)
+        self.assertIn(f'<a href="/cours/{self.cours_fr.slug}/lire">Dériver une fonction</a>', html)
+        # Jamais un cours non publié.
+        self.assertNotIn(self.brouillon.slug, html)
+
+    def test_epreuve_sans_cours_associe_n_a_pas_la_rubrique(self):
+        self.assertNotIn("Cours associés", self.get(f"cm/epreuves/{self.epreuve.slug}").content.decode())
+
+    def test_article_d_aide_traduit_deux_adresses_et_la_langue_de_son_texte(self):
+        self.aide.titre_en, self.aide.resume_en, self.aide.corps_en = "How to pay?", "Payment methods.", "## Pay\n\nBy mobile money."
+        self.aide.save()
+        page_fr = self.get("aide/comment-payer").content.decode()
+        page_en = self.get("en/help/comment-payer").content.decode()
+        self.assertIn('<html lang="fr">', page_fr)
+        self.assertIn('<html lang="en">', page_en)
+        self.assertEqual(_canonical(page_fr), f"{self.base}/aide/comment-payer")
+        self.assertEqual(_canonical(page_en), f"{self.base}/en/help/comment-payer")
+        self.assertEqual(_alternates(page_en)["fr"], f"{self.base}/aide/comment-payer")
 
     def test_epreuve_sujet_public_canonical_sur_la_fiche_pas_sur_le_lecteur(self):
         attendu = f"{self.base}/cm/epreuves/{self.epreuve.slug}"
@@ -194,3 +239,46 @@ class PrerenduTests(TestCase):
             reponse = self.get(chemin)
             self.assertEqual(reponse.status_code, 404, chemin)
             self.assertIn('<meta name="robots" content="noindex">', reponse.content.decode())
+
+
+class CacheMoteursTests(TestCase):
+    """Le sitemap et les pages d'ensemble servies aux moteurs sont calculés une fois, puis servis du cache (voir
+    catalog.cache_moteurs) jusqu'au prochain lot de contenu."""
+
+    def setUp(self):
+        from django.core.cache import caches
+
+        self.cache = caches["moteurs"]
+        self.cache.clear()
+
+    def tearDown(self):
+        self.cache.clear()
+
+    def test_le_sitemap_n_est_calcule_qu_une_fois_pour_tous_ses_fichiers(self):
+        from unittest import mock
+
+        from django.test import override_settings
+
+        from . import sitemap
+
+        with override_settings(MOTEURS_CACHE_SECONDES=60), mock.patch.object(
+            sitemap, "_all_entries", wraps=sitemap._all_entries,
+        ) as calcul:
+            self.assertEqual(self.client.get("/sitemap.xml").status_code, 200)
+            self.assertEqual(self.client.get("/sitemap-1.xml").status_code, 200)
+            self.assertEqual(self.client.get("/sitemap-2.xml").status_code, 404)
+        self.assertEqual(calcul.call_count, 1)
+
+    def test_un_lot_applique_vide_le_cache(self):
+        from django.test import override_settings
+
+        from . import cache_moteurs
+
+        with override_settings(MOTEURS_CACHE_SECONDES=60):
+            self.assertEqual(cache_moteurs.lire_ou_calculer("cle", lambda: "avant"), "avant")
+            self.assertEqual(cache_moteurs.lire_ou_calculer("cle", lambda: "apres"), "avant")
+            cache_moteurs.oublier()
+            self.assertEqual(cache_moteurs.lire_ou_calculer("cle", lambda: "apres"), "apres")
+            # Une page introuvable (None) se range aussi : elle n'est pas recalculée à chaque passage.
+            self.assertIsNone(cache_moteurs.lire_ou_calculer("absente", lambda: None))
+            self.assertIsNone(cache_moteurs.lire_ou_calculer("absente", lambda: "jamais"))

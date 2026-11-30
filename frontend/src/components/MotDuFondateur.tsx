@@ -62,7 +62,9 @@ export function MotDuFondateur({ className, variante = "carte", lien = true }: {
       <figure className={cn("flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10", className)}>
         {/* Sur ordinateur, le portrait en grand à gauche. Sur téléphone, il était seul au-dessus du texte, un vide à sa
             droite, et le bloc prenait les deux tiers de l'écran : il y passe en pastille ronde à côté du nom, comme une
-            signature. Une seule des deux images est affichée, et chargée (loading="lazy" ne charge pas l'autre). */}
+            signature. Une seule des deux images est affichée, et chargée (loading="lazy" ne charge pas l'autre).
+            Rond aux deux tailles : une même forme d'un écran à l'autre, et le ton d'un mot personnel plutôt que d'un
+            portrait d'entreprise. Le cadrage remonte un peu (40 %) pour garder le visage au centre du cercle. */}
         {PHOTO_FONDATEUR && (
           <img
             src={PHOTO_FONDATEUR.src}
@@ -71,7 +73,7 @@ export function MotDuFondateur({ className, variante = "carte", lien = true }: {
             alt={alt}
             loading="lazy"
             decoding="async"
-            className="hidden h-auto shrink-0 rounded-3xl object-cover shadow-lg shadow-primary/10 ring-1 ring-border sm:block sm:w-52 lg:w-60"
+            className="hidden aspect-square h-auto shrink-0 rounded-full object-cover object-[50%_40%] shadow-lg shadow-primary/10 ring-1 ring-border sm:block sm:w-52 lg:w-60"
           />
         )}
         <div className="min-w-0">
@@ -90,7 +92,7 @@ export function MotDuFondateur({ className, variante = "carte", lien = true }: {
                 alt={alt}
                 loading="lazy"
                 decoding="async"
-                className="size-14 shrink-0 rounded-full object-cover ring-1 ring-border sm:hidden"
+                className="size-14 shrink-0 rounded-full object-cover object-[50%_40%] ring-1 ring-border sm:hidden"
               />
             )}
             <p className="min-w-0">

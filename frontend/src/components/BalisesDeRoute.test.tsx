@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { BalisesDeRoute, estRoutePrivee } from "@/components/BalisesDeRoute"
 import { definirLangue } from "@/lib/i18n"
-import { useDeclarerLangueContenu } from "@/lib/langueContenu"
+import { type LangueContenu, useDeclarerLangueContenu } from "@/lib/langueContenu"
 import { SITE_URL } from "@/lib/site"
 
 afterEach(async () => {
@@ -81,7 +81,7 @@ describe("BalisesDeRoute", () => {
     expect(alternates().fr).toBe(`${SITE_URL}/`)
   })
 
-  function Declarer({ langue }: { langue: "fr" | "en" }) {
+  function Declarer({ langue }: { langue: LangueContenu }) {
     useDeclarerLangueContenu(langue)
     return null
   }
@@ -102,17 +102,39 @@ describe("BalisesDeRoute", () => {
     expect(alternates()).toEqual({})
   })
 
-  it("contenu avec version anglaise : canonical dans la langue de la page et hreflang des deux côtés", async () => {
+  it("contenu anglais (GCE) : une seule adresse, l'anglaise, même sous l'interface française", async () => {
+    // Sous ses deux adresses, le même texte anglais se déclarait deux fois canonique : Google écartait l'une comme
+    // doublon. L'adresse française déclare donc l'anglaise, sans hreflang.
+    for (const interfaceLangue of ["fr", "en"] as const) {
+      await definirLangue(interfaceLangue, { persister: false })
+      const { unmount } = render(
+        <MemoryRouter initialEntries={["/cm/epreuves/o-level-maths"]}>
+          <BalisesDeRoute />
+          <Declarer langue="en" />
+        </MemoryRouter>,
+      )
+      await waitFor(() =>
+        expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+          `${SITE_URL}/en/cm/past-papers/o-level-maths`,
+        ),
+      )
+      expect(document.head.querySelector('meta[property="og:locale"]')?.getAttribute("content")).toBe("en_GB")
+      expect(alternates()).toEqual({})
+      unmount()
+    }
+  })
+
+  it("page traduite (article d'aide) : canonical dans la langue de la page et hreflang des deux côtés", async () => {
     await definirLangue("en", { persister: false })
     render(
-      <MemoryRouter initialEntries={["/cm/epreuves/o-level-maths"]}>
+      <MemoryRouter initialEntries={["/aide/comment-payer"]}>
         <BalisesDeRoute />
-        <Declarer langue="en" />
+        <Declarer langue="fr+en" />
       </MemoryRouter>,
     )
-    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(`${SITE_URL}/en/cm/past-papers/o-level-maths`)
-    expect(alternates().fr).toBe(`${SITE_URL}/cm/epreuves/o-level-maths`)
-    expect(alternates().en).toBe(`${SITE_URL}/en/cm/past-papers/o-level-maths`)
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(`${SITE_URL}/en/help/comment-payer`)
+    expect(alternates().fr).toBe(`${SITE_URL}/aide/comment-payer`)
+    expect(alternates().en).toBe(`${SITE_URL}/en/help/comment-payer`)
   })
 
   it("marque une page privée en noindex et retire la balise au départ", () => {

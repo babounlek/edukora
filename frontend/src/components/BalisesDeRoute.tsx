@@ -62,13 +62,14 @@ const LOCALE_OG = { fr: "fr_FR", en: "en_GB" } as const
 export function BalisesDeRoute() {
   const { pathname } = useLocation()
   const { langue } = useI18n()
-  // Langue du texte de la page, quand c'est un contenu (voir lib/langueContenu). Un contenu uniquement français n'a
-  // qu'une adresse : sous `/en/...` il déclare la française pour canonical et n'annonce aucun hreflang.
+  // Langue du texte de la page, quand c'est un contenu (voir lib/langueContenu). Un contenu écrit dans une seule
+  // langue n'a qu'une adresse, celle de sa langue : sous l'autre, il la déclare pour canonical et n'annonce aucun
+  // hreflang.
   const langueContenu = useLangueContenu()
-  const uniquementFrancais = langueContenu === "fr"
+  const langueUnique = langueContenu === "fr" || langueContenu === "en" ? langueContenu : null
 
   useEffect(() => {
-    const url = urlPublique(pathname, uniquementFrancais ? "fr" : langue)
+    const url = urlPublique(pathname, langueUnique ?? langue)
     upsertTag(
       'link[rel="canonical"]',
       () => {
@@ -97,15 +98,15 @@ export function BalisesDeRoute() {
         return m
       },
       "content",
-      LOCALE_OG[uniquementFrancais ? "fr" : langue],
+      LOCALE_OG[langueUnique ?? langue],
     )
-  }, [pathname, langue, uniquementFrancais])
+  }, [pathname, langue, langueUnique])
 
   // Les deux versions de la page, déclarées l'une à l'autre (le français est la version par défaut).
   // Les pages privées n'en ont pas : elles ne sont pas indexées.
   useEffect(() => {
-    // Un contenu uniquement français n'a pas de version anglaise à déclarer (voir plus haut).
-    if (estRoutePrivee(pathname) || uniquementFrancais) return
+    // Un contenu écrit dans une seule langue n'a pas d'autre version à déclarer (voir plus haut).
+    if (estRoutePrivee(pathname) || langueUnique) return
     const balises = (
       [
         ["fr", urlPublique(pathname, "fr")],
@@ -121,7 +122,7 @@ export function BalisesDeRoute() {
       return l
     })
     return () => balises.forEach((l) => l.remove())
-  }, [pathname, uniquementFrancais])
+  }, [pathname, langueUnique])
 
   useEffect(() => {
     if (!estRoutePrivee(pathname)) return

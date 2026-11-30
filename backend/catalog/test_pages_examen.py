@@ -142,13 +142,19 @@ class PagesExamenTests(TestCase):
     def test_prerendu_ne_laisse_jamais_passer_un_corrige(self):
         self.assertNotIn(SECRET, self.get("cm/examens/bepc").content.decode())
 
-    def test_prerendu_gce_en_anglais_avec_hreflang(self):
+    def test_prerendu_gce_en_anglais_une_seule_adresse(self):
+        # Le texte est en anglais sous les deux adresses : seule l'anglaise est canonique, sans hreflang.
         slug = pages_examen.slug_cursus(self.gce)
-        html = self.get(f"en/cm/exams/{slug}").content.decode()
-        self.assertIn('<html lang="en">', html)
-        self.assertIn("past papers with solutions in Cameroon", html)
-        self.assertIn(f'hreflang="en" href="{settings.FRONTEND_URL}/en/cm/exams/{slug}"', html)
-        self.assertIn(f'hreflang="fr" href="{settings.FRONTEND_URL}/cm/examens/{slug}"', html)
+        anglaise = f"{settings.FRONTEND_URL}/en/cm/exams/{slug}"
+        for chemin in (f"en/cm/exams/{slug}", f"cm/examens/{slug}"):
+            html = self.get(chemin).content.decode()
+            self.assertIn('<html lang="en">', html, chemin)
+            self.assertIn("past papers with solutions in Cameroon", html, chemin)
+            self.assertEqual(re.search(r'<link rel="canonical" href="([^"]+)">', html).group(1), anglaise, chemin)
+            self.assertNotIn("hreflang", html, chemin)
+            # Les liens vers les épreuves mènent à leur adresse anglaise, la seule qu'elles ont.
+            self.assertIn('href="/en/cm/past-papers/', html, chemin)
+            self.assertNotIn('href="/cm/epreuves/', html, chemin)
 
     def test_prerendu_vrai_404(self):
         for chemin in ("cm/examens/inconnu", "examens/bepc"):  # inconnu ; sans pays
@@ -178,5 +184,7 @@ class PagesExamenTests(TestCase):
         self.assertIn(f"<loc>{settings.FRONTEND_URL}/cm/examens/bepc</loc>", xml)
         slug = pages_examen.slug_cursus(self.gce)
         self.assertIn(f"<loc>{settings.FRONTEND_URL}/en/cm/exams/{slug}</loc>", xml)
+        # L'examen du GCE n'a qu'une adresse, l'anglaise (son texte est en anglais).
+        self.assertNotIn(f"<loc>{settings.FRONTEND_URL}/cm/examens/{slug}</loc>", xml)
         # Aucune page pour l'examen sans épreuve.
         self.assertNotIn(f"/examens/{pages_examen.slug_cursus(self.vide)}<", xml)

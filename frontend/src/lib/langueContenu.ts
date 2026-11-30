@@ -1,20 +1,23 @@
 import { useEffect, useSyncExternalStore } from "react"
 
 /**
- * La langue du TEXTE de la page affichée, quand c'est un contenu (cours, épreuve, article d'aide) : « fr » pour
- * un contenu qui n'existe qu'en français (BEPC, Probatoire, BAC), « en » pour celui qui a une version
- * anglaise (le GCE, un article d'aide traduit). Sans elle, BalisesDeRoute ne sait pas si `/en/cm/past-papers/x`
- * est une vraie page anglaise ou du français habillé d'une interface anglaise.
+ * La langue du TEXTE de la page affichée, quand c'est un contenu (cours, épreuve, page d'examen, article d'aide) :
+ * « fr » pour un contenu qui n'existe qu'en français (BEPC, Probatoire, BAC), « en » pour un contenu rédigé en
+ * anglais (le GCE), « fr+en » pour une page vraiment écrite dans les deux langues (un article d'aide traduit). Sans
+ * elle, BalisesDeRoute ne sait pas si `/en/cm/past-papers/x` est une vraie page anglaise ou du français habillé
+ * d'une interface anglaise.
  *
- * Pourquoi c'est utile aux moteurs de recherche : un contenu français sous `/en/...` serait une copie quasi
- * identique de la page française. Il déclare donc pour canonical la page française et n'annonce aucun hreflang
- * (voir BalisesDeRoute) - le sitemap fait déjà ce choix, et la page prérendue pour les robots aussi (voir
+ * Pourquoi c'est utile aux moteurs de recherche : un contenu sous l'adresse de l'autre langue serait une copie quasi
+ * identique de sa page (le même texte, seule l'interface change). Un contenu « fr » ou « en » n'a donc qu'une
+ * adresse, celle de sa langue : il la déclare pour canonical et n'annonce aucun hreflang (voir BalisesDeRoute). Les
+ * contenus anglais se déclaraient sous leurs deux adresses : Google en écartait une sur deux comme doublon (Search
+ * Console du 2026-11-30). Le sitemap et la page prérendue pour les robots suivent la même règle (voir
  * backend/catalog/prerendu.py).
  *
  * Un petit magasin partagé plutôt qu'un contexte : la page qui connaît la langue (celle qui charge le contenu) et
  * le composant qui pose les balises (BalisesDeRoute, en dehors des routes) n'ont aucun parent commun utile.
  */
-export type LangueContenu = "fr" | "en"
+export type LangueContenu = "fr" | "en" | "fr+en"
 
 let courante: LangueContenu | null = null
 const ecouteurs = new Set<() => void>()

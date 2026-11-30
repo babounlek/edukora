@@ -4,7 +4,7 @@ from django.http import Http404, HttpResponse
 from aide.models import ArticleAide
 from inedit.models import EpreuveInedite
 
-from . import pages_examen, pages_statiques
+from . import cache_moteurs, pages_examen, pages_statiques
 from .models import Cours, Country, Langue, Lesson, StatutContenu
 from .segments_url import chemin_public
 
@@ -55,57 +55,68 @@ def _url_entry(loc, lastmod=None, priority="0.5", changefreq="weekly", alternate
     )
 
 
-def _entries(base, path, bilingue, **kwargs):
-    """Les entrées d'une page : la française (sans préfixe) et, si `bilingue`, l'anglaise (`/en`, avec ses
-    propres segments : `/en/cm/past-papers/x`, voir segments_url), chacune déclarant l'autre en hreflang
-    (le français est aussi la version par défaut). `path` est le chemin interne, en français.
+def _versions(langue):
+    """Les versions d'un contenu rédigé dans `langue` (Langue.FR / Langue.EN) : une seule, la sienne."""
+    return "en" if langue == Langue.EN else "fr"
 
-    Toutes les pages ont une version anglaise, mais le sitemap ne propose à l'indexation anglaise que
-    celles qui ont de quoi s'y lire : les pages d'ensemble (accueil, listes, tarifs, mentions) et les
-    contenus rédigés en anglais (le GCE). Un corrigé de BEPC sous `/en/` ne serait que du français habillé
-    d'une interface anglaise - il reste joignable, mais n'est pas annoncé aux moteurs de recherche."""
+
+def _entries(base, path, versions, **kwargs):
+    """Les entrées d'une page. `path` est le chemin interne, en français ; `versions` (mêmes valeurs que dans
+    catalog.prerendu) :
+    - "fr" : la seule adresse française (sans préfixe) - un contenu du BEPC, du Probatoire, du BAC ;
+    - "en" : la seule adresse anglaise (`/en`, avec ses propres segments : `/en/cm/past-papers/x`, voir segments_url)
+      - un contenu rédigé en anglais (le GCE). Son adresse française n'est que le même texte anglais sous une
+      interface française : annoncée aussi, elle faisait classer une page GCE sur deux « en double » par Google ;
+    - "fr+en" : les deux, chacune déclarant l'autre en hreflang (le français est la version par défaut) - les pages
+      vraiment écrites dans chaque langue (accueil, listes, tarifs, mentions, article d'aide traduit).
+    Toutes les pages restent joignables dans les deux langues de l'interface ; le sitemap n'annonce que celles-là."""
     fr = f"{base}{path}"
-    if not bilingue:
-        return [_url_entry(fr, **kwargs)]
     en = f"{base}{chemin_public(path, 'en')}"
+    if versions == "fr":
+        return [_url_entry(fr, **kwargs)]
+    if versions == "en":
+        return [_url_entry(en, **kwargs)]
     alternates = {"fr": fr, "en": en, "x-default": fr}
     return [_url_entry(fr, alternates=alternates, **kwargs), _url_entry(en, alternates=alternates, **kwargs)]
 
 
 def _all_entries():
-    """Reconstruite à chaque appel depuis la base VALIDE - jamais de cache, jamais de
-    fichier à régénérer manuellement : le sitemap est donc toujours à jour."""
+    """Reconstruite depuis la base VALIDE, jamais de fichier à régénérer à la main. Gardée en cache par _fichiers,
+    vidé à chaque lot de contenu appliqué : le sitemap suit le contenu publié."""
     base = settings.FRONTEND_URL
     entries = []
     for path, priority, changefreq in _STATIC_PAGES:
-        entries.extend(_entries(base, path, True, priority=priority, changefreq=changefreq))
+        entries.extend(_entries(base, path, "fr+en", priority=priority, changefreq=changefreq))
 
     # La page des fiches, en français seulement et dès qu'une fiche gratuite est publiée (voir pages_statiques).
     if pages_statiques.fiches_publiques().exists():
-        entries.extend(_entries(base, "/fiches-edukora", False, priority="0.7", changefreq="weekly"))
+        entries.extend(_entries(base, "/fiches-edukora", "fr", priority="0.7", changefreq="weekly"))
 
     for country_code in Country.objects.filter(actif=True).values_list("code", flat=True):
         code = country_code.lower()
         for path, priority, changefreq in _PER_COUNTRY_PAGES:
-            entries.extend(_entries(base, f"/{code}{path}", True, priority=priority, changefreq=changefreq))
+            entries.extend(_entries(base, f"/{code}{path}", "fr+en", priority=priority, changefreq=changefreq))
 
     # Une page d'atterrissage par examen qui porte au moins une épreuve publiée (voir catalog.pages_examen) : mêmes
-    # règles de langue que les épreuves (une version anglaise seulement pour les examens du GCE).
+    # règles de langue que les épreuves (son texte est dans la langue de l'examen : l'anglais pour le GCE).
     for country_code in Country.objects.filter(actif=True).values_list("code", flat=True):
         code = country_code.lower()
         for cursus, _n in pages_examen.cursus_avec_epreuves(code):
             entries.extend(_entries(
-                base, f"/{code}/examens/{pages_examen.slug_cursus(cursus)}", cursus.langue == Langue.EN,
+                base, f"/{code}/examens/{pages_examen.slug_cursus(cursus)}", _versions(cursus.langue),
                 priority="0.9", changefreq="weekly",
             ))
 
     lessons = Lesson.objects.visibles().select_related("subject__country").only(
-        "slug", "updated_at", "subject__country__code", "subject__langue",
+        "slug", "updated_at", "est_vitrine", "subject__country__code", "subject__langue",
     )
     for lesson in lessons:
         country_code = lesson.subject.country.code.lower()
+        # Une épreuve vitrine (corrigé en accès libre) a pour page canonique son lecteur (voir catalog.prerendu) :
+        # annoncer sa fiche la faisait classer « Autre page avec balise canonique correcte ».
+        lire = "/lire" if lesson.est_vitrine else ""
         entries.extend(_entries(
-            base, f"/{country_code}/epreuves/{lesson.slug}", lesson.subject.langue == Langue.EN,
+            base, f"/{country_code}/epreuves/{lesson.slug}{lire}", _versions(lesson.subject.langue),
             lastmod=lesson.updated_at, priority="0.7",
         ))
 
@@ -127,7 +138,7 @@ def _all_entries():
     for epreuve in epreuves_inedites:
         country_code = epreuve.cursus.first().country.code.lower()
         entries.extend(_entries(
-            base, f"/{country_code}/epreuves-inedites/{epreuve.slug}", epreuve.subject.langue == Langue.EN,
+            base, f"/{country_code}/epreuves-inedites/{epreuve.slug}", _versions(epreuve.subject.langue),
             lastmod=epreuve.updated_at, priority="0.7",
         ))
 
@@ -136,14 +147,16 @@ def _all_entries():
     # classer ~14 000 URL du sitemap en « Page avec redirection » dans la Search Console.
     for cours in Cours.objects.visibles().select_related("subject").only("slug", "updated_at", "subject__langue"):
         entries.extend(_entries(
-            base, f"/cours/{cours.slug}/lire", cours.subject.langue == Langue.EN, lastmod=cours.updated_at,
+            base, f"/cours/{cours.slug}/lire", _versions(cours.subject.langue), lastmod=cours.updated_at,
             priority="0.7",
         ))
 
     # Centre d'aide : un article n'a de version anglaise indexable que s'il est traduit (sinon /en/help/x ne serait que
     # du français habillé d'une interface anglaise, comme pour un corrigé de BEPC - même règle que plus haut).
     for article in ArticleAide.objects.filter(publie=True).only("slug", "maj_le", "titre_en", "corps_en"):
-        entries.extend(_entries(base, f"/aide/{article.slug}", article.traduit, lastmod=article.maj_le, priority="0.5"))
+        entries.extend(_entries(
+            base, f"/aide/{article.slug}", "fr+en" if article.traduit else "fr", lastmod=article.maj_le, priority="0.5",
+        ))
 
     return entries
 
@@ -153,10 +166,24 @@ def _chunks(entries):
     return chunks or [[]]
 
 
+def _fichiers():
+    """Le XML de chaque /sitemap-N.xml, dans l'ordre. Calculé une fois pour tous (voir catalog.cache_moteurs) : chaque
+    fichier reconstruisait la liste entière, soit 20 fois le même calcul de 5 à 10 s quand Google les lisait tous."""
+    def calcul():
+        return [
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            + "".join(chunk)
+            + "</urlset>"
+            for chunk in _chunks(_all_entries())
+        ]
+
+    return cache_moteurs.lire_ou_calculer("sitemap", calcul)
+
+
 def sitemap_index(request):
-    chunk_count = len(_chunks(_all_entries()))
     base = settings.FRONTEND_URL
-    sitemaps = "".join(f"<sitemap><loc>{base}/sitemap-{i + 1}.xml</loc></sitemap>" for i in range(chunk_count))
+    sitemaps = "".join(f"<sitemap><loc>{base}/sitemap-{i + 1}.xml</loc></sitemap>" for i in range(len(_fichiers())))
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -167,14 +194,8 @@ def sitemap_index(request):
 
 
 def sitemap_chunk(request, page):
-    chunks = _chunks(_all_entries())
+    fichiers = _fichiers()
     index = page - 1
-    if index < 0 or index >= len(chunks):
+    if index < 0 or index >= len(fichiers):
         raise Http404("Sitemap introuvable.")
-    xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
-        + "".join(chunks[index])
-        + "</urlset>"
-    )
-    return HttpResponse(xml, content_type="application/xml")
+    return HttpResponse(fichiers[index], content_type="application/xml")

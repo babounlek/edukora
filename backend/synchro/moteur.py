@@ -862,6 +862,10 @@ def _cloturer(lot):
     from quiz.services import oublier_squelettes
 
     oublier_squelettes()
+    # Le sitemap et les pages d'ensemble servies aux moteurs aussi (voir catalog.cache_moteurs).
+    from catalog import cache_moteurs
+
+    cache_moteurs.oublier()
     return {"batch_id": lot.batch_id, "statut": lot.statut, "compteurs": compteurs, "avertissements": avertissements}
 
 
@@ -909,7 +913,7 @@ def post_traiter(lot):
         fait |= a_traiter - set(Lesson.objects.filter(pk__in=a_traiter, statut=StatutContenu.VALIDE).values_list("pk", flat=True))
 
     # Index de recherche et fréquences : dès qu'une opération a été appliquée, y compris un lot de cours ou de
-    # quiz seuls (aucune leçon touchée). Le sitemap n'a rien à rafraîchir : il est reconstruit à chaque requête.
+    # quiz seuls (aucune leçon touchée). Le sitemap, lui, est en cache : vidé par _cloturer, à la fin de chaque lot.
     # `index_fait` n'est posé qu'en cas de succès : un échec se rejoue, comme celui des PDF.
     index_fait = bool(rapport.get("post_traitement", {}).get("index_fait", False))
     if not index_fait and lot.operations.filter(resultat__in=APPLIQUES).exists():

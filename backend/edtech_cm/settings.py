@@ -185,7 +185,20 @@ CACHES = {
         ),
         "OPTIONS": {"MAX_ENTRIES": 3000},
     },
+    # « moteurs » : le sitemap et les pages d'ensemble servies aux moteurs de recherche (voir catalog.cache_moteurs).
+    # Des fichiers aussi, pour que le sitemap ne soit calculé qu'une fois pour tous les processus. Vidé à chaque lot.
+    "moteurs": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": config(
+            "MOTEURS_CACHE_DOSSIER", default=str(Path(tempfile.gettempdir()) / "edukora-cache-moteurs"),
+        ),
+        "OPTIONS": {"MAX_ENTRIES": 500},
+    },
 }
+
+# Durée de vie du cache « moteurs » (voir catalog.cache_moteurs) : 6 h, au-delà de laquelle une épreuve publiée hors
+# lot (admin) entre au sitemap. 0 le désactive : c'est le défaut des tests, comme PARCOURS_CONTENU_CACHE_SECONDES.
+MOTEURS_CACHE_SECONDES = config("MOTEURS_CACHE_SECONDES", default=0 if "test" in sys.argv else 6 * 3600, cast=int)
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=2),

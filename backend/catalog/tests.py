@@ -7897,9 +7897,9 @@ class CoursVideTests(TestCase):
 
 
 class SitemapAnglaisTests(TestCase):
-    """Chaque page existe sous `/en` (voir frontend/src/lib/i18n/prefixe.ts). Le sitemap annonce la version
-    anglaise des pages d'ensemble et des contenus rédigés en anglais (le GCE), avec hreflang des deux côtés ;
-    un contenu français n'a qu'une URL."""
+    """Chaque page existe sous `/en` (voir frontend/src/lib/i18n/prefixe.ts). Le sitemap annonce les deux versions
+    des pages d'ensemble, avec hreflang des deux côtés ; un contenu n'a qu'une URL, celle de sa langue (l'anglaise
+    pour le GCE)."""
 
     def setUp(self):
         self.base = __import__("django.conf", fromlist=["settings"]).settings.FRONTEND_URL
@@ -7926,12 +7926,29 @@ class SitemapAnglaisTests(TestCase):
             for langue, url in (("fr", f"{b}{chemin}"), ("en", f"{b}{anglais}"), ("x-default", f"{b}{chemin}")):
                 self.assertIn(f'<xhtml:link rel="alternate" hreflang="{langue}" href="{url}"/>', self.xml)
 
-    def test_contenu_gce_dans_les_deux_langues(self):
+    def test_contenu_gce_une_seule_url_l_anglaise(self):
+        # Sous l'adresse française, c'est le même texte anglais : l'annoncer aussi faisait classer une page GCE sur
+        # deux « en double » par Google (Search Console du 2026-11-30).
         b = self.base
-        self.assertIn(f"<loc>{b}/cm/epreuves/{self.lesson_en.slug}</loc>", self.xml)
         self.assertIn(f"<loc>{b}/en/cm/past-papers/{self.lesson_en.slug}</loc>", self.xml)
-        self.assertIn(f"<loc>{b}/cours/{self.cours_en.slug}/lire</loc>", self.xml)
+        self.assertNotIn(f"{b}/cm/epreuves/{self.lesson_en.slug}<", self.xml)
+        self.assertNotIn(f'{b}/cm/epreuves/{self.lesson_en.slug}"', self.xml)
         self.assertIn(f"<loc>{b}/en/lessons/{self.cours_en.slug}/read</loc>", self.xml)
+        self.assertNotIn(f"{b}/cours/{self.cours_en.slug}/lire", self.xml)
+        # Une seule version : aucun hreflang sur ces entrées.
+        import re
+
+        entree = re.search(rf"<url><loc>{re.escape(b)}/en/cm/past-papers/{self.lesson_en.slug}</loc>.*?</url>", self.xml)
+        self.assertNotIn("hreflang", entree.group(0))
+
+    def test_epreuve_vitrine_annoncee_par_son_lecteur(self):
+        # Le lecteur d'une vitrine est sa page canonique (voir catalog.prerendu) : c'est lui que le sitemap annonce.
+        vitrine = Lesson.objects.create(
+            title="BEPC vitrine", subject=self.fr, lesson_type=LessonType.CORR, statut=StatutContenu.VALIDE, est_vitrine=True,
+        )
+        xml = self.client.get(reverse("sitemap-chunk", args=[1])).content.decode()
+        self.assertIn(f"<loc>{self.base}/cm/epreuves/{vitrine.slug}/lire</loc>", xml)
+        self.assertNotIn(f"<loc>{self.base}/cm/epreuves/{vitrine.slug}</loc>", xml)
 
     def test_contenu_francais_une_seule_url(self):
         b = self.base

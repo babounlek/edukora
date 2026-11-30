@@ -264,8 +264,8 @@ def page_statique(interne, langue):
         "description": textes[f"{cle}_description"].format(**valeurs),
         "interne": chemin,
         # Les pages d'ensemble existent dans les deux langues (comme au sitemap), sauf les fiches.
-        "bilingue": not fiches,
-        # Leur texte est écrit dans la langue de la page : sans cette clé, `bilingue` faisait annoncer <html lang="en">
+        "versions": "fr" if fiches else "fr+en",
+        # Leur texte est écrit dans la langue de la page : sans cette clé, `versions` faisait annoncer <html lang="en">
         # à la version française (voir prerendu.prerendu), accueil compris.
         "langue_texte": langue,
         # Seulement pour l'accueil d'un pays : ses questions fréquentes, balisées FAQPage par le prérendu.

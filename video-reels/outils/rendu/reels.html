@@ -38,7 +38,7 @@ body{font-family:"Work Sans",system-ui,sans-serif;color:var(--encre);-webkit-fon
 .carte{position:absolute;left:80px;top:416px;width:880px;height:880px;background:#e4ece6;border-radius:32px;overflow:hidden;
   box-shadow:0 18px 50px rgba(5,44,30,.22),0 2px 6px rgba(5,44,30,.12)}
 .carte img{position:absolute;left:0;top:0;transform-origin:0 0;display:block}
-.surlign{position:absolute;left:0;top:0;border:5px solid var(--ambre);border-radius:12px;transform-origin:0 0;pointer-events:none;opacity:0}
+.surlign{position:absolute;z-index:3;left:0;top:0;border:5px solid var(--ambre);border-radius:12px;transform-origin:0 0;pointer-events:none;opacity:0}
 
 /* appel à l'action */
 .cta .logo{left:260px;top:300px;width:560px;height:364px}
@@ -48,6 +48,42 @@ body{font-family:"Work Sans",system-ui,sans-serif;color:var(--encre);-webkit-fon
 .cta .bouton svg{width:54px;height:54px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .cta .lien{left:80px;right:120px;top:1030px;text-align:center;font:700 62px "Work Sans";color:var(--vert)}
 .cta .lien span{border-bottom:6px solid var(--vif);padding-bottom:4px}
+
+/* fond sombre commun aux scènes « frise » et « cartes » */
+.sombre{background:radial-gradient(120% 70% at 50% 40%,#0b5a3a 0%,var(--vert-fonce) 55%,var(--vert-nuit) 100%)}
+.sombre .marque{left:80px;top:200px;width:80px;height:80px}
+
+/* frise : une notion, les années où elle est tombée, un compteur */
+.frise .kick{left:80px;top:420px;font:700 36px "Work Sans";letter-spacing:.14em;text-transform:uppercase;color:#9fd8b0}
+.frise .titre{left:76px;top:470px;font:700 156px/1 "Fraunces";color:#fff;letter-spacing:-.01em}
+.frise .compte{left:80px;top:650px;display:flex;align-items:baseline;gap:28px}
+.frise .nb{font:700 300px/1 "Fraunces";color:var(--ambre)}
+.frise .unite{font:700 96px/1 "Fraunces";color:#fff}
+.frise .puces{left:80px;width:880px;top:1020px;display:flex;flex-wrap:wrap;gap:18px}
+.puce{font:600 42px/1 "Work Sans";padding:16px 26px;border-radius:40px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.12)}
+.puce.on{background:#FCEFD2;color:#7a4b00;border-color:#FCEFD2}
+.frise .note{left:80px;top:1310px;font:500 36px "Work Sans";color:rgba(255,255,255,.62)}
+
+/* cartes : la même preuve pour les autres examens */
+.cartes .kick{left:180px;top:212px;font:700 34px "Work Sans";letter-spacing:.14em;text-transform:uppercase;color:#9fd8b0}
+.cv{position:absolute;left:80px;width:880px;height:372px;background:var(--creme);border-radius:32px;padding:30px 38px;
+  box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cv .haut{display:flex;justify-content:space-between;align-items:flex-start}
+.cv .exam{font:700 32px/1 "Work Sans";color:#fff;background:var(--vert);padding:12px 24px;border-radius:30px;margin-top:8px}
+.cv .nbc{font:700 92px/1 "Fraunces";color:#a8620a;white-space:nowrap}
+.cv .nbc small{font:700 46px "Fraunces";margin-left:10px}
+.cv .notion{font:700 60px/1.05 "Fraunces";color:var(--encre);margin-top:4px}
+.cv .mps{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.cv .mp{font:600 24px/1 "Work Sans";padding:7px 10px;border-radius:16px;background:var(--menthe);color:var(--vert)}
+
+/* examens : la liste, puis l'essai gratuit */
+.examens .ligne{position:absolute;left:80px;width:880px;display:flex;justify-content:center;gap:22px}
+.examens .pe{font:700 60px/1 "Work Sans";padding:26px 42px;border-radius:70px;background:var(--vert);color:#fff;box-shadow:0 12px 30px rgba(0,104,55,.25)}
+.examens .pe.gce{background:#fff;color:var(--vert);border:5px solid var(--vert);box-shadow:none}
+.examens .en{position:absolute;left:80px;width:880px;text-align:center;font:600 42px "Work Sans";color:var(--gris)}
+.examens .gratuit{position:absolute;left:80px;width:880px;text-align:center;font:700 104px/1.05 "Fraunces";color:var(--vert)}
+.examens .gratuit span{border-bottom:10px solid var(--ambre);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.examens .prix{position:absolute;left:80px;width:880px;text-align:center;font:600 52px "Work Sans";color:var(--encre)}
 
 /* sous-titres : zone sûre Reels / TikTok (bas ≥ 420 px du bord) */
 #sous-titre{z-index:100;position:absolute;left:80px;right:120px;bottom:430px;display:flex;justify-content:center;pointer-events:none}
@@ -76,6 +112,7 @@ D.scenes.forEach((sc, i) => {
   if (sc.type === 'hook') {
     s = el(`<section class="scene hook" id="sc${i}"><div class="abs q">?</div><img class="abs marque" src="${D.fichiers.icone}" alt=""><div class="abs bloc"></div></section>`);
     const bloc = $('.bloc', s);
+    if (sc.taille) bloc.style.fontSize = sc.taille + 'px';
     sc.lignes.forEach(ids => {
       const l = document.createElement('span'); l.className = 'ligne';
       ids.forEach((k, j) => {
@@ -90,11 +127,32 @@ D.scenes.forEach((sc, i) => {
       ${sc.kicker ? `<div class="kicker">${sc.kicker}</div>` : ''}
       <div class="abs legende"><div class="num"></div><div class="txt"></div></div>
       <div class="points"></div>
-      <div class="carte"><img src="${sc.imageUrl}" alt=""><div class="surlign"></div></div></section>`);
+      <div class="carte">${sc.imgs.map((im, k) => `<img data-k="${k}" src="${im.url}" alt="">`).join('')}<div class="surlign"></div></div></section>`);
     const pts = $('.points', s);
     if (sc.beats.length > 1) sc.beats.forEach(() => pts.appendChild(document.createElement('i')));
-    const img = $('.carte img', s);
-    img.style.width = sc.W0 + 'px'; img.style.height = sc.H0 + 'px';
+    s.querySelectorAll('.carte img').forEach(img => {
+      const im = sc.imgs[+img.dataset.k]; img.style.width = im.W0 + 'px'; img.style.height = im.H0 + 'px';
+    });
+  } else if (sc.type === 'frise') {
+    s = el(`<section class="scene sombre frise" id="sc${i}"><img class="abs marque" src="${D.fichiers.icone}" alt="">
+      <div class="abs kick">${sc.kicker}</div><div class="abs titre">${sc.titre}</div>
+      <div class="abs compte"><span class="nb"></span><span class="unite">${sc.unite || 'fois'}</span></div>
+      <div class="abs puces">${sc.annees.map(a => `<span class="puce">${a}</span>`).join('')}</div>
+      <div class="abs note">${sc.note || ''}</div></section>`);
+  } else if (sc.type === 'cartes') {
+    s = el(`<section class="scene sombre cartes" id="sc${i}"><img class="abs marque" src="${D.fichiers.icone}" alt="">
+      <div class="abs kick">${sc.kicker || ''}</div>
+      ${sc.cartes.map((c, k) => `<div class="cv" style="top:${sc.haut0 + k * sc.pas}px">
+        <div class="haut"><span class="exam">${c.examen}</span><span class="nbc"><b>0</b><small>${c.unite || 'fois'}</small></span></div>
+        <div class="notion">${c.notion}</div>
+        <div class="mps">${c.annees.map(a => `<span class="mp">${a}</span>`).join('')}</div></div>`).join('')}</section>`);
+  } else if (sc.type === 'examens') {
+    s = el(`<section class="scene clair examens" id="sc${i}">
+      <div class="ligne l1" style="top:470px">${sc.examens.map(x => `<span class="pe">${x}</span>`).join('')}</div>
+      <div class="ligne l2" style="top:640px">${sc.gce.map(x => `<span class="pe gce">${x}</span>`).join('')}</div>
+      <div class="en" style="top:790px">${sc.langue || ''}</div>
+      <div class="gratuit" style="top:930px"><span>${sc.gratuit}</span></div>
+      ${sc.prix ? `<div class="prix" style="top:1090px">${sc.prix}</div>` : ''}</section>`);
   } else if (sc.type === 'cta') {
     s = el(`<section class="scene clair cta" id="sc${i}"><img class="abs logo" src="${D.fichiers.logo}" alt="EduKora">
       <div class="abs ligne1">${sc.ligne1 || ''}</div>
@@ -105,21 +163,22 @@ D.scenes.forEach((sc, i) => {
 });
 
 /* ---------- caméra des scènes « capture » ---------- */
-function camera(sc, box) {
+function camera(im, box) {
   const m = 24;
   let s = Math.min((CW - 2 * m) / box.w, (CH - 2 * m) / box.h);
-  s = clamp(s, 0.7, 2.6);
+  s = clamp(s, 0.7, D.zoomMax || 2.6);   // zoomMax : réglable par vidéo (spécification)
   let tx = CW / 2 - s * (box.x + box.w / 2), ty = CH / 2 - s * (box.y + box.h / 2);
-  const iw = s * sc.W0, ih = s * sc.H0;
+  const iw = s * im.W0, ih = s * im.H0;
   tx = iw <= CW ? (CW - iw) / 2 : clamp(tx, CW - iw, 0);
   ty = ih <= CH ? (CH - ih) / 2 : clamp(ty, CH - ih, 0);
   return { s, tx, ty };
 }
 D.scenes.forEach(sc => {
   if (sc.type !== 'shot') return;
-  sc.cams = sc.beats.map(b => camera(sc, b.cadre));
-  const d = sc.depart || { x: 0, y: 0, w: sc.W0, h: Math.min(sc.H0, CH / (CW / sc.W0)) };
-  sc.cam0 = camera(sc, d);
+  sc.cams = sc.beats.map(b => camera(sc.imgs[b.img], b.cadre));
+  const im0 = sc.imgs[sc.beats[0].img];
+  const d = sc.depart || { x: 0, y: 0, w: im0.W0, h: Math.min(im0.H0, CH / (CW / im0.W0)) };
+  sc.cam0 = camera(im0, d);
 });
 
 function sceneShot(sc, i, lt, t) {
@@ -128,10 +187,21 @@ function sceneShot(sc, i, lt, t) {
   const marks = sc.beats.map((b, k) => k === 0 ? 0 : (tMot(sc, b.cue) ?? (sc.duree * k / n)) - 0.12 - sc.debut);
   let b = 0; marks.forEach((m, k) => { if (lt >= m) b = k; });
   const debutB = marks[b];
-  const de = b === 0 ? sc.cam0 : sc.cams[b - 1], a = sc.cams[b];
-  const k = b === 0 ? eio(prog(lt, 0.3, 1.1)) : eio(prog(lt, debutB - 0.15, 0.85));
+  // Nouvelle image à ce temps : elle arrive en fondu, cadrée d'emblée (léger zoom), sans travelling depuis l'autre image.
+  const change = b > 0 && sc.beats[b].img !== sc.beats[b - 1].img;
+  const a = sc.cams[b];
+  const de = b === 0 ? sc.cam0 : change ? { s: a.s * 0.94, tx: a.tx + CW * 0.03, ty: a.ty + CH * 0.03 } : sc.cams[b - 1];
+  const k = b === 0 ? eio(prog(lt, 0.3, 1.1)) : eio(prog(lt, debutB - 0.15, change ? 1.0 : 0.85));
   const cam = { s: lerp(de.s, a.s, k), tx: lerp(de.tx, a.tx, k), ty: lerp(de.ty, a.ty, k) };
-  $('.carte img', e).style.transform = `translate(${cam.tx}px,${cam.ty}px) scale(${cam.s})`;
+  const actif = sc.beats[b].img, precedent = b > 0 ? sc.beats[b - 1].img : actif;
+  e.querySelectorAll('.carte img').forEach(img => {
+    const j = +img.dataset.k;
+    if (j === actif) {
+      img.style.transform = `translate(${cam.tx}px,${cam.ty}px) scale(${cam.s})`;
+      img.style.opacity = change ? eo(prog(lt, debutB - 0.15, 0.35)) : 1; img.style.zIndex = 2;
+    } else if (change && j === precedent) { img.style.opacity = 1 - eo(prog(lt, debutB - 0.15, 0.35)); img.style.zIndex = 1; }
+    else img.style.opacity = 0;
+  });
   const hl = $('.surlign', e), m = sc.beats[b].mise;
   if (m) {
     hl.style.width = (m.w + 12) + 'px'; hl.style.height = (m.h + 12) + 'px';
@@ -142,7 +212,8 @@ function sceneShot(sc, i, lt, t) {
   const leg = $('.legende', e), kk = eo(prog(lt, debutB, 0.35));
   leg.style.opacity = kk; leg.style.transform = `translateY(${lerp(16, 0, kk)}px)`;
   const num = $('.num', leg);
-  if (sc.num) { num.style.display = 'block'; num.textContent = String(sc.num); }
+  if (sc.sansNum) num.style.display = 'none';
+  else if (sc.num) { num.style.display = 'block'; num.textContent = String(sc.num); }
   else if (sc.beats.length > 1) { num.style.display = 'block'; num.textContent = String(b + 1); } else num.style.display = 'none';
   $('.txt', leg).textContent = sc.beats[b].legende;
   $('.points', e).querySelectorAll('i').forEach((p, j) => p.className = j <= b ? 'on' : '');
@@ -169,6 +240,56 @@ function sceneCta(sc, i, lt, t) {
   const kk = eo(prog(t, tIns + 0.5, 0.5)); $('.lien', e).style.opacity = kk; $('.lien', e).style.transform = `translateY(${lerp(20, 0, kk)}px)`;
 }
 
+/* frise : les années s'allument une à une pendant la phrase, le compteur suit */
+function sceneFrise(sc, i, lt, t) {
+  const e = $('#sc' + i);
+  const kt = eo(prog(lt, 0, 0.35));
+  $('.titre', e).style.transform = `translateY(${lerp(18, 0, kt)}px) scale(${1 + 0.02 * clamp(lt / sc.duree)})`;
+  const puces = e.querySelectorAll('.puce'), n = puces.length;
+  const t0 = sc.voix_debut + 0.05;
+  const fin = sc.mots.length ? sc.mots[sc.mots.length - 1].t1 : sc.debut + sc.duree;
+  const pas = Math.max(0.06, (fin - t0) * 0.92 / n);
+  let allumees = 0;
+  puces.forEach((p, k) => {
+    const kk = eo(prog(t, t0 + k * pas, 0.18));
+    if (kk > 0.5) allumees++;
+    p.className = 'puce' + (kk > 0.5 ? ' on' : '');
+    p.style.transform = `scale(${1 + 0.12 * Math.sin(Math.PI * clamp(kk))})`;
+  });
+  const nb = $('.nb', e), un = $('.unite', e), kc = eo(prog(t, t0, 0.25));
+  nb.textContent = String(allumees); nb.style.opacity = kc; un.style.opacity = kc;
+  $('.note', e).style.opacity = eo(prog(t, fin - 0.2, 0.4));
+}
+
+/* cartes : chacune arrive sur son mot, son nombre défile, ses années apparaissent en cascade */
+function sceneCartes(sc, i, lt, t) {
+  const e = $('#sc' + i);
+  $('.kick', e).style.opacity = eo(prog(lt, 0, 0.3));
+  e.querySelectorAll('.cv').forEach((c, k) => {
+    const def = sc.cartes[k];
+    const ta = (tMot(sc, def.cue) ?? sc.debut + 0.3 + k * 1.6) - 0.18;
+    const ka = eo(prog(t, ta, 0.42));
+    c.style.opacity = ka; c.style.transform = `translateX(${lerp(140, 0, ka)}px)`;
+    $('.nbc b', c).textContent = String(Math.round(def.annees.length * eo(prog(t, ta + 0.1, 0.7))));
+    c.querySelectorAll('.mp').forEach((p, j) => { p.style.opacity = eo(prog(t, ta + 0.15 + j * 0.025, 0.2)); });
+  });
+}
+
+/* examens : chaque examen arrive sur son nom, puis le GCE, puis « Gratuit pour essayer » */
+function sceneExamens(sc, i, lt, t) {
+  const e = $('#sc' + i);
+  const pop = (node, tt) => { const k = eo(prog(t, tt - 0.12, 0.35)); node.style.opacity = k; node.style.transform = `translateY(${lerp(26, 0, k)}px) scale(${lerp(.92, 1, k)})`; };
+  const tm = (re, def) => tMot(sc, re) ?? def;
+  e.querySelectorAll('.l1 .pe').forEach((p, k) => pop(p, tm(sc.cues[k], sc.debut + 0.3 + 0.5 * k)));
+  const tg = tm(sc.cueGce, sc.debut + 2);
+  e.querySelectorAll('.l2 .pe').forEach((p, k) => pop(p, tg + 0.15 * k));
+  pop($('.en', e), tg + 0.45);
+  pop($('.gratuit', e), tm(sc.cueGratuit, sc.debut + 3));
+  if (sc.prix) pop($('.prix', e), tm(sc.cuePrix, sc.debut + 4));
+}
+
+const SANS_SOUS_TITRES = ['hook', 'frise', 'cartes', 'examens'];
+
 window.render = function (t) {
   D.scenes.forEach((sc, i) => {
     const e = $('#sc' + i);
@@ -179,11 +300,14 @@ window.render = function (t) {
     const lt = t - sc.debut;
     if (sc.type === 'hook') sceneHook(sc, i, lt, t);
     else if (sc.type === 'shot') sceneShot(sc, i, lt, t);
+    else if (sc.type === 'frise') sceneFrise(sc, i, lt, t);
+    else if (sc.type === 'cartes') sceneCartes(sc, i, lt, t);
+    else if (sc.type === 'examens') sceneExamens(sc, i, lt, t);
     else sceneCta(sc, i, lt, t);
   });
   const st = $('#st'), s = D.subs.find(x => t >= x.t0 && t < x.t1);
   const sceneCourante = D.scenes.filter(sc => t >= sc.debut).pop();
-  if (!s || (sceneCourante && sceneCourante.type === 'hook')) st.style.display = 'none';
+  if (!s || (sceneCourante && (SANS_SOUS_TITRES.includes(sceneCourante.type) || sceneCourante.sansSousTitres))) st.style.display = 'none';
   else { st.style.display = 'block'; st.textContent = s.affiche; }
   return true;
 };

@@ -11,7 +11,7 @@ chiffres et l'indication « corrigé en accès libre » (Lesson.est_vitrine), ja
 Ce module sert quatre consommateurs, pour qu'ils ne divergent pas : l'API (`ExamenPageView`), le prérendu des moteurs
 (`prerendu._page_examen`), l'aperçu de partage (`apercu_partage._infos_examen`) et le sitemap.
 """
-from django.db.models import Count, Max, Min
+from django.db.models import Count, Max, Min, Q
 from django.utils.text import slugify
 
 from .models import Cours, Cursus, Langue, Lesson, StatutContenu
@@ -88,17 +88,19 @@ def _lessons(cursus):
 
 def cursus_avec_epreuves(code_pays):
     """[(cursus, nombre d'épreuves publiées)] du pays, seulement ceux qui en ont : pas de page vide à indexer."""
+    # Un seul décompte groupé (mêmes filtres que Lesson.objects.visibles()) : il y avait une requête par série, et ce
+    # calcul revient à chaque page d'ensemble, page d'examen et sitemap servis aux moteurs.
     cursus_du_pays = (
         Cursus.objects.select_related("series", "country")
         .filter(country__code__iexact=code_pays, country__actif=True)
+        .annotate(nb_epreuves=Count(
+            "lessons", distinct=True,
+            filter=Q(lessons__statut=StatutContenu.VALIDE, lessons__subject__country__actif=True),
+        ))
+        .filter(nb_epreuves__gt=0)
         .order_by("id")
     )
-    resultat = []
-    for cursus in cursus_du_pays:
-        n = _lessons(cursus).distinct().count()
-        if n:
-            resultat.append((cursus, n))
-    return resultat
+    return [(cursus, cursus.nb_epreuves) for cursus in cursus_du_pays]
 
 
 def _arrondi(n, langue):
