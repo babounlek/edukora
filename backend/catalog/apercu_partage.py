@@ -26,7 +26,7 @@ from django.utils.html import escape
 from inedit.models import EpreuveInedite
 
 from .libelles import libelle_cursus
-from .models import Cours, Cursus, Lesson, LessonType, StatutContenu, Subject, Tag
+from .models import Cours, Cursus, Langue, Lesson, LessonType, StatutContenu, Subject, Tag
 from .segments_url import chemin_anglais, chemin_interne
 
 LARGEUR, HAUTEUR = 1200, 630
@@ -50,9 +50,8 @@ TEXTES = {
         # Deux gabarits : une épreuve « vitrine » (Lesson.est_vitrine) a son corrigé en accès libre - la phrase
         # « corrigé détaillé par abonnement » y était fausse. `{public}` (BEPC, Probatoire C et E...) et le pays
         # portent les mots que cherche un élève (« épreuve BEPC maths corrigé Cameroun »).
-        "epreuve_description": "{type} de {matiere}{public}{annee} au Cameroun : sujet en accès libre, corrigé détaillé par abonnement.",
-        "epreuve_description_libre": "{type} de {matiere}{public}{annee} au Cameroun : sujet et corrigé détaillé en accès libre, sans abonnement.",
-        "cours_description": "Cours de {matiere}{theme} : méthode, exemple résolu, erreurs classiques et exercices d'appropriation.",
+        "epreuve_description": "{type} {de_matiere}{public}{annee} au Cameroun : sujet en accès libre, corrigé détaillé par abonnement.",
+        "epreuve_description_libre": "{type} {de_matiere}{public}{annee} au Cameroun : sujet et corrigé détaillé en accès libre, sans abonnement.",
         "inedite_description": "{matiere} - épreuve inédite originale conçue par {site}, jamais tirée des annales.",
         "mini_description": "{matiere} - mini-épreuve originale conçue par {site}, jamais tirée des annales : deux exercices et un chrono court.",
         "cours_etiquette": "Cours · {matiere}",
@@ -74,7 +73,6 @@ TEXTES = {
         "defaut_etiquette": "GCE O Level · A Level",
         "epreuve_description": "{type} - {matiere}{public}{annee}, Cameroon: free access to the paper, detailed correction with a subscription.",
         "epreuve_description_libre": "{type} - {matiere}{public}{annee}, Cameroon: free access to the paper and its detailed correction, no subscription needed.",
-        "cours_description": "{matiere} lesson{theme}: method, worked example, classic mistakes and practice exercises.",
         "inedite_description": "{matiere} - original practice paper written by {site}, never taken from past papers.",
         "mini_description": "{matiere} - original mini paper written by {site}, never taken from past papers: two exercises and a short timer.",
         "cours_etiquette": "Lesson · {matiere}",
@@ -96,13 +94,14 @@ def _image_url(genre, ident, langue="fr"):
     return f"{settings.FRONTEND_URL}/partage-image/{genre}/{ident}.png{suffixe}"
 
 
-SUFFIXES_TITRE = {"fr": " - corrigé", "en": " - solutions"}
+# « sujet » : beaucoup d'élèves cherchent « sujet BEPC maths 2019 » plutôt que « corrigé ».
+SUFFIXES_TITRE = {"fr": " - sujet et corrigé", "en": " with solutions"}
 
 
 def titre_epreuve(lesson, langue):
-    """Le titre d'une annale corrigée, avec le mot que cherche l'élève : « Mathématiques BEPC 2026 - corrigé ». Les
-    autres types (fiche, sujet) et un titre qui le dit déjà restent tels quels. Même règle côté navigateur
-    (EpreuveDetailPage) : les moteurs et le visiteur lisent le même titre."""
+    """Le titre d'une annale corrigée, avec les mots que cherche l'élève : « Mathématiques BEPC 2026 - sujet et
+    corrigé ». Les autres types (fiche, sujet) et un titre qui le dit déjà restent tels quels. Même règle côté
+    navigateur (lib/titreEpreuve.ts) : les moteurs et le visiteur lisent le même titre."""
     titre = lesson.title
     if lesson.lesson_type != LessonType.CORR:
         return titre
@@ -116,9 +115,87 @@ def description_epreuve(lesson, textes, type_affiche, public, annee):
     """La meta description d'une épreuve (aperçu de partage ET page prérendue pour les moteurs) : elle dit la vérité
     sur l'accès - le corrigé d'une épreuve vitrine est libre, celui des autres est réservé aux abonnés."""
     cle = "epreuve_description_libre" if lesson.est_vitrine else "epreuve_description"
+    matiere = lesson.subject.label
     return textes[cle].format(
-        type=type_affiche, matiere=lesson.subject.label, public=f" {public}" if public else "", annee=annee,
+        type=type_affiche, matiere=matiere, de_matiere=_de(matiere), public=f" {public}" if public else "", annee=annee,
     )
+
+
+def examen_du_cours(cours):
+    """L'examen que prépare un cours, pour son titre et sa description dans Google : « BEPC », « BAC D »,
+    « Probatoire » (plusieurs séries du même examen), « GCE O Level », ou None.
+
+    Le cours n'a presque jamais de cursus à lui (vide = toutes séries) : on prend l'examen le plus fréquent parmi
+    les épreuves publiées dont il est un rappel de méthode."""
+    from collections import Counter, defaultdict
+
+    from django.db.models import Count
+
+    cursus = list(cours.cursus.select_related("series", "country"))
+    poids = {c.pk: 1 for c in cursus}
+    if not cursus:
+        sources = (
+            Cursus.objects.filter(
+                lessons__exercises__rappels_de_methode__cours=cours, lessons__statut=StatutContenu.VALIDE,
+            )
+            .annotate(n=Count("lessons", distinct=True)).select_related("series", "country")
+        )
+        cursus = list(sources)
+        poids = {c.pk: c.n for c in cursus}
+    if not cursus:
+        return None
+    par_examen, series = Counter(), defaultdict(set)
+    for c in sorted(cursus, key=lambda c: c.pk):
+        examen = c.display_examen()
+        par_examen[examen] += poids[c.pk]
+        series[examen].add(c.series.code if c.series_id else None)
+    examen = par_examen.most_common(1)[0][0]
+    une_serie = series[examen].pop() if len(series[examen]) == 1 else None
+    return f"{examen} {une_serie}" if une_serie else examen
+
+
+def titre_cours(cours, langue, examen):
+    """« Couleurs achromatiques - cours BEPC » : le titre du cours suivi de ce qu'il est et de l'examen visé, que
+    l'élève voit dans les résultats de Google (le titre seul ne disait ni l'un ni l'autre). Le h1 garde le titre."""
+    titre = cours.titre
+    # Le mot entier : « courses de vitesse » ne dit pas « cours ».
+    deja = re.search(r"\b" + ("lesson" if langue == "en" else "cours") + r"\b", titre, re.IGNORECASE) is not None
+    if langue == "en":
+        mots = " ".join(m for m in (examen, None if deja else "lesson") if m)
+    else:
+        mots = " ".join(m for m in (None if deja else "cours", examen) if m)
+    return f"{titre} - {mots}" if mots else titre
+
+
+def _de(matiere):
+    """« de Physique », « d'Anglais »."""
+    return f"d'{matiere}" if matiere[:1] in "AEIOUYÂÉÈÊÎÔÛaeiouyâéèêîôûHh" else f"de {matiere}"
+
+
+LONGUEUR_DESCRIPTION = 160  # au-delà, Google coupe
+
+
+def description_cours(cours, langue, examen):
+    """La meta description d'un cours : la matière, l'examen et le pays, puis le début de sa règle (à défaut, de son
+    accroche) - la réponse que cherche l'élève, au lieu d'une phrase identique pour tous les cours. Search Console du
+    2026-12-02 : des cours en première page de Google, presque jamais cliqués. Une règle dont la formule ne s'écrit pas
+    en texte (voir texte_brut) passe la main à la section suivante, puis au gabarit."""
+    from .texte_brut import en_texte, est_propre, extrait
+
+    matiere = cours.subject.label
+    if langue == "en":
+        tete = f"{matiere} lesson for the {examen} in Cameroon. " if examen else f"{matiere} lesson, Cameroon. "
+        repli = "Method, worked example, classic mistakes and practice exercises."
+    else:
+        tete = f"Cours {_de(matiere)} pour le {examen} au Cameroun. " if examen else f"Cours {_de(matiere)} au Cameroun. "
+        repli = "Méthode, exemple résolu, erreurs classiques et exercices d'application."
+    place = max(LONGUEUR_DESCRIPTION - len(tete), 60)
+    for type_section in ("regle", "accroche"):
+        section = next((s for s in cours.sections_raw or [] if s.get("type") == type_section), None)
+        texte = extrait(en_texte((section or {}).get("contenu_markdown") or ""), place)
+        if len(texte) >= 40 and est_propre(texte):
+            return tete + texte
+    return tete + repli
 
 
 def _infos_epreuve(ident, langue="fr"):
@@ -147,10 +224,13 @@ def _infos_cours(ident, langue="fr"):
     if not cours:
         return None
     textes = TEXTES[langue]
-    theme = f" - {cours.sous_theme}" if cours.sous_theme else ""
+    # Titre et description dans la langue du cours (le texte de sa règle), comme sa page prérendue pour Google.
+    langue_cours = "en" if cours.subject.langue == Langue.EN else "fr"
+    examen = examen_du_cours(cours)
     return {
-        "titre": cours.titre,
-        "description": textes["cours_description"].format(matiere=cours.subject.label, theme=theme),
+        "titre": titre_cours(cours, langue_cours, examen),
+        "titre_carte": cours.titre,  # l'étiquette de la carte dit déjà « Cours »
+        "description": description_cours(cours, langue_cours, examen),
         "etiquette": textes["cours_etiquette"].format(matiere=cours.subject.label),
         "public": "",
         "chemin": f"cours/{cours.slug}",

@@ -4,8 +4,8 @@ import { titreEpreuve } from "./titreEpreuve"
 
 describe("titreEpreuve : le mot « corrigé » dans le titre d'une annale corrigée", () => {
   it("l'ajoute à une annale corrigée, dans la langue du contenu", () => {
-    expect(titreEpreuve("Mathématiques BEPC 2026", "CORR", "fr")).toBe("Mathématiques BEPC 2026 - corrigé")
-    expect(titreEpreuve("Physics GCE O Level 2023", "CORR", "en")).toBe("Physics GCE O Level 2023 - solutions")
+    expect(titreEpreuve("Mathématiques BEPC 2026", "CORR", "fr")).toBe("Mathématiques BEPC 2026 - sujet et corrigé")
+    expect(titreEpreuve("Physics GCE O Level 2023", "CORR", "en")).toBe("Physics GCE O Level 2023 with solutions")
   })
 
   it("ne répète pas le mot et ne touche pas aux autres types", () => {

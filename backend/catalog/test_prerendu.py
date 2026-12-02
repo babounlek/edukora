@@ -65,7 +65,7 @@ class PrerenduTests(TestCase):
         self.assertEqual(reponse.status_code, 200)
         html = reponse.content.decode()
         self.assertIn("<h1>Dériver une fonction</h1>", html)
-        self.assertIn("<title>Dériver une fonction | ", html)
+        self.assertIn("<title>Dériver une fonction - cours | ", html)
         self.assertIn("Texte d'accroche public", html)
         # La formule LaTeX reste intacte (jamais lue comme de l'italique Markdown).
         self.assertIn("$x_1 + y_2$", html)
@@ -187,9 +187,9 @@ class PrerenduTests(TestCase):
 
     def test_le_title_d_une_annale_corrigee_porte_le_mot_corrige_mais_pas_le_h1(self):
         html = self.get(f"cm/epreuves/{self.epreuve.slug}").content.decode()
-        self.assertIn("<title>Maths BAC C 2023 - corrigé | ", html)
+        self.assertIn("<title>Maths BAC C 2023 - sujet et corrigé | ", html)
         self.assertIn("<h1>Maths BAC C 2023</h1>", html)
-        self.assertIn('og:title" content="Maths BAC C 2023 - corrigé | ', html)
+        self.assertIn('og:title" content="Maths BAC C 2023 - sujet et corrigé | ', html)
 
     def test_le_suffixe_n_est_pas_repete_ni_ajoute_aux_autres_types(self):
         from .apercu_partage import titre_epreuve
@@ -199,7 +199,7 @@ class PrerenduTests(TestCase):
         anglais = Lesson(title="Physics GCE O Level 2023", lesson_type=LessonType.CORR)
         self.assertEqual(titre_epreuve(deja, "fr"), "Maths BEPC 2020 - Corrigé détaillé")
         self.assertEqual(titre_epreuve(fiche, "fr"), "Fiche de révision")
-        self.assertEqual(titre_epreuve(anglais, "en"), "Physics GCE O Level 2023 - solutions")
+        self.assertEqual(titre_epreuve(anglais, "en"), "Physics GCE O Level 2023 with solutions")
 
     def test_balisage_fil_d_ariane_d_une_epreuve(self):
         donnees = self._json_ld(self.get(f"cm/epreuves/{self.epreuve.slug}").content.decode())

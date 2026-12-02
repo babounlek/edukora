@@ -41,7 +41,10 @@ from aide.models import ArticleAide
 from inedit.models import EpreuveInedite
 
 from . import cache_moteurs, pages_examen, pages_statiques
-from .apercu_partage import _CHEMIN_RE, LOCALES_OG, TEXTES, description_epreuve, langue_du_chemin, titre_epreuve
+from .apercu_partage import (
+    _CHEMIN_RE, LOCALES_OG, TEXTES, description_cours, description_epreuve, examen_du_cours, langue_du_chemin,
+    titre_cours, titre_epreuve,
+)
 from .libelles import libelle_cursus
 from .models import Cours, Langue, Lesson, StatutContenu
 from .segments_url import chemin_interne, chemin_public
@@ -88,14 +91,16 @@ def _page_cours(ident, langue_page, pays=None):
         return None
     langue = "en" if cours.subject.langue == Langue.EN else "fr"
     header = cours.header_info()
-    theme = f" - {cours.sous_theme}" if cours.sous_theme else ""
     meta = [header["matiere"], header["serie_libelle"], cours.sous_theme]
     if cours.duree_estimee_min:
         meta.append(f"{cours.duree_estimee_min} min")
     code_pays = cours.subject.country.code.lower()
+    examen = examen_du_cours(cours)
     return {
         "titre": cours.titre,
-        "description": TEXTES[langue]["cours_description"].format(matiere=cours.subject.label, theme=theme),
+        # Le <title> dit « cours » et l'examen ; la description, le début de la règle (voir apercu_partage).
+        "titre_page": titre_cours(cours, langue, examen),
+        "description": description_cours(cours, langue, examen),
         "interne": f"/cours/{cours.slug}/lire",
         "versions": langue,
         "meta": [m for m in meta if m],

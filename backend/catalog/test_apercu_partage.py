@@ -24,10 +24,18 @@ class ApercuPartageTests(TestCase):
 
     def test_page_d_epreuve_porte_titre_et_image_du_contenu(self):
         html = self.client.get(f"/partage-apercu/cm/epreuves/{self.lesson.slug}").content.decode()
-        self.assertIn('og:title" content="Maths BAC C 2023 - corrigé |', html)
+        self.assertIn('og:title" content="Maths BAC C 2023 - sujet et corrigé |', html)
         self.assertIn(f"/partage-image/epreuves/{self.lesson.slug}.png", html)
         self.assertIn('twitter:card" content="summary_large_image"', html)
         self.assertIn(f"/cm/epreuves/{self.lesson.slug}", html)
+
+    def test_description_d_epreuve_elide_de_devant_une_voyelle(self):
+        histoire = Subject.objects.create(country=self.matiere.country, code="HIST", label="Histoire")
+        lesson = Lesson.objects.create(
+            title="Histoire BEPC 2013", subject=histoire, lesson_type=LessonType.CORR, year=2013, statut=StatutContenu.VALIDE,
+        )
+        self.assertIn("Corrigé d'annale d'Histoire", infos_page(f"cm/epreuves/{lesson.slug}")["description"])
+        self.assertIn("de Mathématiques", infos_page(f"cm/epreuves/{self.lesson.slug}")["description"])
 
     def test_le_lecteur_pointe_vers_la_fiche_publique(self):
         infos = infos_page(f"cours/{self.cours.slug}/lire")
@@ -35,8 +43,8 @@ class ApercuPartageTests(TestCase):
 
     def test_page_de_cours(self):
         html = self.client.get(f"/partage-apercu/cours/{self.cours.slug}").content.decode()
-        self.assertIn("Dériver une fonction", html)
-        self.assertIn("Dérivation", html)
+        self.assertIn('og:title" content="Dériver une fonction - cours |', html)
+        self.assertIn("Cours de Mathématiques au Cameroun.", html)
 
     def test_contenu_non_publie_ou_inconnu_retombe_sur_l_aperçu_generique(self):
         for chemin in (f"cm/epreuves/{self.brouillon.slug}", "cm/epreuves/n-existe-pas", "cm/epreuves"):
@@ -87,7 +95,7 @@ class ApercuPartageAnglaisTests(TestCase):
         html = self.client.get(f"/partage-apercu/en/cm/past-papers/{self.lesson.slug}").content.decode()
         self.assertIn('<html lang="en">', html)
         self.assertIn('og:locale" content="en_GB"', html)
-        self.assertIn('og:title" content="Maths O Level 2023 - solutions |', html)
+        self.assertIn('og:title" content="Maths O Level 2023 with solutions |', html)
         self.assertIn("Past paper with correction - Mathematics (2023)", html)
         self.assertIn(f'<link rel="canonical" href="http://localhost/en/cm/past-papers/{self.lesson.slug}">'.replace("http://localhost", self._site()), html)
         self.assertIn(f"/partage-image/epreuves/{self.lesson.slug}.png?lang=en", html)
@@ -110,7 +118,7 @@ class ApercuPartageAnglaisTests(TestCase):
 
     def test_cours_anglais_sans_pays_dans_le_chemin(self):
         html = self.client.get(f"/partage-apercu/en/lessons/{self.cours.slug}").content.decode()
-        self.assertIn("Mathematics lesson - Algebra: method, worked example", html)
+        self.assertIn("Mathematics lesson, Cameroon. Method, worked example", html)
         self.assertIn(f"/en/lessons/{self.cours.slug}", html)
         self.assertNotIn("/en/cours/", html)
 
