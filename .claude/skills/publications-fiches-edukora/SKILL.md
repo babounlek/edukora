@@ -36,8 +36,9 @@ video-facebook/.venv/Scripts/python.exe scripts/publications/filmer.py docs-rele
 node scripts/fiches/figures-maths-bepc.mjs [--apercu <fichier.html>]          (figures des fiches de maths du BEPC)
 ```
 
-`filmer.py` fait les vidéos TikTok (une par fiche, 9:16, de 35 à 55 s selon la longueur des textes) : environ 20 s de
-rendu par vidéo, jusqu'à une minute quand d'autres semaines tournent en même temps ; lance-le en arrière-plan.
+`filmer.py` fait les vidéos TikTok (une par fiche, 9:16, de 35 à 55 s selon la longueur des textes, 75 à 90 s avec
+une voix) : environ 20 s de rendu par vidéo (plus d'une minute avec la voix, ou quand d'autres semaines tournent en
+même temps) ; lance-le en arrière-plan.
 
 Plusieurs semaines préparées en même temps (par plusieurs agents) : chacune lance `construire.mjs … --sans-planning`,
 et une seule personne ajoute ensuite les lignes en relançant `construire.mjs` semaine par semaine, sans l'option.
@@ -64,9 +65,14 @@ Elles ont été décidées avec l'utilisateur ; le moteur applique celles qui to
 - TikTok : une vidéo par fiche, du lundi au vendredi. Elle montre la question, la méthode (ou « À retenir », avec ses
   formules : sans elle, la vidéo interroge sans rien apprendre), le piège, « À toi » avec un compte à rebours de
   5 secondes, la réponse, puis renvoie à la fiche complète sur le site. Le logo et « edukora.africa » restent au pied
-  de chaque scène (demande de l'utilisateur : le nom de domaine doit se voir tout au long de la vidéo). Elle est muette : le son se choisit
-  dans TikTok au moment de publier (sa bibliothèque y est autorisée ; une musique ajoutée par nous ne le serait pas
-  forcément). Pas de voix de synthèse : elle lirait mal les formules.
+  de chaque scène (demande de l'utilisateur : le nom de domaine doit se voir tout au long de la vidéo). **La voix**
+  (demande de l'utilisateur, 02/12/2026, pour la semaine du 30/11) : un `voix-tiktok.json` dans la semaine donne le
+  texte lu à chaque scène, écrit à la main, formules comprises, comme elles se disent (« A C au carré égale A B au carré
+  plus B C au carré », « i grec de B », « 2,4 ») : une voix de synthèse lirait mal les symboles. Il reprend le texte de
+  l'écran et de la fiche, rien de plus, au tutoiement ; « À toi » finit par « Tu as cinq secondes. ». `filmer.py` le
+  lit (edge-tts, `fr-FR-VivienneMultilingualNeural` à +8 %, la voix de la vidéo de présentation publiée) et allonge
+  chaque scène à sa voix. Une semaine sans ce fichier reste muette ; demander à l'utilisateur avant de l'ajouter
+  ailleurs. Musique : pas ajoutée par nous ; un son de la bibliothèque TikTok se choisit en publiant, volume bas.
 
 ## Ce qu'une fiche doit montrer (exigences de l'utilisateur, 29/11/2026), dans toutes les matières
 

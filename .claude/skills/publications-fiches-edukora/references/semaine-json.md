@@ -108,7 +108,9 @@ coupe une précision qui le contient. Il ne doit pas devenir plus facile ni plus
 | `legendes.md` | Brouillon avec passages `⟦…⟧`, seulement s'il n'existe pas. |
 | `legendes-tiktok.md` | Tiré de `legendes.md` une fois celui-ci écrit (accroche et hashtags du matin), seulement s'il n'existe pas. |
 | `sources/videos.html` | Les vidéos TikTok, scène par scène, avant tournage (`filmer.py`). |
-| `videos/` | (filmer.py) Une vidéo MP4 par fiche, 1080 × 1920, muette, et un `.jpg` de couverture. |
+| `voix-tiktok.json` | (à la main, facultatif) Le texte que la voix lit, scène par scène (`question`, `methode`, `piege`, `a-toi`, `reponse`, `fin`), formules écrites comme elles se disent ; la voix et la vitesse d'edge-tts. Sans lui, vidéos muettes. |
+| `sources/voix/` | (filmer.py) Un mp3 par scène lue, pauses raccourcies ; refait seulement quand son texte change. |
+| `videos/` | (filmer.py) Une vidéo MP4 par fiche, 1080 × 1920, muette ou avec la voix de `voix-tiktok.json`, et un `.jpg` de couverture. |
 | `sources/planche-<vidéo>.png` | (filmer.py) 10 images prises dans la vidéo, pour la regarder d'un coup d'œil. |
 | `../../planning.csv` | 23 lignes « À relire » (dont 5 TikTok) ; seules les lignes qui manquent à la semaine sont ajoutées. |
 
@@ -122,7 +124,8 @@ dimanche les 5 définitions à garder.
 Vidéo TikTok, format methode : la question (fond vert), la méthode ou « À retenir » (le contenu de l'image 2, formules
 comprises, 6 à 14 s), le piège, « À toi » et l'exercice avec un compte à rebours de 5 s, la réponse, l'appel vers le
 site. Format definition : le mot, « Dis-le avec tes mots » et le compte à rebours, la
-définition, l'appel. La durée de chaque scène suit la longueur de son texte.
+définition, l'appel. La durée de chaque scène suit la longueur de son texte ; avec `voix-tiktok.json`, elle s'allonge
+à la durée de sa voix (la vidéo passe alors de 45-50 s à 75-90 s ; « À toi » : la voix, puis le compte à rebours en silence).
 
 L'invitation des images et des légendes dépend des essais de quiz : s'il y en a un dans la matière pour chaque série,
 « Essaie un quiz… » ; sinon « Essaie un quiz gratuit dans une autre matière… ».

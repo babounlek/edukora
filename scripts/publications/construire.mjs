@@ -908,7 +908,9 @@ if (!existsSync(legendesTiktok)) {
   else {
     const jours = Object.fromEntries([...texte.matchAll(/^## Jour (\d) [^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)].map((m) => [+m[1], m[2]]))
     const TT = [`# Légendes TikTok de la semaine ${S.matiere_nom} ${S.examen}`, "",
-      "Une vidéo par jour, du lundi au vendredi (`videos/`). Choisir le son dans TikTok au moment de publier.",
+      existsSync(resolve(dossier, "voix-tiktok.json"))
+        ? "Une vidéo par jour, du lundi au vendredi (`videos/`), avec une voix (`voix-tiktok.json`) : un son de TikTok peut s'ajouter en fond, volume bas (vers −20 dB)."
+        : "Une vidéo par jour, du lundi au vendredi (`videos/`). Choisir le son dans TikTok au moment de publier.",
       "Les liens ne sont pas cliquables dans une légende TikTok : edukora.africa s'écrit en clair.", ""]
     for (const f of fiches) {
       const bloc = jours[f.rang] ?? ""
