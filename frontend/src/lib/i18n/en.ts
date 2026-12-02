@@ -1647,6 +1647,7 @@ export const en: Partial<Record<CleI18n, string>> = {
   "pm.refuse_motif": " - {motif}.",
   "pm.refaire": "Redo my declaration",
   "pm.active": "Your access is active.",
+  "pm.periode": "Access from {debut} to {fin}",
   "pm.commencer": "Start revising",
   "pm.ref": "Ref.",
   "pm.copier_aria": "Copy the transaction reference",
@@ -1987,6 +1988,7 @@ export const en: Partial<Record<CleI18n, string>> = {
 
   "bv.prolonge": "Your access is extended",
   "bv.bienvenue": "Welcome, your access is open",
+  "bv.periode": "Your access runs from {debut} to {fin}.",
   "bv.intacte": "Your progress is intact: you pick up exactly where you left off.",
   "bv.debloque": "Here is what you've just unlocked.",
   "bv.corriges": "All the detailed solutions and the method lessons",

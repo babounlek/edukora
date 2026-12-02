@@ -10,7 +10,14 @@ import { Button } from "@/components/ui/button"
 import { trackEvent } from "@/lib/analytics"
 import { useFichesDeLExamen } from "@/lib/useFichesDeLExamen"
 import { cn } from "@/lib/utils"
-import { t, useI18n } from "@/lib/i18n"
+import { localeCourante, t, useI18n } from "@/lib/i18n"
+
+/** « 2 décembre 2026 », d'un seul tenant (espaces insécables) : sur téléphone, la ligne se coupe entre les deux dates. */
+function dateLongue(iso: string): string {
+  return new Date(iso)
+    .toLocaleDateString(localeCourante(), { day: "numeric", month: "long", year: "numeric" })
+    .replace(/ /g, " ")
+}
 
 // Un diagnostic d'accueil : trois questions sur chacune des cinq matières qui pèsent le
 // plus (voir quiz.services._selection_diagnostic_par_matiere).
@@ -30,7 +37,7 @@ const DUREE_DIAGNOSTIC_MIN = 12
  * de payer serait le contraire d'un accueil.
  */
 export function BienvenueAbonne({
-  cursusId, country, inclutInedit, retour,
+  cursusId, country, inclutInedit, retour, periode = null,
 }: {
   cursusId: number
   country: string
@@ -38,6 +45,8 @@ export function BienvenueAbonne({
   // Le contenu verrouillé qui a motivé l'achat (voir SubscribePage) : quand il existe, c'est
   // lui l'action principale - l'élève est venu pour CETTE épreuve, pas pour un diagnostic.
   retour?: string | null
+  /** Début et fin de l'accès ouvert ou prolongé (ISO) : toujours dits ensemble, dès qu'ils sont connus. */
+  periode?: { debut: string; fin: string } | null
 }) {
   useI18n()
   const navigate = useNavigate()
@@ -83,6 +92,11 @@ export function BienvenueAbonne({
       <h2 className="mt-5 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
         {renouvellement ? t("bv.prolonge") : t("bv.bienvenue")}
       </h2>
+      {periode && (
+        <p className="mt-2 text-sm font-medium text-foreground/85">
+          {t("bv.periode", { debut: dateLongue(periode.debut), fin: dateLongue(periode.fin) })}
+        </p>
+      )}
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
         {renouvellement
           ? t("bv.intacte")

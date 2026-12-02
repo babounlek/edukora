@@ -1131,6 +1131,9 @@ export interface PaiementConfirme {
   phone_number: string
   created_at: string
   profil: { id: number; prenom: string } | null
+  /** La période d'accès que CE paiement a payée (voir payments.models._periode_payee) ; null si inconnue. */
+  periode_debut: string | null
+  periode_fin: string | null
 }
 
 export type MobileMoneyOperator = "ORANGE" | "MTN"
@@ -1182,6 +1185,9 @@ export interface ManualPayment {
   profil: { id: number; prenom: string } | null
   /** Nombre de mois achetés (plan au mois) ; 1 pour tout autre plan. */
   mois: number
+  /** La période d'accès que ce paiement a payée, une fois validé ; null avant, ou si inconnue. */
+  periode_debut: string | null
+  periode_fin: string | null
 }
 
 export type ModeQuiz = "PRATIQUE" | "DIAGNOSTIC"

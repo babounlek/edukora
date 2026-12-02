@@ -976,6 +976,10 @@ class ManualPaymentApproveRejectTests(TestCase):
         self.assertEqual((fin - debut).days, 90)
         message = mock_notify.call_args.args[1]
         self.assertRegex(message, r"est actif du \d+(er)? \w+ \d{4} au \d+(er)? \w+ \d{4}\.$")
+        # La période payée par ce transfert, pour « Mes paiements ».
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.periode_fin, subscription.expires_at)
+        self.assertEqual(self.payment.periode_fin - self.payment.periode_debut, timedelta(days=90))
 
     def test_reject_sends_sms(self):
         with patch("payments.models._notifier_utilisateur") as mock_notify:

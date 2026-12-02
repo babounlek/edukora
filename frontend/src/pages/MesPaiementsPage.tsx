@@ -38,6 +38,20 @@ function dateFr(iso: string): string {
   return new Date(iso).toLocaleDateString(localeCourante(), { day: "numeric", month: "long", year: "numeric" })
 }
 
+/**
+ * « Accès du 17 novembre 2026 au 17 décembre 2026 » : la période que CE paiement a payée (une prolongation couvre la
+ * suite de l'accès en cours, pas le mois où elle a été payée). Chaque date reste entière sur téléphone.
+ */
+function PeriodePayee({ debut, fin }: { debut: string | null; fin: string | null }) {
+  if (!debut || !fin) return null
+  const insecable = (iso: string) => dateFr(iso).replace(/ /g, " ")
+  return (
+    <p className="mt-0.5 text-sm font-medium text-foreground/85">
+      {t("pm.periode", { debut: insecable(debut), fin: insecable(fin) })}
+    </p>
+  )
+}
+
 /** « 1 validé · 1 en vérification » : le coup d'œil avant la liste. */
 function resume(payments: ManualPayment[]): string {
   const comptes = (statut: ManualPaymentStatus) => payments.filter((p) => p.status === statut).length
@@ -207,6 +221,7 @@ function CartePaiementConfirme({ paiement, montrerEnfant }: { paiement: Paiement
             {paiement.plan.duration_mode === "MENSUEL" ? `${tn("mp.duree", paiement.mois)} · ` : ""}
             {dateFr(paiement.created_at)}
           </p>
+          <PeriodePayee debut={paiement.periode_debut} fin={paiement.periode_fin} />
         </div>
         <div className="shrink-0 text-right">
           <p className="font-display text-lg font-semibold tabular-nums leading-tight">
@@ -260,6 +275,7 @@ function CartePaiement({
           <p className="mt-0.5 text-sm text-muted-foreground">
             {payment.operator_display} · {dateFr(payment.created_at)}
           </p>
+          {payment.status === "APPROVED" && <PeriodePayee debut={payment.periode_debut} fin={payment.periode_fin} />}
         </div>
         <div className="shrink-0 text-right">
           <p className="font-display text-lg font-semibold tabular-nums leading-tight">

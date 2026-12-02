@@ -1653,6 +1653,7 @@ export const fr = {
   "pm.refuse_motif": " - {motif}.",
   "pm.refaire": "Refaire ma déclaration",
   "pm.active": "Ton accès est activé.",
+  "pm.periode": "Accès du {debut} au {fin}",
   "pm.commencer": "Commencer à réviser",
   "pm.ref": "Réf.",
   "pm.copier_aria": "Copier la référence de transaction",
@@ -1995,6 +1996,7 @@ export const fr = {
 
   "bv.prolonge": "Ton accès est prolongé",
   "bv.bienvenue": "Bienvenue, ton accès est ouvert",
+  "bv.periode": "Ton accès court du {debut} au {fin}.",
   "bv.intacte": "Ta progression est intacte : tu reprends exactement où tu t'étais arrêté.",
   "bv.debloque": "Voici ce que tu viens de débloquer.",
   "bv.corriges": "Tous les corrigés détaillés et les cours de méthode",

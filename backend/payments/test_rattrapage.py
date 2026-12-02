@@ -156,6 +156,15 @@ class RecuTests(TestCase):
         debut, fin = courriel.periode_en_clair(abonnement)
         self.assertIn(f"est actif du {debut} au {fin}.", sms.call_args.args[1])
         self.assertIn(f"est actif du {debut} au {fin}.", recu.body)
+        # « Mes paiements » : la période que ce paiement a payée, figée à l'activation.
+        paye = Transaction.objects.get(pk=transaction.pk)
+        self.assertEqual(paye.periode_fin, abonnement.expires_at)
+        self.assertEqual(paye.periode_fin - paye.periode_debut, timedelta(days=30))
+        client = APIClient()
+        client.force_authenticate(user=user)
+        ligne = client.get("/payments/mine/").data[0]
+        self.assertIsNotNone(ligne["periode_debut"])
+        self.assertIsNotNone(ligne["periode_fin"])
 
     @patch("payments.models._notifier_utilisateur")
     def test_une_prolongation_garde_le_debut_de_la_periode_en_cours(self, sms):
@@ -176,6 +185,29 @@ class RecuTests(TestCase):
         self.assertEqual(abonnement.started_at, debut)
         debut_texte, fin_texte = courriel.periode_en_clair(abonnement)
         self.assertIn(f"est prolongé : il court du {debut_texte} au {fin_texte}.", sms.call_args.args[1])
+        # Le paiement, lui, a payé la suite : de l'ancienne fin à la nouvelle.
+        transaction.refresh_from_db()
+        self.assertEqual(transaction.periode_fin, abonnement.expires_at)
+        self.assertEqual(transaction.periode_fin - transaction.periode_debut, timedelta(days=30))
+        self.assertGreater(transaction.periode_debut, timezone.now() + timedelta(days=9))
+
+    def test_la_reprise_retrouve_la_periode_de_chaque_paiement(self):
+        from importlib import import_module
+
+        periodes = import_module("payments.migrations.0016_periode_payee").periodes
+        t0 = timezone.now() - timedelta(days=100)
+        # Payé à t0 (30 j), prolongé avant l'échéance (30 j), puis repris après une coupure ; fin réelle connue.
+        fin_reelle = t0 + timedelta(days=90 + 30)
+        resultat = periodes(
+            [("a", t0, 30), ("b", t0 + timedelta(days=20), 30), ("c", t0 + timedelta(days=90), 30)], fin_reelle,
+        )
+        self.assertEqual(resultat["a"], (t0, t0 + timedelta(days=30)))
+        self.assertEqual(resultat["b"], (t0 + timedelta(days=30), t0 + timedelta(days=60)))
+        self.assertEqual(resultat["c"], (t0 + timedelta(days=90), fin_reelle))
+        # Une durée « Jusqu'à l'examen » inconnue : pas de période inventée, sauf pour le dernier paiement.
+        resultat = periodes([("a", t0, None), ("b", t0 + timedelta(days=200), None)], fin_reelle)
+        self.assertNotIn("a", resultat)
+        self.assertEqual(resultat["b"][1], fin_reelle)
 
     @patch("payments.models._notifier_utilisateur", side_effect=RuntimeError("fournisseur SMS en panne"))
     def test_une_panne_de_sms_ne_fait_pas_echouer_la_declaration(self, _sms):

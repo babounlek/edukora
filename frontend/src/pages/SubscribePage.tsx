@@ -396,6 +396,26 @@ export function SubscribePage() {
     }
   }, [cursusId, requireRepetiteur, dureeParam, tentativePlans])
 
+  // Après un paiement réussi, l'écran de bienvenue dit la période de l'accès, début et fin (demande du 2026-12-02) :
+  // relue sur le serveur, qui vient de l'ouvrir ou de la prolonger. Sans réponse, l'écran s'affiche sans les dates.
+  const [periodeAcces, setPeriodeAcces] = useState<{ debut: string; fin: string } | null>(null)
+  useEffect(() => {
+    if (phase !== "success" || !cursusId) return
+    let annule = false
+    listMySubscriptions()
+      .then((abonnements) => {
+        if (annule) return
+        const courant = abonnements.find(
+          (a) => a.is_active && a.cursus.id === Number(cursusId) && (profilId === undefined || a.profil.id === profilId),
+        )
+        setPeriodeAcces(courant ? { debut: courant.started_at, fin: courant.expires_at } : null)
+      })
+      .catch(() => {})
+    return () => {
+      annule = true
+    }
+  }, [phase, cursusId, profilId])
+
   // Seulement un confort d'affichage (la date de fin annoncée) : sans réponse, on part d'aujourd'hui.
   useEffect(() => {
     if (!isAuthenticated || !cursusId) return
@@ -1182,6 +1202,7 @@ export function SubscribePage() {
               country={country}
               inclutInedit={Boolean(plans.find((p) => p.id === selectedPlanId)?.inclut_inedit)}
               retour={retour}
+              periode={periodeAcces}
             />
           )}
 

@@ -81,6 +81,24 @@ def _libelle_achat(plan, mois):
     return plan.name
 
 
+PERIODE_PAYEE_AIDE = (
+    "Période d'accès payée par CE paiement, fixée à son activation (voir _periode_payee) : affichée dans « Mes "
+    "paiements ». Vide tant que le paiement n'a rien activé."
+)
+
+
+def _periode_payee(plan, mois, acces):
+    """
+    (début, fin) de la période que ce paiement vient de payer : la fin de l'accès juste après l'activation, moins la
+    durée achetée. Une prolongation payée avant l'échéance couvre donc la suite (du 17 décembre au 16 janvier), pas le
+    mois en cours. Même durée que celle appliquée par _activer_acces (mémoïsée sur `plan` pour « Jusqu'à l'examen »).
+    """
+    if acces is None:
+        return None, None
+    fin = acces.expires_at
+    return fin - timezone.timedelta(days=plan.effective_duration_days(mois)), fin
+
+
 def _phrase_acces(plan, mois, acces, active_le):
     """
     « Ton accès « BEPC - Au mois, 1 mois » est actif du 2 décembre 2026 au 1er janvier 2027. » : le reçu d'un accès qui
@@ -149,6 +167,8 @@ class Transaction(models.Model):
         default=1,
         help_text="Nombre de mois d'accès achetés (plan au mois, 30 jours chacun), figé à l'initiation. 1 pour tout autre plan.",
     )
+    periode_debut = models.DateTimeField(null=True, blank=True, help_text=PERIODE_PAYEE_AIDE)
+    periode_fin = models.DateTimeField(null=True, blank=True, help_text=PERIODE_PAYEE_AIDE)
     amount = models.PositiveIntegerField(help_text="Montant en FCFA réellement envoyé à l'agrégateur (déjà net du crédit parrainage - voir credit_applique), capturé au moment du paiement (indépendant d'un changement de prix ultérieur).")
     credit_applique = models.PositiveIntegerField(
         default=0,
@@ -278,12 +298,17 @@ class Transaction(models.Model):
             locked.subscription = subscription
             locked.inscription_inedite = inscription_inedite
             locked.inscription_repetiteur = inscription_repetiteur
+            locked.periode_debut, locked.periode_fin = _periode_payee(
+                self.plan, locked.mois, subscription or inscription_repetiteur,
+            )
             locked.save(update_fields=[
-                "subscription", "inscription_inedite", "inscription_repetiteur", "updated_at",
+                "subscription", "inscription_inedite", "inscription_repetiteur", "periode_debut", "periode_fin",
+                "updated_at",
             ])
             self.subscription = subscription
             self.inscription_inedite = inscription_inedite
             self.inscription_repetiteur = inscription_repetiteur
+            self.periode_debut, self.periode_fin = locked.periode_debut, locked.periode_fin
             # Décision du 2026-09-28 : le parrainage est un simple partage de lien, sans
             # récompense d'aucun côté (recompenser_parrainage gelée, voir
             # subscriptions.models) - rien à brancher ici.
@@ -539,6 +564,8 @@ class ManualPayment(models.Model):
         default=1,
         help_text="Nombre de mois d'accès achetés (plan au mois, 30 jours chacun), figé à la déclaration. 1 pour tout autre plan.",
     )
+    periode_debut = models.DateTimeField(null=True, blank=True, help_text=PERIODE_PAYEE_AIDE)
+    periode_fin = models.DateTimeField(null=True, blank=True, help_text=PERIODE_PAYEE_AIDE)
     amount_expected = models.PositiveIntegerField(
         help_text="Recalculé depuis plan.price au moment de la déclaration - jamais fourni par le client.",
     )
@@ -632,11 +659,14 @@ class ManualPayment(models.Model):
             locked.subscription = subscription
             locked.inscription_inedite = inscription_inedite
             locked.inscription_repetiteur = inscription_repetiteur
+            locked.periode_debut, locked.periode_fin = _periode_payee(
+                locked.plan, locked.mois, subscription or inscription_repetiteur,
+            )
             locked.reviewed_by = admin_user
             locked.reviewed_at = timezone.now()
             locked.save(update_fields=[
                 "status", "subscription", "inscription_inedite", "inscription_repetiteur",
-                "reviewed_by", "reviewed_at", "updated_at",
+                "periode_debut", "periode_fin", "reviewed_by", "reviewed_at", "updated_at",
             ])
             # Décision du 2026-09-28 : le parrain ne reçoit plus rien (recompenser_parrainage
             # gelée, voir subscriptions.models) - le paiement manuel n'applique de toute façon

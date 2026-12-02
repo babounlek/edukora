@@ -78,7 +78,7 @@ class ManualPaymentSerializer(serializers.ModelSerializer):
             "id", "plan", "operator", "operator_display", "amount_expected", "amount_declared",
             "payer_phone_number", "transaction_reference", "paid_at", "status", "status_display",
             "rejection_reason", "rejection_reason_display", "created_at", "reviewed_at", "profil",
-            "paye_par_revendeur", "mois",
+            "paye_par_revendeur", "mois", "periode_debut", "periode_fin",
         ]
 
 
@@ -97,7 +97,10 @@ class TransactionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Transaction
-        fields = ["id", "plan", "amount", "mois", "operator", "reference", "phone_number", "created_at", "profil"]
+        fields = [
+            "id", "plan", "amount", "mois", "operator", "reference", "phone_number", "created_at", "profil",
+            "periode_debut", "periode_fin",
+        ]
 
 
 class ManualPaymentDeclareSerializer(serializers.Serializer):
