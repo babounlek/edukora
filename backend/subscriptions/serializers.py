@@ -67,7 +67,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Subscription
-        fields = ["id", "cursus", "profil", "expires_at", "is_active", "plan_name", "duration_mode"]
+        fields = ["id", "cursus", "profil", "started_at", "expires_at", "is_active", "plan_name", "duration_mode"]
 
     def get_plan_name(self, obj):
         """

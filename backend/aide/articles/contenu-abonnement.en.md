@@ -32,6 +32,8 @@ The subscription is tied to the exam you chose when paying. Check it first: see 
 
 There is none: nothing is ever charged automatically. When your access ends, you decide whether to extend it: the new months are added after the current ones.
 
+The start date and end date of your access are shown in [My access](/mes-acces), and in every message about it: the payment receipt and the reminders before it ends.
+
 ## The price
 
 The price is **per month and per child**, the same for every exam. Every child in the same family pays the same price. It is on the [Pricing](/tarifs) page, which also shows current offers with their end date.

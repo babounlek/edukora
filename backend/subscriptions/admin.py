@@ -36,7 +36,7 @@ class CampagneAdmin(admin.ModelAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ["user", "cursus", "expires_at", "is_active", "updated_at"]
+    list_display = ["user", "cursus", "started_at", "expires_at", "is_active", "updated_at"]
     list_filter = ["cursus"]
     search_fields = ["user__phone_number"]
 
@@ -47,7 +47,7 @@ class SubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(InscriptionInedite)
 class InscriptionInediteAdmin(admin.ModelAdmin):
-    list_display = ["user", "cursus", "expires_at", "is_active", "updated_at"]
+    list_display = ["user", "cursus", "started_at", "expires_at", "is_active", "updated_at"]
     list_filter = ["cursus"]
     search_fields = ["user__phone_number"]
 
@@ -58,7 +58,7 @@ class InscriptionInediteAdmin(admin.ModelAdmin):
 
 @admin.register(InscriptionRepetiteur)
 class InscriptionRepetiteurAdmin(admin.ModelAdmin):
-    list_display = ["user", "cursus", "expires_at", "is_active", "updated_at"]
+    list_display = ["user", "cursus", "started_at", "expires_at", "is_active", "updated_at"]
     list_filter = ["cursus"]
     search_fields = ["user__phone_number"]
 

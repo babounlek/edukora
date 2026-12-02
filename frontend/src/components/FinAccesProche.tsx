@@ -47,6 +47,8 @@ export function FinAccesProche({ accueil }: { accueil: Accueil }) {
   if (jours < 0 || jours > JOURS_ANNONCE_FIN) return null
 
   const date = new Date(abonnement.expires_at).toLocaleDateString(localeCourante(), { day: "numeric", month: "long" })
+  // Toujours le début avec la fin (demande du 2026-12-02) : « Ton accès, commencé le 13 novembre, se termine le 13 décembre ».
+  const debut = new Date(abonnement.started_at).toLocaleDateString(localeCourante(), { day: "numeric", month: "long" })
   const somme = (cle: "en_revision" | "maitrises") => accueil.resume.reduce((total, matiere) => total + matiere[cle], 0)
   const maitrises = somme("maitrises")
   const enRevision = somme("en_revision")
@@ -61,7 +63,7 @@ export function FinAccesProche({ accueil }: { accueil: Accueil }) {
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-display font-medium">
             <CalendarClock className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            {jours === 0 ? t("acces.fin_aujourdhui") : t("acces.fin_le", { date })}
+            {jours === 0 ? t("acces.fin_aujourdhui", { debut }) : t("acces.fin_le", { debut, date })}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {construit.length > 0

@@ -22,9 +22,12 @@ SOIR = datetime(2026, 12, 10, 17, 30, tzinfo=DOUALA)
 
 class FinAbonnementTestCase(RelancesTestCase):
     def abonne_jusqua(self, fin, **options):
-        """Un compte dont l'accès se termine à `fin`. Sans rappels demandés : ce message n'en dépend pas."""
+        """Un compte dont l'accès se termine à `fin`, ouvert un mois plus tôt. Sans rappels demandés : ce message n'en
+        dépend pas."""
         user = self.eleve(abonne=False, rappels=False, **options)
-        abonnement = Subscription.objects.create(user=user, profil=user.profils.first(), cursus=self.cursus, expires_at=fin)
+        abonnement = Subscription.objects.create(
+            user=user, profil=user.profils.first(), cursus=self.cursus, started_at=fin - timedelta(days=30), expires_at=fin,
+        )
         return user, abonnement
 
     def types_envoyes(self, user):
@@ -41,7 +44,7 @@ class SelectionTests(FinAbonnementTestCase):
         self.assertEqual(message.to, [user.email])
         self.assertEqual(message.subject, "Ton accès EduKora se termine le 13 décembre 2026")
         self.assertIn("Bonjour Awa,", message.body)
-        self.assertIn("se termine le 13 décembre 2026.", message.body)
+        self.assertIn("a commencé le 13 novembre 2026 et se termine le 13 décembre 2026.", message.body)
         self.assertIn(f"/abonnement?cursus={self.cursus.pk}&profil={abonnement.profil_id}", message.body)
         self.assertIn("Rien n'est prélevé automatiquement", message.body)
         self.assertNotIn("dernier message", message.body)
@@ -74,7 +77,7 @@ class SelectionTests(FinAbonnementTestCase):
 
         message = mail.outbox[0]
         self.assertEqual(message.subject, "Dernier jour de ton accès EduKora")
-        self.assertIn("se termine aujourd'hui, le 10 décembre 2026.", message.body)
+        self.assertIn("commencé le 10 novembre 2026, se termine aujourd'hui, le 10 décembre 2026.", message.body)
         self.assertIn("C'est notre dernier message à ce sujet.", message.body)
         self.assertEqual(self.types_envoyes(user), [TypeRelance.FIN_ABONNEMENT_2])
         self.assertEqual(fin_abonnement.envoyer_relances_fin_abonnement(SOIR + timedelta(days=1)), 0)
@@ -183,6 +186,7 @@ class TexteTests(FinAbonnementTestCase):
         sujet, corps, _html = fin_abonnement.composer_relance_fin_abonnement(abonnement, TypeRelance.FIN_ABONNEMENT_1)
 
         self.assertEqual(sujet, "Your EduKora access ends on 13 December 2026")
+        self.assertIn("started on 13 November 2026 and ends on 13 December 2026.", corps)
         self.assertIn("Hello Awa,", corps)
         self.assertIn("Nothing is charged automatically", corps)
 

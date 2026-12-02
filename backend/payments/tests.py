@@ -969,6 +969,13 @@ class ManualPaymentApproveRejectTests(TestCase):
         with patch("payments.models._notifier_utilisateur") as mock_notify:
             self.payment.approve(admin_user=self.admin)
         mock_notify.assert_called_once()
+        # Le message de validation cite le début et la fin de l'accès ouvert.
+        subscription = Subscription.objects.get(user=self.user, cursus=self.cursus)
+        debut = timezone.localtime(subscription.started_at).date()
+        fin = timezone.localtime(subscription.expires_at).date()
+        self.assertEqual((fin - debut).days, 90)
+        message = mock_notify.call_args.args[1]
+        self.assertRegex(message, r"est actif du \d+(er)? \w+ \d{4} au \d+(er)? \w+ \d{4}\.$")
 
     def test_reject_sends_sms(self):
         with patch("payments.models._notifier_utilisateur") as mock_notify:

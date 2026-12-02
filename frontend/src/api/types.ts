@@ -958,6 +958,7 @@ export interface Subscription {
   id: number
   cursus: Cursus
   profil: Profil
+  started_at: string
   expires_at: string
   is_active: boolean
   plan_name: string | null
@@ -1600,6 +1601,7 @@ export interface InscriptionInedite {
   id: number
   cursus: Cursus
   profil: Profil
+  started_at: string
   expires_at: string
   is_active: boolean
 }
@@ -1774,6 +1776,7 @@ export interface InscriptionRepetiteur {
   id: number
   cursus: Cursus
   profil: Profil
+  started_at: string
   expires_at: string
   is_active: boolean
 }

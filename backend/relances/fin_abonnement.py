@@ -46,18 +46,6 @@ FENETRES = (
 )
 JOURS_AVANT_MAX = max(fin for _type, _debut, fin in FENETRES)
 
-_MOIS = {
-    textes.FR: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-                "novembre", "décembre"],
-    textes.EN: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-                "November", "December"],
-}
-
-
-def _date_en_clair(jour, langue):
-    """« 13 décembre 2026 » / « 13 December 2026 », sans dépendre de la langue active du processus."""
-    return f"{jour.day} {_MOIS[langue][jour.month - 1]} {jour.year}"
-
 
 def reference_de(abonnement):
     """Ce à propos de quoi le message part : CET accès, à CETTE date de fin. Un accès prolongé change de date de fin, donc
@@ -66,12 +54,13 @@ def reference_de(abonnement):
 
 
 def composer_relance_fin_abonnement(abonnement, type_):
-    """(sujet, corps, html) dans la langue du compte. Les seuls faits cités sont en base : la date de fin, l'examen, le
-    prénom du profil, le nombre de séances terminées."""
+    """(sujet, corps, html) dans la langue du compte. Les seuls faits cités sont en base : les dates de début et de fin
+    de l'accès (toujours les deux, demande du 2026-12-02), l'examen, le prénom du profil, le nombre de séances
+    terminées."""
     user, profil, cursus = abonnement.user, abonnement.profil, abonnement.cursus
     langue = langue_du_compte(user)
     anglais = langue == textes.EN
-    date = _date_en_clair(timezone.localtime(abonnement.expires_at).date(), langue)
+    debut, date = courriel.periode_en_clair(abonnement, langue)
     dernier = type_ == TypeRelance.FIN_ABONNEMENT_2
     prenom = (getattr(profil, "prenom", "") or "").strip()
     # Le profil est celui du titulaire lui-même (même prénom que la salutation) : « Ton accès », pas « L'accès de Awa »
@@ -84,8 +73,8 @@ def composer_relance_fin_abonnement(abonnement, type_):
     if anglais:
         qui = f"{prenom}'s access" if prenom else "Your access"
         echeance = (
-            f"{qui} to {settings.SITE_NAME} ({cursus}) ends today, {date}." if dernier
-            else f"{qui} to {settings.SITE_NAME} ({cursus}) ends on {date}."
+            f"{qui} to {settings.SITE_NAME} ({cursus}), which started on {debut}, ends today, {date}." if dernier
+            else f"{qui} to {settings.SITE_NAME} ({cursus}) started on {debut} and ends on {date}."
         )
         message = courriel.Courriel(
             langue, salutation=_salutation(user, langue),
@@ -115,8 +104,8 @@ def composer_relance_fin_abonnement(abonnement, type_):
     de = "d'" if prenom[:1].casefold() in "aeiouyhàâéèêëîïôöùûü" else "de "
     qui = f"L'accès {de}{prenom}" if prenom else "Ton accès"
     echeance = (
-        f"{qui} à {settings.SITE_NAME} ({cursus}) se termine aujourd'hui, le {date}." if dernier
-        else f"{qui} à {settings.SITE_NAME} ({cursus}) se termine le {date}."
+        f"{qui} à {settings.SITE_NAME} ({cursus}), commencé le {debut}, se termine aujourd'hui, le {date}." if dernier
+        else f"{qui} à {settings.SITE_NAME} ({cursus}) a commencé le {debut} et se termine le {date}."
     )
     message = courriel.Courriel(
         langue, salutation=_salutation(user, langue),

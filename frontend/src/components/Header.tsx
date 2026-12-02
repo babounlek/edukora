@@ -101,9 +101,12 @@ function AccountMenu() {
         {abonnementActif && (
           <>
             <DropdownMenuLabel className="font-normal text-muted-foreground">
-              {t("compte.abonnement_jusqua", {
+              {t("compte.abonnement_periode", {
                 cursus: formatCursus(abonnementActif.cursus),
-                date: new Date(abonnementActif.expires_at).toLocaleDateString(localeCourante(), {
+                debut: new Date(abonnementActif.started_at).toLocaleDateString(localeCourante(), {
+                  day: "numeric", month: "long", year: "numeric",
+                }),
+                fin: new Date(abonnementActif.expires_at).toLocaleDateString(localeCourante(), {
                   day: "numeric", month: "long", year: "numeric",
                 }),
               })}

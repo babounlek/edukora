@@ -34,6 +34,8 @@ L'abonnement est lié à l'examen que tu as choisi au moment de payer. Vérifie-
 
 Il n'y en a pas : le paiement n'est jamais prélevé automatiquement. Quand ton accès se termine, c'est toi qui décides de prolonger : les nouveaux mois s'ajoutent à la suite de ceux en cours.
 
+La date de début et la date de fin de ton accès sont écrites dans [Mes accès](/mes-acces), et dans chaque message qui en parle : le reçu de paiement, les rappels avant la fin.
+
 ## Le prix
 
 Le prix est **par mois et par enfant**, le même pour tous les examens. Chaque enfant d'une même famille paie le même prix. Il est sur la page [Prix](/tarifs), qui affiche aussi les offres en cours avec leur date de fin.

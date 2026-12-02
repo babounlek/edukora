@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
@@ -42,6 +43,29 @@ _FIXES = {
 def montant_fcfa(valeur):
     """« 2 000 » : les milliers séparés par une espace, comme sur le site."""
     return f"{int(valeur):,}".replace(",", " ")
+
+
+_MOIS = {
+    FR: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+         "décembre"],
+    EN: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+         "December"],
+}
+
+
+def date_en_clair(jour, langue=FR):
+    """« 13 décembre 2026 », « 1er janvier 2027 » / « 13 December 2026 », sans dépendre de la langue active du processus."""
+    numero = "1er" if langue == FR and jour.day == 1 else str(jour.day)
+    return f"{numero} {_MOIS[langue][jour.month - 1]} {jour.year}"
+
+
+def periode_en_clair(acces, langue=FR):
+    """(début, fin) d'un accès (Subscription ou inscription, voir Subscription.started_at), en dates locales écrites en
+    toutes lettres : ce que tout message sur un abonnement doit citer, les deux ensemble."""
+    return (
+        date_en_clair(timezone.localtime(acces.started_at).date(), langue),
+        date_en_clair(timezone.localtime(acces.expires_at).date(), langue),
+    )
 
 
 def prenom(user):

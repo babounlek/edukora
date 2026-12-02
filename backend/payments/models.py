@@ -81,6 +81,25 @@ def _libelle_achat(plan, mois):
     return plan.name
 
 
+def _phrase_acces(plan, mois, acces, active_le):
+    """
+    « Ton accès « BEPC - Au mois, 1 mois » est actif du 2 décembre 2026 au 1er janvier 2027. » : le reçu d'un accès qui
+    vient d'être activé cite toujours ses deux dates (demande du 2026-12-02). Une prolongation payée avant l'échéance
+    garde le début de la période en cours (voir Subscription.started_at) : elle le dit, pour qu'un mois payé qui
+    s'affiche sur deux ne surprenne pas.
+
+    `acces` : la Subscription, ou l'inscription répétiteur pour cet add-on seul (voir _activer_acces).
+    `active_le` : le moment juste avant l'activation - une période qui commence avant lui était déjà en cours.
+    """
+    libelle = _libelle_achat(plan, mois)
+    if acces is None:
+        return f"Ton accès « {libelle} » est actif."
+    debut, fin = courriel.periode_en_clair(acces)
+    if acces.started_at < active_le:
+        return f"Ton accès « {libelle} » est prolongé : il court du {debut} au {fin}."
+    return f"Ton accès « {libelle} » est actif du {debut} au {fin}."
+
+
 class TransactionManager(models.Manager):
     def creer_couverte_par_credit(
         self, *, user, plan, phone_number, credit_applique, profil=None, campagne=None, mois=1,
@@ -250,6 +269,7 @@ class Transaction(models.Model):
                 self.inscription_repetiteur = locked.inscription_repetiteur
                 return self
 
+            active_le = timezone.now()
             subscription, inscription_inedite, inscription_repetiteur = _activer_acces(
                 self.plan, self.user, profil=locked.profil, mois=locked.mois,
             )
@@ -278,9 +298,10 @@ class Transaction(models.Model):
         # d'activation : un succès CamPay n'envoyait rien, alors qu'il peut être constaté longtemps après que
         # le payeur a fermé la page (voir payments.rattrapage).
         montant = f"ton paiement de {self.amount} FCFA est confirmé" if self.amount else "ton achat est confirmé"
+        acces = subscription or inscription_repetiteur
         _prevenir_du_paiement(
             self.user,
-            f"Edukora : {montant}. Ton accès « {_libelle_achat(self.plan, self.mois)} » est actif.",
+            f"Edukora : {montant}. {_phrase_acces(self.plan, self.mois, acces, active_le)}",
             numero_payeur=self.phone_number,
             titre="Ton accès est actif", bouton=("Commencer à réviser", settings.FRONTEND_URL),
         )
@@ -603,6 +624,7 @@ class ManualPayment(models.Model):
                     f"Paiement #{locked.pk} déjà traité (statut actuel : {locked.status}).",
                 )
 
+            active_le = timezone.now()
             subscription, inscription_inedite, inscription_repetiteur = _activer_acces(
                 locked.plan, locked.user, profil=locked.profil, mois=locked.mois,
             )
@@ -629,7 +651,7 @@ class ManualPayment(models.Model):
         _prevenir_du_paiement(
             locked.user,
             f"Edukora : ton paiement de {locked.amount_declared} FCFA est validé ! "
-            f"Ton accès « {_libelle_achat(locked.plan, locked.mois)} » est actif.",
+            f"{_phrase_acces(locked.plan, locked.mois, subscription or inscription_repetiteur, active_le)}",
             numero_payeur=locked.payer_phone_number,
             titre="Ton paiement est validé", bouton=("Commencer à réviser", settings.FRONTEND_URL),
         )

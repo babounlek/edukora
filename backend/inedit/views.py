@@ -491,6 +491,7 @@ def list_my_inscriptions_inedites(request):
             "id": inscription.id,
             "cursus": CursusSerializer(inscription.cursus).data,
             "profil": {"id": inscription.profil_id, "prenom": inscription.profil.prenom},
+            "started_at": inscription.started_at,
             "expires_at": inscription.expires_at,
             "is_active": inscription.is_active,
         }

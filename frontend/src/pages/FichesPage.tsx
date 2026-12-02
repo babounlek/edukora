@@ -451,7 +451,12 @@ export function FichesPage() {
               {inscriptionCourante && (
                 <StatChip icon={<CheckCircle2 className="size-3.5 text-success" />}>
                   <span className="text-muted-foreground">{t("fi.addon_actif")}</span>
-                  <span className="font-medium">{formatDateCourte(inscriptionCourante.expires_at)}</span>
+                  <span className="font-medium">
+                    {t("ac.periode", {
+                      debut: formatDateCourte(inscriptionCourante.started_at),
+                      fin: formatDateCourte(inscriptionCourante.expires_at),
+                    })}
+                  </span>
                 </StatChip>
               )}
             </div>

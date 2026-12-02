@@ -40,7 +40,11 @@ function joursRestants(expiresAt: string): number {
 }
 
 function dateFr(iso: string): string {
-  return new Date(iso).toLocaleDateString(localeCourante(), { day: "numeric", month: "long", year: "numeric" })
+  // Espaces insécables : sur téléphone, « du … au … » passe à la ligne entre les deux dates, jamais au milieu d'une
+  // (« 17 décembre » puis « 2026 » seul sur la ligne suivante).
+  return new Date(iso)
+    .toLocaleDateString(localeCourante(), { day: "numeric", month: "long", year: "numeric" })
+    .replace(/ /g, " ")
 }
 
 function libelleCursus(cursus: Subscription["cursus"]): string {
@@ -54,10 +58,13 @@ function libelleCursus(cursus: Subscription["cursus"]): string {
  * l'échéance existante (voir Subscription.extend) : rien n'est perdu à le faire tôt.
  */
 function LigneAcces({
-  titre, sous_titre, expiresAt, actif, cursusId, profilId, renouvelable = true, inclutInedit = false, avecMatieres = false,
+  titre, sous_titre, startedAt, expiresAt, actif, cursusId, profilId, renouvelable = true, inclutInedit = false,
+  avecMatieres = false,
 }: {
   titre: string
   sous_titre?: string
+  /** Début de la période d'accès en cours (voir Subscription.started_at) : toujours affiché avec la fin. */
+  startedAt: string
   expiresAt: string
   actif: boolean
   cursusId: number
@@ -99,10 +106,12 @@ function LigneAcces({
             <CalendarClock className="size-3.5" aria-hidden="true" />
             {jours > 1 ? t("ac.jours_restants", { n: jours }) : jours === 1 ? t("ac.dernier_jour") : t("ac.expire_aujourdhui")}
           </span>
-          <span className="text-muted-foreground">{t("ac.jusqua", { date: dateFr(expiresAt) })}</span>
+          <span className="text-muted-foreground">{t("ac.periode", { debut: dateFr(startedAt), fin: dateFr(expiresAt) })}</span>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-muted-foreground">{t("ac.expire_le", { date: dateFr(expiresAt) })}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t("ac.periode_expiree", { debut: dateFr(startedAt), fin: dateFr(expiresAt) })}
+        </p>
       )}
 
       {renouvelable && (!actif || bientot) && (
@@ -456,6 +465,7 @@ export function AccesPage() {
           : sub.duration_mode === "JUSQUA_EXAMEN" && langueCourante() !== "fr"
             ? t("prix.formule")
             : sub.plan_name ?? (sub.duration_mode === "JUSQUA_EXAMEN" ? t("prix.formule") : t("ac.mensuel")),
+      startedAt: sub.started_at,
       expiresAt: sub.expires_at,
       actif: sub.is_active,
       cursusId: sub.cursus.id,
@@ -471,6 +481,7 @@ export function AccesPage() {
       key: `repet-${i.id}`,
       titre: libelleCursus(i.cursus),
       sous_titre: t("ac.addon_fiches"),
+      startedAt: i.started_at,
       expiresAt: i.expires_at,
       actif: i.is_active,
       cursusId: i.cursus.id,

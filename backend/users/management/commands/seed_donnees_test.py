@@ -168,6 +168,7 @@ class Command(BaseCommand):
             elif role == "eleve-expire":
                 if self._activer_si_absent(plan, user, profil):
                     Subscription.objects.filter(user=user, profil=profil).update(
+                        started_at=timezone.now() - timedelta(days=33),
                         expires_at=timezone.now() - timedelta(days=3),
                     )
             elif role == "parent-famille":

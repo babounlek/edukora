@@ -50,6 +50,7 @@ const abonnement = (id: number, profilId: number) => ({
   cursus: BEPC,
   profil: { id: profilId, prenom: profilId === 1 ? "Aînée" : "Cadet" },
   is_active: true,
+  started_at: "2026-11-02T10:00:00Z",
   expires_at: "2027-06-01T00:00:00Z",
   duration_mode: "JUSQUA_EXAMEN",
   plan_name: null,
@@ -133,6 +134,14 @@ describe("AccesPage - portée de la famille (code parent)", () => {
 
     expect(await screen.findByText("Aînée")).toBeTruthy()
     expect(screen.queryByText(/Tu vois seulement/)).toBeNull()
+  })
+
+  it("chaque accès dit sa date de début et sa date de fin", async () => {
+    auth.user = { ...auth.user, pin_parent_actif: false }
+    api.listMySubscriptions.mockResolvedValue([abonnement(10, 1)])
+    afficher()
+
+    expect(await screen.findByText("du 2 novembre 2026 au 1 juin 2027")).toBeTruthy()
   })
 
   it("une session enfant ne voit que son profil et n'a pas le bouton de la famille", async () => {

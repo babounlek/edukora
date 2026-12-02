@@ -24,7 +24,9 @@ import { FinAccesProche } from "./FinAccesProche"
 
 const BEPC = { id: 14, examen: "BEPC", examen_display: "BEPC", series: null }
 const abonnement = (fin: Date, profil = 30, cursus = BEPC) => ({
-  id: 1, cursus, profil: { id: profil, prenom: "Guyguy" }, expires_at: fin.toISOString(), is_active: true,
+  id: 1, cursus, profil: { id: profil, prenom: "Guyguy" }, is_active: true,
+  // Un mois d'accès : ouvert trente jours avant sa fin.
+  started_at: new Date(fin.getTime() - 30 * 86_400_000).toISOString(), expires_at: fin.toISOString(),
 })
 const accueil = (resume: Partial<Accueil["resume"][number]>[] = []) => ({ resume }) as unknown as Accueil
 
@@ -43,7 +45,7 @@ describe("FinAccesProche : la fin de l'accès annoncée sur l'accueil d'un abonn
     etat.abonnements = [abonnement(new Date(2026, 11, 13, 9, 0))]
     afficher(accueil([{ maitrises: 20, en_revision: 12 }, { maitrises: 0, en_revision: 1 }]))
 
-    expect(screen.getByText("Ton accès se termine le 13 décembre")).toBeInTheDocument()
+    expect(screen.getByText("Ton accès, commencé le 13 novembre, se termine le 13 décembre")).toBeInTheDocument()
     expect(screen.getByText("Ce que tu as construit est gardé : 20 thèmes maîtrisés et 13 thèmes en révision.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Prolonger/ })).toHaveAttribute("href", "/abonnement?cursus=14&profil=30")
     // Le message tout prêt pour les parents dit la date.
@@ -56,7 +58,7 @@ describe("FinAccesProche : la fin de l'accès annoncée sur l'accueil d'un abonn
     etat.abonnements = [abonnement(new Date(2026, 11, 10, 23, 0))]
     afficher(accueil([{ maitrises: 0, en_revision: 0 }]))
 
-    expect(screen.getByText("Ton accès se termine aujourd'hui")).toBeInTheDocument()
+    expect(screen.getByText("Ton accès, commencé le 10 novembre, se termine aujourd'hui")).toBeInTheDocument()
     expect(screen.getByText("Ta progression est gardée. Rien n'est prélevé automatiquement.")).toBeInTheDocument()
   })
 

@@ -157,6 +157,30 @@ class SubscriptionExtendTests(TestCase):
             subscription.expires_at, timezone.now() + timedelta(days=30), delta=timedelta(seconds=5),
         )
 
+    def test_une_prolongation_avant_l_echeance_garde_le_debut_de_la_periode(self):
+        debut = timezone.now() - timedelta(days=20)
+        subscription = Subscription.objects.create(
+            user=self.user, profil=self.user.profils.first(), cursus=self.cursus,
+            started_at=debut, expires_at=timezone.now() + timedelta(days=10),
+        )
+
+        subscription.extend(30)
+        subscription.refresh_from_db()
+
+        self.assertEqual(subscription.started_at, debut)
+
+    def test_un_reabonnement_apres_expiration_ouvre_une_nouvelle_periode(self):
+        subscription = Subscription.objects.create(
+            user=self.user, profil=self.user.profils.first(), cursus=self.cursus,
+            started_at=timezone.now() - timedelta(days=40), expires_at=timezone.now() - timedelta(days=10),
+        )
+
+        subscription.extend(30)
+        subscription.refresh_from_db()
+
+        self.assertAlmostEqual(subscription.started_at, timezone.now(), delta=timedelta(seconds=5))
+        self.assertEqual(subscription.expires_at - subscription.started_at, timedelta(days=30))
+
     def test_is_active_reflects_expiry(self):
         subscription = Subscription.objects.create(
             user=self.user, profil=self.user.profils.first(),
@@ -179,7 +203,24 @@ class SubscriptionManagerActivateOrExtendTests(TestCase):
         self.assertAlmostEqual(
             subscription.expires_at, timezone.now() + timedelta(days=30), delta=timedelta(seconds=5),
         )
+        self.assertEqual(subscription.expires_at - subscription.started_at, timedelta(days=30))
         self.assertEqual(Subscription.objects.filter(user=self.user, cursus=self.cursus).count(), 1)
+
+    def test_les_inscriptions_suivent_la_meme_regle_de_debut(self):
+        inscription = InscriptionRepetiteur.objects.activate_or_extend(self.user, self.cursus, 30)
+        debut = inscription.started_at
+        InscriptionRepetiteur.objects.activate_or_extend(self.user, self.cursus, 30)
+        inscription.refresh_from_db()
+        self.assertEqual(inscription.started_at, debut)
+
+        InscriptionInedite.objects.filter(user=self.user).delete()
+        inedite = InscriptionInedite.objects.create(
+            user=self.user, profil=self.user.profils.first(), cursus=self.cursus,
+            started_at=timezone.now() - timedelta(days=60), expires_at=timezone.now() - timedelta(days=1),
+        )
+        InscriptionInedite.objects.activate_or_extend(self.user, self.cursus, 30)
+        inedite.refresh_from_db()
+        self.assertAlmostEqual(inedite.started_at, timezone.now(), delta=timedelta(seconds=5))
 
     def test_extends_the_existing_subscription_instead_of_duplicating(self):
         Subscription.objects.activate_or_extend(self.user, self.cursus, 30)
@@ -444,6 +485,37 @@ class MySubscriptionsViewTests(TestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["cursus"]["id"], self.cursus.pk)
         self.assertTrue(response.data[0]["is_active"])
+        # La situation des abonnements cite toujours le début ET la fin.
+        self.assertIn("started_at", response.data[0])
+        self.assertIn("expires_at", response.data[0])
+
+
+class RepriseDesDebutsTests(TestCase):
+    """La migration 0028 retrouve le début de la période en cours dans les paiements (voir debut_de_periode)."""
+
+    def setUp(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+
+        self.debut_de_periode = import_module("subscriptions.migrations.0028_acces_started_at").debut_de_periode
+        self.t0 = timezone.now() - timedelta(days=120)
+        self.acces = SimpleNamespace(created_at=self.t0, expires_at=self.t0 + timedelta(days=150))
+
+    def test_sans_paiement_le_debut_est_la_creation(self):
+        self.assertEqual(self.debut_de_periode(self.acces, []), self.t0)
+
+    def test_une_prolongation_avant_l_echeance_garde_le_debut(self):
+        paiements = [(self.t0, 30), (self.t0 + timedelta(days=25), 30)]
+        self.assertEqual(self.debut_de_periode(self.acces, paiements), self.t0)
+
+    def test_un_paiement_apres_l_echeance_ouvre_une_nouvelle_periode(self):
+        reprise = self.t0 + timedelta(days=90)
+        paiements = [(reprise, 60), (self.t0, 30)]  # dans le désordre : la fonction trie
+        self.assertEqual(self.debut_de_periode(self.acces, paiements), reprise)
+
+    def test_apres_un_paiement_jusqu_a_l_examen_on_garde_la_periode_trouvee(self):
+        paiements = [(self.t0, None), (self.t0 + timedelta(days=90), 30)]
+        self.assertEqual(self.debut_de_periode(self.acces, paiements), self.t0)
 
 
 class MySubscriptionsViewPlanNameTests(TestCase):

@@ -85,3 +85,18 @@ class CourrielTests(SimpleTestCase):
         self.assertEqual(courriel.salutation(Compte(), courriel.EN), "Hello Awa,")
         Compte.full_name = ""
         self.assertEqual(courriel.salutation(Compte()), "Bonjour,")
+
+    def test_dates_et_periode_en_clair(self):
+        from datetime import date, datetime
+        from types import SimpleNamespace
+        from zoneinfo import ZoneInfo
+
+        self.assertEqual(courriel.date_en_clair(date(2027, 1, 1)), "1er janvier 2027")
+        self.assertEqual(courriel.date_en_clair(date(2026, 12, 13)), "13 décembre 2026")
+        self.assertEqual(courriel.date_en_clair(date(2027, 1, 1), courriel.EN), "1 January 2027")
+        # En heure de Douala : 0 h 30 le 1er décembre à Douala, c'est encore le 30 novembre en UTC.
+        douala = ZoneInfo("Africa/Douala")
+        acces = SimpleNamespace(
+            started_at=datetime(2026, 12, 1, 0, 30, tzinfo=douala), expires_at=datetime(2026, 12, 31, 0, 30, tzinfo=douala),
+        )
+        self.assertEqual(courriel.periode_en_clair(acces), ("1er décembre 2026", "31 décembre 2026"))

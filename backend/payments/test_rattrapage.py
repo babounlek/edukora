@@ -15,6 +15,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from catalog.models import Cursus, Examen
+from edtech_cm import courriel
 from subscriptions.models import Plan, Subscription
 from users.models import User
 
@@ -150,6 +151,31 @@ class RecuTests(TestCase):
         self.assertIn("Ton accès est actif", html)
         self.assertIn("Ton paiement de 2 000 FCFA est confirmé", recu.body)
         self.assertNotIn("Edukora :", recu.body)
+        # Le reçu cite le début et la fin de l'accès, au SMS comme à l'e-mail.
+        abonnement = Transaction.objects.get(pk=transaction.pk).subscription
+        debut, fin = courriel.periode_en_clair(abonnement)
+        self.assertIn(f"est actif du {debut} au {fin}.", sms.call_args.args[1])
+        self.assertIn(f"est actif du {debut} au {fin}.", recu.body)
+
+    @patch("payments.models._notifier_utilisateur")
+    def test_une_prolongation_garde_le_debut_de_la_periode_en_cours(self, sms):
+        user = User.objects.create_user(phone_number="677100004", password="x")
+        debut = timezone.now() - timedelta(days=20)
+        Subscription.objects.create(
+            user=user, profil=user.profils.first(), cursus=self.cursus,
+            started_at=debut, expires_at=timezone.now() + timedelta(days=10),
+        )
+        transaction = Transaction.objects.create(
+            user=user, profil=user.profils.first(), plan=self.plan, amount=0, credit_applique=2000,
+            phone_number="677100004", status=StatutTransaction.SUCCESSFUL,
+        )
+
+        transaction._confirmer_succes()
+
+        abonnement = Subscription.objects.get(user=user)
+        self.assertEqual(abonnement.started_at, debut)
+        debut_texte, fin_texte = courriel.periode_en_clair(abonnement)
+        self.assertIn(f"est prolongé : il court du {debut_texte} au {fin_texte}.", sms.call_args.args[1])
 
     @patch("payments.models._notifier_utilisateur", side_effect=RuntimeError("fournisseur SMS en panne"))
     def test_une_panne_de_sms_ne_fait_pas_echouer_la_declaration(self, _sms):

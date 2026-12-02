@@ -342,6 +342,23 @@ class Plan(models.Model):
         return self.tarif(campagne, mois).prix
 
 
+def _debut_de_prolongation(acces):
+    """
+    D'où repart une prolongation de `acces` (Subscription ou l'une des deux inscriptions) : de sa fin s'il est encore
+    actif, sans rien changer à sa période ; de maintenant s'il a expiré, et c'est alors une nouvelle période qui
+    commence - `started_at` suit, pour que « du … au … » ne couvre jamais des semaines sans accès.
+    """
+    if acces.is_active:
+        return acces.expires_at
+    acces.started_at = timezone.now()
+    return acces.started_at
+
+
+def _du_au(acces):
+    """« du 02/12/2026 au 01/01/2027 », en dates locales : le libellé d'un accès dans l'administration."""
+    return f"du {timezone.localtime(acces.started_at):%d/%m/%Y} au {timezone.localtime(acces.expires_at):%d/%m/%Y}"
+
+
 class SubscriptionManager(models.Manager):
     def activate_or_extend(self, user, cursus, duration_days, duration_mode=DureeMode.FIXE, profil=None):
         """
@@ -369,11 +386,13 @@ class SubscriptionManager(models.Manager):
         malgré la contrainte élargie `unique_subscription_per_cursus_profil`.
         """
         profil = profil or user.profils.first()
+        maintenant = timezone.now()
         with db_transaction.atomic():
             subscription, created = self.get_or_create(
                 user=user, cursus=cursus, profil=profil,
                 defaults={
-                    "expires_at": timezone.now() + timezone.timedelta(days=duration_days),
+                    "started_at": maintenant,
+                    "expires_at": maintenant + timezone.timedelta(days=duration_days),
                     "duration_mode": duration_mode,
                 },
             )
@@ -415,6 +434,14 @@ class Subscription(models.Model):
         help_text="L'enfant pour qui cet accès a été payé - voir la docstring de la classe.",
     )
     cursus = models.ForeignKey(Cursus, on_delete=models.PROTECT, related_name="subscriptions")
+    started_at = models.DateTimeField(
+        default=timezone.now,
+        help_text=(
+            "Début de la période d'accès en cours, sans interruption : la première activation, ou le "
+            "réabonnement qui a suivi une expiration. Une prolongation payée avant l'échéance ne le change pas "
+            "(voir extend). Affiché avec expires_at partout où l'on parle de cet accès (« du … au … »)."
+        ),
+    )
     expires_at = models.DateTimeField()
     duration_mode = models.CharField(
         max_length=20, choices=DureeMode.choices, default=DureeMode.FIXE,
@@ -441,7 +468,7 @@ class Subscription(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} - {self.cursus} (expire {self.expires_at:%d/%m/%Y})"
+        return f"{self.user} - {self.cursus} ({_du_au(self)})"
 
     @property
     def is_active(self):
@@ -454,12 +481,13 @@ class Subscription(models.Model):
     def extend(self, duration_days, duration_mode=None):
         """
         Prolonge à partir de la date d'expiration existante si encore active, sinon à
-        partir de maintenant. `duration_mode` ne peut que faire monter le palier
+        partir de maintenant - et dans ce cas une nouvelle période commence (`started_at`).
+        `duration_mode` ne peut que faire monter le palier
         (FIXE -> MENSUEL -> JUSQUA_EXAMEN), jamais l'inverse - voir SubscriptionManager.activate_or_extend.
         """
-        base = self.expires_at if self.is_active else timezone.now()
+        base = _debut_de_prolongation(self)
         self.expires_at = base + timezone.timedelta(days=duration_days)
-        update_fields = ["expires_at", "updated_at"]
+        update_fields = ["started_at", "expires_at", "updated_at"]
         if duration_mode is not None and RANG_DUREE_MODE.get(duration_mode, 0) > RANG_DUREE_MODE.get(self.duration_mode, 0):
             self.duration_mode = duration_mode
             update_fields.append("duration_mode")
@@ -472,11 +500,13 @@ class InscriptionInediteManager(models.Manager):
         verrouillage et même traitement de `profil` (voir sa docstring), jamais
         dupliquée en logique divergente."""
         profil = profil or user.profils.first()
+        maintenant = timezone.now()
         with db_transaction.atomic():
             inscription, created = self.get_or_create(
                 user=user, cursus=cursus, profil=profil,
                 defaults={
-                    "expires_at": timezone.now() + timezone.timedelta(days=duration_days),
+                    "started_at": maintenant,
+                    "expires_at": maintenant + timezone.timedelta(days=duration_days),
                 },
             )
             if not created:
@@ -504,6 +534,7 @@ class InscriptionInedite(models.Model):
     user = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="inscriptions_inedites")
     profil = models.ForeignKey("users.Profil", on_delete=models.CASCADE, related_name="inscriptions_inedites")
     cursus = models.ForeignKey(Cursus, on_delete=models.PROTECT, related_name="inscriptions_inedites")
+    started_at = models.DateTimeField(default=timezone.now, help_text="Voir Subscription.started_at - même règle.")
     expires_at = models.DateTimeField()
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -519,7 +550,7 @@ class InscriptionInedite(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} - {self.cursus} inédit (expire {self.expires_at:%d/%m/%Y})"
+        return f"{self.user} - {self.cursus} inédit ({_du_au(self)})"
 
     @property
     def is_active(self):
@@ -527,9 +558,9 @@ class InscriptionInedite(models.Model):
 
     def extend(self, duration_days):
         """Voir Subscription.extend - même règle."""
-        base = self.expires_at if self.is_active else timezone.now()
+        base = _debut_de_prolongation(self)
         self.expires_at = base + timezone.timedelta(days=duration_days)
-        self.save(update_fields=["expires_at", "updated_at"])
+        self.save(update_fields=["started_at", "expires_at", "updated_at"])
 
 
 class InscriptionRepetiteurManager(models.Manager):
@@ -538,11 +569,13 @@ class InscriptionRepetiteurManager(models.Manager):
         verrouillage et même traitement de `profil` (voir sa docstring), jamais
         dupliquée en logique divergente."""
         profil = profil or user.profils.first()
+        maintenant = timezone.now()
         with db_transaction.atomic():
             inscription, created = self.get_or_create(
                 user=user, cursus=cursus, profil=profil,
                 defaults={
-                    "expires_at": timezone.now() + timezone.timedelta(days=duration_days),
+                    "started_at": maintenant,
+                    "expires_at": maintenant + timezone.timedelta(days=duration_days),
                 },
             )
             if not created:
@@ -568,6 +601,7 @@ class InscriptionRepetiteur(models.Model):
     user = models.ForeignKey("users.User", on_delete=models.CASCADE, related_name="inscriptions_repetiteur")
     profil = models.ForeignKey("users.Profil", on_delete=models.CASCADE, related_name="inscriptions_repetiteur")
     cursus = models.ForeignKey(Cursus, on_delete=models.PROTECT, related_name="inscriptions_repetiteur")
+    started_at = models.DateTimeField(default=timezone.now, help_text="Voir Subscription.started_at - même règle.")
     expires_at = models.DateTimeField()
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -583,7 +617,7 @@ class InscriptionRepetiteur(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} - {self.cursus} répétiteur (expire {self.expires_at:%d/%m/%Y})"
+        return f"{self.user} - {self.cursus} répétiteur ({_du_au(self)})"
 
     @property
     def is_active(self):
@@ -591,9 +625,9 @@ class InscriptionRepetiteur(models.Model):
 
     def extend(self, duration_days):
         """Voir Subscription.extend - même règle."""
-        base = self.expires_at if self.is_active else timezone.now()
+        base = _debut_de_prolongation(self)
         self.expires_at = base + timezone.timedelta(days=duration_days)
-        self.save(update_fields=["expires_at", "updated_at"])
+        self.save(update_fields=["started_at", "expires_at", "updated_at"])
 
 
 # Décision du 2026-08-22 : la récompense de parrainage n'étend plus l'abonnement du
