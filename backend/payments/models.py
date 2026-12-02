@@ -137,12 +137,27 @@ class TransactionManager(models.Manager):
 
 
 class Transaction(models.Model):
-    """Une tentative de paiement Mobile Money : achat/renouvellement d'un Plan d'abonnement ou d'un add-on."""
+    """
+    Une tentative de paiement Mobile Money : achat/renouvellement d'un Plan d'abonnement ou d'un add-on, ou achat de mois
+    offerts (`est_cadeau`, voir payments.cadeaux) : l'enfant n'est alors pas connu au paiement, et la confirmation émet
+    un code au lieu d'ouvrir un accès.
+    """
 
     user = models.ForeignKey("users.User", on_delete=models.PROTECT, related_name="transactions")
     profil = models.ForeignKey(
-        "users.Profil", on_delete=models.PROTECT, related_name="transactions",
-        help_text="L'enfant pour qui cet achat est fait - voir payments.views.initiate_payment.",
+        "users.Profil", null=True, blank=True, on_delete=models.PROTECT, related_name="transactions",
+        help_text=(
+            "L'enfant pour qui cet achat est fait - voir payments.views.initiate_payment. Vide seulement pour un "
+            "cadeau (`est_cadeau`) : l'enfant n'est connu qu'à l'activation du code."
+        ),
+    )
+    est_cadeau = models.BooleanField(
+        default=False,
+        help_text="Achat de mois offerts : la confirmation émet un code cadeau (voir payments.cadeaux) au lieu d'ouvrir un accès.",
+    )
+    message_cadeau = models.CharField(
+        max_length=140, blank=True,
+        help_text="Le mot facultatif de l'acheteur d'un cadeau, recopié sur le code à son émission.",
     )
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="transactions")
     subscription = models.ForeignKey(
@@ -204,6 +219,12 @@ class Transaction(models.Model):
         indexes = [
             models.Index(fields=["status"]),
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(est_cadeau=True) | models.Q(profil__isnull=False),
+                name="transaction_profil_sauf_cadeau",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.user} - {self.plan} - {self.amount} FCFA ({self.status})"
@@ -227,10 +248,11 @@ class Transaction(models.Model):
 
     def initiate(self):
         """Envoie la demande de collecte à l'agrégateur de la transaction et enregistre la référence retournée."""
+        objet = "Cadeau" if self.est_cadeau else "Abonnement"
         resultat = get_provider(self.provider).initier(
             montant=self.amount,
             telephone=self.phone_number,
-            description=f"Abonnement {self.plan.name}" + (f" - {self.mois} mois" if self.plan.est_au_mois else ""),
+            description=f"{objet} {self.plan.name}" + (f" - {self.mois} mois" if self.plan.est_au_mois else ""),
             reference_interne=self.external_reference,
         )
         self.provider_reference = resultat.reference_externe
@@ -267,6 +289,8 @@ class Transaction(models.Model):
         envoyé à un agrégateur (voir TransactionManager.creer_couverte_par_credit) - toujours
         appelé avec self.status déjà SUCCESSFUL.
         """
+        if self.est_cadeau:
+            return self._emettre_code_cadeau()
         with db_transaction.atomic():
             # select_for_update() : sérialise les appels concurrents sur CETTE ligne -
             # le deuxième appel bloque jusqu'à ce que le premier ait validé sa
@@ -330,6 +354,30 @@ class Transaction(models.Model):
             numero_payeur=self.phone_number,
             titre="Ton accès est actif", bouton=("Commencer à réviser", settings.FRONTEND_URL),
         )
+        return self
+
+    def _emettre_code_cadeau(self):
+        """
+        Confirmation d'un cadeau : émet son code (voir payments.cadeaux.emettre_code), une seule fois, sous le même
+        verrou de ligne que `_confirmer_succes` - un webhook et le sondage de la page qui confirment ensemble n'émettent
+        qu'un code. La commission du revendeur suit l'acheteur, au paiement, comme pour un abonnement. Aucun accès n'est
+        ouvert ici : il le sera à l'activation du code, sur le compte de l'enfant.
+        """
+        from revendeurs.services import enregistrer_commission_securise
+
+        from . import cadeaux
+
+        with db_transaction.atomic():
+            locked_qs = Transaction.objects.all()
+            if connection.features.has_select_for_update:
+                locked_qs = locked_qs.select_for_update()
+            locked = locked_qs.get(pk=self.pk)
+            if locked.codes_cadeaux.exists():
+                return self
+            code = cadeaux.emettre_code(locked)
+            enregistrer_commission_securise(self)
+
+        cadeaux.prevenir_acheteur_du_code(code)
         return self
 
 
@@ -449,7 +497,7 @@ def _notifier_utilisateur(phone_number, message):
     get_sms_backend().send(phone_number, message)
 
 
-def _courriel_de_paiement(user, message, *, titre, bouton=None):
+def _courriel_de_paiement(user, message, *, titre, bouton=None, raison=None):
     """Le reçu par e-mail : le texte du SMS, sans son préfixe « Edukora : » (le bandeau porte déjà le nom), dans le
     gabarit commun (voir edtech_cm.courriel)."""
     texte = message.removeprefix("Edukora : ")
@@ -458,11 +506,13 @@ def _courriel_de_paiement(user, message, *, titre, bouton=None):
     return courriel.Courriel(
         courriel.FR, salutation=courriel.salutation(user), titre=titre, apercu=texte,
         bouton=bouton or (f"Ouvrir {settings.SITE_NAME}", settings.FRONTEND_URL),
-        raison=f"Tu reçois ce message pour suivre un paiement fait depuis ton compte {settings.SITE_NAME}.",
+        raison=raison or f"Tu reçois ce message pour suivre un paiement fait depuis ton compte {settings.SITE_NAME}.",
     ).paragraphe(texte)
 
 
-def _prevenir_du_paiement(user, message, *, numero_payeur="", titre="Ton paiement", bouton=None):
+def _prevenir_du_paiement(
+    user, message, *, numero_payeur="", titre="Ton paiement", bouton=None, sujet=None, raison=None,
+):
     """
     Prévient le payeur d'une étape de son paiement (déclaration reçue, validée, rejetée, paiement confirmé).
 
@@ -482,9 +532,9 @@ def _prevenir_du_paiement(user, message, *, numero_payeur="", titre="Ton paiemen
             logger.exception("SMS de paiement non envoyé au compte %s", user.pk)
     if user.email and getattr(user, "email_verified", False):
         try:
-            recu = _courriel_de_paiement(user, message, titre=titre, bouton=bouton)
+            recu = _courriel_de_paiement(user, message, titre=titre, bouton=bouton, raison=raison)
             email = EmailMultiAlternatives(
-                f"Ton paiement {settings.SITE_NAME}", recu.texte(), None, [user.email],
+                sujet or f"Ton paiement {settings.SITE_NAME}", recu.texte(), None, [user.email],
                 reply_to=[settings.SUPPORT_EMAIL],
             )
             email.attach_alternative(recu.html(), "text/html")
@@ -719,3 +769,101 @@ class ManualPayment(models.Model):
             ),
         )
         return locked
+
+
+class StatutCodeCadeau(models.TextChoices):
+    """Déduit, jamais stocké (voir CodeCadeau.statut)."""
+
+    A_ACTIVER = "a_activer", "À activer"
+    ACTIVE = "active", "Activé"
+    EXPIRE = "expire", "Expiré"
+    REMPLACE = "remplace", "Remplacé par un nouveau code"
+    ANNULE = "annule", "Annulé"
+
+
+class CodeCadeau(models.Model):
+    """
+    Des mois d'abonnement offerts (voir docs-offrir/CAHIER-DES-CHARGES.md et payments.cadeaux) : un proche paie, reçoit
+    ce code et le transmet ; la famille l'active sur le compte de l'élève.
+
+    Un achat (`transaction`) a un code, deux au plus : le second remplace un premier expiré sans activation (`remplace`),
+    une seule fois. Le code est au porteur : quiconque le détient peut l'activer, d'où sa lecture publique minimale.
+    """
+
+    code = models.CharField(
+        max_length=8, unique=True,
+        help_text="8 signes sans ambiguïté (ni 0/O, ni 1/I/L), affichés XXXX-XXXX (voir payments.cadeaux).",
+    )
+    transaction = models.ForeignKey(Transaction, on_delete=models.PROTECT, related_name="codes_cadeaux")
+    acheteur = models.ForeignKey("users.User", on_delete=models.PROTECT, related_name="cadeaux_offerts")
+    plan = models.ForeignKey(
+        Plan, on_delete=models.PROTECT, related_name="codes_cadeaux",
+        help_text="Le plan au mois acheté (examen et série choisis par l'acheteur).",
+    )
+    mois = models.PositiveSmallIntegerField(help_text="Mois offerts, 30 jours chacun.")
+    message = models.CharField(max_length=140, blank=True, help_text="Le mot facultatif de l'acheteur, montré à l'activation.")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    expire_le = models.DateTimeField(help_text="Sept jours après le paiement confirmé, ou après la demande d'un nouveau code.")
+    remplace = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="remplacant",
+        help_text="Le code expiré que celui-ci remplace. Un code qui en remplace déjà un n'ouvre plus ce droit.",
+    )
+    rappel_envoye_le = models.DateTimeField(
+        null=True, blank=True, help_text="Rappel à l'acheteur d'un code pas encore activé (voir cadeaux.rappeler_codes_a_activer).",
+    )
+
+    active_le = models.DateTimeField(null=True, blank=True)
+    beneficiaire = models.ForeignKey(
+        "users.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="cadeaux_recus",
+    )
+    profil = models.ForeignKey(
+        "users.Profil", null=True, blank=True, on_delete=models.SET_NULL, related_name="cadeaux_recus",
+    )
+    plan_active = models.ForeignKey(
+        Plan, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+        help_text="Le plan réellement activé : celui de l'achat, ou une autre série du même examen choisie par la famille.",
+    )
+    subscription = models.ForeignKey(
+        Subscription, null=True, blank=True, on_delete=models.SET_NULL, related_name="codes_cadeaux",
+    )
+
+    annule_le = models.DateTimeField(null=True, blank=True)
+    annule_par = models.ForeignKey(
+        "users.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+
+    class Meta:
+        ordering = ["-cree_le"]
+        verbose_name = "code cadeau"
+        verbose_name_plural = "codes cadeaux"
+
+    def __str__(self):
+        return f"{self.code_affiche} - {self.plan} ({self.mois} mois, {self.get_statut_display()})"
+
+    @property
+    def code_affiche(self):
+        return f"{self.code[:4]}-{self.code[4:]}"
+
+    def statut_a(self, maintenant=None):
+        maintenant = maintenant or timezone.now()
+        if self.annule_le:
+            return StatutCodeCadeau.ANNULE
+        if self.active_le:
+            return StatutCodeCadeau.ACTIVE
+        if CodeCadeau.objects.filter(remplace=self).exists() if self.pk else False:
+            return StatutCodeCadeau.REMPLACE
+        if self.expire_le <= maintenant:
+            return StatutCodeCadeau.EXPIRE
+        return StatutCodeCadeau.A_ACTIVER
+
+    @property
+    def statut(self):
+        return self.statut_a()
+
+    def get_statut_display(self):
+        return StatutCodeCadeau(self.statut).label
+
+    @property
+    def peut_renouveler(self):
+        """Expiré sans activation, et pas déjà un remplacement : l'acheteur peut en obtenir un nouveau, une seule fois."""
+        return self.statut == StatutCodeCadeau.EXPIRE and self.remplace_id is None

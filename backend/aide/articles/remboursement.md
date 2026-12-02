@@ -17,6 +17,10 @@ Tu peux regarder ce qui est gratuit, changer d'examen et lire les tarifs autant 
 
 C'est un cas à signaler au support : écris-nous sur WhatsApp au {{whatsapp}} avec ton code d'assistance et les SMS de ton opérateur. Voir [Contacter le support](/aide/contacter-le-support).
 
+## Un code cadeau
+
+Un code cadeau payé n'est pas remboursé, même s'il n'est jamais activé. S'il expire, tu peux obtenir un nouveau code une fois, sans repayer : voir [Offrir des mois, activer un code cadeau](/aide/offrir-des-mois).
+
 ## Si tu paies à la place d'un parent
 
 Fais-toi remettre la somme **avant** d'envoyer l'argent : {{site}} ne rembourse rien avant que le paiement soit vérifié et validé.

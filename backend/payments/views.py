@@ -140,10 +140,12 @@ def _corps_transaction(transaction, **en_plus):
     }
 
 
-def _demandes_en_attente(user):
-    """Les demandes du compte envoyées à l'agrégateur et encore validables sur le téléphone, la plus récente d'abord."""
+def _demandes_en_attente(user, *, cadeau=False):
+    """Les demandes du compte envoyées à l'agrégateur et encore validables sur le téléphone, la plus récente d'abord.
+    `cadeau` : celles d'un achat de mois offerts (voir payments.cadeaux), jamais mêlées à celles d'un abonnement - la
+    page d'abonnement ne doit pas reprendre l'attente d'un cadeau, ni l'inverse."""
     return Transaction.objects.filter(
-        user=user, status=StatutTransaction.PENDING,
+        user=user, status=StatutTransaction.PENDING, est_cadeau=cadeau,
         created_at__gte=timezone.now() - FENETRE_DEMANDE_EN_ATTENTE,
     ).exclude(provider_reference="").order_by("-created_at")
 
@@ -282,12 +284,18 @@ def check_payment_status(request, transaction_id):
                 status=503,
             )
 
-    return Response({
+    corps = {
         "status": transaction.status,
         "operator": transaction.operateur,
         "subscription_active": transaction.subscription.is_active if transaction.subscription else False,
         "inscription_inedite_active": transaction.inscription_inedite.is_active if transaction.inscription_inedite else False,
-    })
+    }
+    if transaction.est_cadeau:
+        # Un cadeau payé n'ouvre aucun accès : l'écran d'achat attend son code (voir payments.cadeaux).
+        from .views_cadeaux import corps_cadeau_de_la_transaction
+
+        corps["cadeau"] = corps_cadeau_de_la_transaction(transaction)
+    return Response(corps)
 
 
 @api_view(["GET"])
@@ -313,10 +321,11 @@ def list_my_transactions(request):
     """
     Les paiements automatiques confirmés du compte, pour « Mes paiements » : la page ne montrait que les
     transferts déclarés à la main, et qui payait par la demande sur son téléphone n'y retrouvait rien.
-    Les achats couverts en entier par un crédit (montant nul) n'y figurent pas : ce ne sont pas des paiements.
+    Les achats couverts en entier par un crédit (montant nul) n'y figurent pas : ce ne sont pas des paiements. Les
+    cadeaux non plus : la page les montre à part, avec leur code (voir payments.views_cadeaux.mes_cadeaux).
     """
     transactions = Transaction.objects.filter(
-        user=request.user, status=StatutTransaction.SUCCESSFUL, amount__gt=0,
+        user=request.user, status=StatutTransaction.SUCCESSFUL, amount__gt=0, est_cadeau=False,
     ).select_related("plan", "plan__cursus", "plan__cursus__country", "plan__cursus__series", "profil")
     return Response(TransactionSerializer(transactions, many=True).data)
 

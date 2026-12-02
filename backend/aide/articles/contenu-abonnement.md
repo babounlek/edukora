@@ -36,6 +36,10 @@ Il n'y en a pas : le paiement n'est jamais prélevé automatiquement. Quand ton 
 
 La date de début et la date de fin de ton accès sont écrites dans [Mes accès](/mes-acces), et dans chaque message qui en parle : le reçu de paiement, les rappels avant la fin.
 
+## Des mois offerts
+
+Quelqu'un peut aussi t'offrir des mois avec un **code cadeau** : ils ouvrent le même accès complet et s'ajoutent à la suite de ceux en cours. Voir [Offrir des mois, activer un code cadeau](/aide/offrir-des-mois).
+
 ## Le prix
 
 Le prix est **par mois et par enfant**, le même pour tous les examens. Chaque enfant d'une même famille paie le même prix. Il est sur la page [Prix](/tarifs), qui affiche aussi les offres en cours avec leur date de fin.

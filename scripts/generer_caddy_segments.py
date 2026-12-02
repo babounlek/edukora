@@ -114,7 +114,12 @@ def appliquer(contenu, bloc, debut=DEBUT, fin=FIN, repere="    handle_path /stat
 def main():
     donnees = json.loads(JSON_SEGMENTS.read_text(encoding="utf-8"))
     with open(CADDYFILE, encoding="utf-8", newline="") as f:
-        contenu = f.read()
+        brut = f.read()
+    # Sous Windows, git (core.autocrlf) extrait le Caddyfile en CRLF : les balises suivies d'un retour chariot n'étaient
+    # plus reconnues et chaque passage AJOUTAIT un second bloc au lieu de remplacer le premier (2026-12-02). Le travail se
+    # fait en LF ; les fins de ligne du fichier sont rendues telles quelles à l'écriture.
+    crlf = "\r\n" in brut
+    contenu = brut.replace("\r\n", "\n")
     attendu = appliquer(contenu, generer(donnees))
     attendu = appliquer(attendu, generer_routes_connues(donnees), DEBUT_404, FIN_404, REPERE_404)
     if "--verifier" in sys.argv:
@@ -124,7 +129,7 @@ def main():
         print("Caddyfile à jour")
         return 0
     with open(CADDYFILE, "w", encoding="utf-8", newline="") as f:
-        f.write(attendu)
+        f.write(attendu.replace("\n", "\r\n") if crlf else attendu)
     print(f"{attendu.count('redir @seg_en_')} redirections écrites dans {CADDYFILE}")
     return 0
 

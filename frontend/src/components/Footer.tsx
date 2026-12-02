@@ -368,6 +368,7 @@ export function Footer() {
         <Colonne titre={t("ft.col_edukora")}>
           <Lien to="/a-propos">{t("ft.a_propos")}</Lien>
           <Lien to="/tarifs">{t("ft.prix")}</Lien>
+          <Lien to="/offrir">{t("ft.offrir")}</Lien>
           <Lien to="/devenir-revendeur">{t("cand.lien_compte")}</Lien>
           <Lien to="/aide">{t("ft.aide_centre")}</Lien>
           <button

@@ -116,6 +116,11 @@ class EventName(models.TextChoices):
     # l'équipe, ex. whatsapp-chaine), `campagne` éventuelle, `page` d'arrivée (le chemin, sans paramètres). Une fois par
     # lien cliqué ; jamais d'identifiant du visiteur. Les comptes créés ensuite portent User.provenance.
     ARRIVEE_PROVENANCE = "arrivee_provenance", "Arrivée par un lien marqué"
+    # Offrir des mois à un élève (voir payments.cadeaux) : la page d'achat ouverte (`cursus_id` s'il est connu) et la page
+    # d'un code ouverte par la famille (`statut` du code). Les achats et les activations se comptent sur CodeCadeau ;
+    # ces deux-là disent combien de personnes regardent sans aller au bout. Jamais le code, jamais d'identité.
+    OFFRIR_OUVERT = "offrir_ouvert", "Page « Offrir des mois » ouverte"
+    CADEAU_OUVERT = "cadeau_ouvert", "Page d'un code cadeau ouverte"
 
 
 class AnalyticsEvent(models.Model):

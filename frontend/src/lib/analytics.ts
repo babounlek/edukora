@@ -69,6 +69,9 @@ export type AnalyticsEventName =
   | "fiche_lien_clic"
   // Arrivée par un lien marqué (`source`, `campagne`, `page`) : voir lib/provenance.ts.
   | "arrivee_provenance"
+  // Offrir des mois : la page d'achat ouverte, la page d'un code ouverte (`statut`) - voir payments.cadeaux.
+  | "offrir_ouvert"
+  | "cadeau_ouvert"
 
 /**
  * Fire-and-forget : voir l'audit UX, reco 5.3. Ne doit jamais faire échouer ni

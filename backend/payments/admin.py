@@ -13,12 +13,15 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import cadeaux
 from .models import (
+    CodeCadeau,
     ManualPayment,
     ManualPaymentAlreadyReviewed,
     ManualPaymentRejectReason,
     ManualPaymentStatus,
     MobileMoneyAccount,
+    StatutCodeCadeau,
     Transaction,
 )
 
@@ -79,8 +82,8 @@ class StatutFilter(admin.SimpleListFilter):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ["user", "plan", "amount", "credit_applique", "status", "phone_number", "created_at"]
-    list_filter = ["status"]
+    list_display = ["user", "plan", "amount", "credit_applique", "status", "est_cadeau", "phone_number", "created_at"]
+    list_filter = ["status", "est_cadeau"]
     search_fields = ["user__phone_number", "provider", "provider_reference", "external_reference"]
     readonly_fields = ["external_reference", "provider", "provider_reference", "raw_response", "created_at", "updated_at"]
 
@@ -486,3 +489,77 @@ class ManualPaymentAdmin(admin.ModelAdmin):
             "repartition": list(repartition),
         }
         return super().changelist_view(request, extra_context=extra_context)
+
+
+class StatutCodeCadeauFilter(admin.SimpleListFilter):
+    """Le statut d'un code est déduit (voir CodeCadeau.statut) : filtré ici sur les champs qui le décident."""
+
+    title = "statut"
+    parameter_name = "statut"
+
+    def lookups(self, request, model_admin):
+        return StatutCodeCadeau.choices
+
+    def queryset(self, request, queryset):
+        maintenant = timezone.now()
+        valeur = self.value()
+        if valeur == StatutCodeCadeau.ANNULE:
+            return queryset.filter(annule_le__isnull=False)
+        if valeur == StatutCodeCadeau.ACTIVE:
+            return queryset.filter(annule_le__isnull=True, active_le__isnull=False)
+        libres = queryset.filter(annule_le__isnull=True, active_le__isnull=True)
+        if valeur == StatutCodeCadeau.REMPLACE:
+            return libres.filter(remplacant__isnull=False)
+        if valeur == StatutCodeCadeau.EXPIRE:
+            return libres.filter(remplacant__isnull=True, expire_le__lte=maintenant)
+        if valeur == StatutCodeCadeau.A_ACTIVER:
+            return libres.filter(remplacant__isnull=True, expire_le__gt=maintenant)
+        return queryset
+
+
+@admin.register(CodeCadeau)
+class CodeCadeauAdmin(admin.ModelAdmin):
+    """Les codes cadeaux (voir payments.cadeaux) : chercher par code, acheteur ou bénéficiaire ; annuler un code divulgué
+    ou en émettre un nouveau pour l'acheteur."""
+
+    list_display = ["code_affiche", "plan", "mois", "statut_affiche", "acheteur", "beneficiaire", "cree_le", "expire_le", "active_le"]
+    list_filter = [StatutCodeCadeauFilter, "plan__cursus__examen"]
+    search_fields = [
+        "code", "acheteur__phone_number", "acheteur__email", "beneficiaire__phone_number", "beneficiaire__email",
+        "transaction__phone_number",
+    ]
+    actions = ["annuler_selection", "remplacer_selection"]
+    readonly_fields = [
+        "code", "transaction", "acheteur", "plan", "mois", "message", "cree_le", "expire_le", "remplace",
+        "rappel_envoye_le", "active_le", "beneficiaire", "profil", "plan_active", "subscription", "annule_le",
+        "annule_par",
+    ]
+
+    def has_add_permission(self, request):
+        # Un code naît d'un paiement confirmé, jamais d'une saisie : sinon on offrirait des mois sans encaissement.
+        return False
+
+    @admin.display(description="Code", ordering="code")
+    def code_affiche(self, obj):
+        return obj.code_affiche
+
+    @admin.display(description="Statut")
+    def statut_affiche(self, obj):
+        return obj.get_statut_display()
+
+    @admin.action(description="Annuler les codes sélectionnés (code divulgué, fraude)", permissions=["change"])
+    def annuler_selection(self, request, queryset):
+        faits = sum(1 for code in queryset if cadeaux.annuler(code, admin_user=request.user))
+        self.message_user(request, f"{faits} code(s) annulé(s). Les codes déjà activés ne sont pas touchés.")
+
+    @admin.action(description="Émettre un nouveau code de 7 jours pour l'acheteur", permissions=["change"])
+    def remplacer_selection(self, request, queryset):
+        faits = 0
+        for code in queryset.select_related("transaction", "acheteur", "plan"):
+            if cadeaux.remplacer_par_l_equipe(code, admin_user=request.user) is not None:
+                faits += 1
+        self.message_user(
+            request,
+            f"{faits} nouveau(x) code(s) émis et envoyé(s) à l'acheteur. Un code activé ou déjà remplacé est ignoré.",
+            level=messages.SUCCESS if faits else messages.WARNING,
+        )

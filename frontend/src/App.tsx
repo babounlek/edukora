@@ -60,6 +60,8 @@ const MesCartesPage = lazy(() => import("@/pages/MesCartesPage").then((m) => ({ 
 const ReviserPage = lazy(() => import("@/pages/ReviserPage").then((m) => ({ default: m.ReviserPage })))
 const MesErreursPage = lazy(() => import("@/pages/MesErreursPage").then((m) => ({ default: m.MesErreursPage })))
 const MesPaiementsPage = lazy(() => import("@/pages/MesPaiementsPage").then((m) => ({ default: m.MesPaiementsPage })))
+const OffrirPage = lazy(() => import("@/pages/OffrirPage").then((m) => ({ default: m.OffrirPage })))
+const CadeauPage = lazy(() => import("@/pages/CadeauPage").then((m) => ({ default: m.CadeauPage })))
 const DevenirRevendeurPage = lazy(() => import("@/pages/DevenirRevendeurPage").then((m) => ({ default: m.DevenirRevendeurPage })))
 const EspaceRevendeurPage = lazy(() => import("@/pages/EspaceRevendeurPage").then((m) => ({ default: m.EspaceRevendeurPage })))
 const PrivacyPage = lazy(() => import("@/pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })))
@@ -206,6 +208,10 @@ function App({ basename = "" }: { basename?: string }) {
                       <Route path="/reussites" element={<Navigate to="/parcours" replace />} />
                       <Route path="/examens-blancs" element={<MesExamensBlancsPage />} />
                       <Route path="/mes-paiements" element={<MesPaiementsPage />} />
+                      {/* Offrir des mois à un élève (cahier des charges : docs-offrir/) : l'achat d'un code, puis son activation. */}
+                      <Route path="/offrir" element={<OffrirPage />} />
+                      <Route path="/cadeau" element={<CadeauPage />} />
+                      <Route path="/cadeau/:code" element={<CadeauPage />} />
                       <Route path="/espace-revendeur" element={<EspaceRevendeurPage />} />
                       <Route path="/devenir-revendeur" element={<DevenirRevendeurPage />} />
                       <Route path="/quiz" element={<QuizStartPage />} />

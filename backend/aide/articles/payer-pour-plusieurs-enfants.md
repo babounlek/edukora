@@ -20,6 +20,10 @@ Chaque enfant paie **le même prix par mois** : il n'y a pas de réduction pour 
 
 Dans [Mes accès](/mes-acces), chaque enfant est marqué « Abonné » ou « À payer ». Le bouton « Payer l'abonnement » de l'enfant concerné te mène au paiement : voir [Comment payer](/aide/comment-payer).
 
+## Pour un élève qui n'est pas de ta famille
+
+Un filleul, une nièce, l'enfant d'un ami : tu n'as pas à l'ajouter à ton compte. Offre-lui des mois avec un code cadeau, qu'il active sur son propre compte : voir [Offrir des mois, activer un code cadeau](/aide/offrir-des-mois).
+
 ## Protéger les profils
 
 Pour que chaque enfant n'ouvre pas le profil des autres, voir [Profils et code parent](/aide/profils-et-code-parent).

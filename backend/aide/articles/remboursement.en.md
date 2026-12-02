@@ -15,6 +15,10 @@ You can look at what is free, change exam and read the pricing as much as you li
 
 Report it to support: write to us on WhatsApp at {{whatsapp}} with your support code and your operator's SMS. See [Contacting support](/aide/contacter-le-support).
 
+## A gift code
+
+A paid gift code is not refunded, even if it is never activated. If it expires, you can get a new code once, without paying again: see [Give months, activate a gift code](/aide/offrir-des-mois).
+
 ## If you pay on behalf of a parent
 
 Get the money from them **before** sending it: {{site}} refunds nothing until the payment has been verified and validated.

@@ -73,7 +73,8 @@ class CoherenceDesCopiesTests(SimpleTestCase):
         generateur = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(generateur)
         with open(CADDYFILE, encoding="utf-8", newline="") as f:
-            contenu = f.read()
+            # Extrait en CRLF sous Windows (core.autocrlf) : le générateur travaille en LF, la comparaison aussi.
+            contenu = f.read().replace("\r\n", "\n")
         donnees = json.loads(JSON_FRONTEND.read_text(encoding="utf-8"))
         self.assertEqual(
             generateur.appliquer(contenu, generateur.generer(donnees)), contenu,

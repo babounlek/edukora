@@ -293,10 +293,13 @@ def _a_deja_paye(user):
 def paiement_a_reprendre(user, maintenant=None):
     """La dernière tentative de paiement de l'élève si elle n'a pas abouti, il n'a rien payé
     d'autre et elle est assez récente pour valoir un rappel - sinon None. Source unique des
-    relances par e-mail ET de la bannière « reprendre mon paiement » de l'application."""
+    relances par e-mail ET de la bannière « reprendre mon paiement » de l'application. Jamais un achat de mois
+    offerts : sa reprise ne se fait pas sur la page d'abonnement (voir payments.cadeaux)."""
     maintenant = maintenant or timezone.now()
     derniere = (
-        Transaction.objects.filter(user=user, created_at__gte=maintenant - FENETRE_RELANCE_PAIEMENT)
+        Transaction.objects.filter(
+            user=user, est_cadeau=False, created_at__gte=maintenant - FENETRE_RELANCE_PAIEMENT,
+        )
         .select_related("plan__cursus").order_by("-created_at").first()
     )
     if derniere is None or derniere.status == StatutTransaction.SUCCESSFUL:

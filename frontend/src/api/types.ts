@@ -1114,6 +1114,73 @@ export interface PaymentStatusResponse {
   status: TransactionStatus
   subscription_active: boolean
   operator?: MobileMoneyOperator | ""
+  /** Un achat de mois offerts : son code une fois le paiement confirmé (voir payments.views_cadeaux), sinon null. */
+  cadeau?: CodeCadeau | null
+}
+
+/** Statut d'un code cadeau, déduit côté serveur (voir payments.models.StatutCodeCadeau). */
+export type StatutCodeCadeau = "a_activer" | "active" | "expire" | "remplace" | "annule"
+
+/** Un code cadeau tel que son acheteur le voit (voir payments.views_cadeaux._corps_code). */
+export interface CodeCadeau {
+  id: number
+  /** « ABCD-EFGH ». */
+  code: string
+  /** L'adresse à transmettre : la page /cadeau/<code>. */
+  lien: string
+  statut: StatutCodeCadeau
+  cursus: Cursus
+  mois: number
+  message: string
+  cree_le: string
+  expire_le: string
+  active_le: string | null
+  /** Ce code remplace un premier code expiré : il ne pourra plus être remplacé. */
+  est_remplacement: boolean
+  peut_renouveler: boolean
+  /** Présent dans « Mes cadeaux » : le montant payé. */
+  montant?: number
+}
+
+/** Des mois offerts activés sur ce compte. */
+export interface CadeauRecu {
+  id: number
+  cursus: Cursus
+  mois: number
+  message: string
+  active_le: string
+  profil: { id: number; prenom: string } | null
+  periode_debut: string | null
+  periode_fin: string | null
+}
+
+export interface MesCadeaux {
+  offerts: CodeCadeau[]
+  recus: CadeauRecu[]
+  /** Combien de codes à activer un acheteur peut avoir à la fois. */
+  limite: number
+}
+
+/** Lecture publique d'un code (page /cadeau/<code>) : le détail seulement pour un code à activer. */
+export interface CadeauConsulte {
+  statut: StatutCodeCadeau
+  code: string
+  cursus?: Cursus
+  plan_id?: number
+  mois?: number
+  expire_le?: string
+  message?: string
+  /** Les séries qui peuvent recevoir ce code (même examen), celle de l'achat en premier. */
+  series?: { plan_id: number; cursus: Cursus }[]
+}
+
+export interface ActivationCadeau {
+  statut: "active"
+  cursus: Cursus
+  mois: number
+  profil: { id: number; prenom: string }
+  periode_debut: string | null
+  periode_fin: string | null
 }
 
 /** Voir payments.views.payment_en_cours : la demande encore en attente du compte, pour reprendre l'attente. */

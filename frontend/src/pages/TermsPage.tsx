@@ -10,7 +10,7 @@ import { texteRiche } from "@/lib/texteRiche"
 
 // Date de la dernière révision de fond de ces conditions - jamais « aujourd'hui » : une date
 // qui change toute seule laisserait croire à une mise à jour qui n'a pas eu lieu.
-const MISE_A_JOUR = "2026-11-26"
+const MISE_A_JOUR = "2026-12-02"
 
 // Construites au rendu (et non au chargement du module) pour suivre la langue courante.
 function sections(): SectionLegale[] {
@@ -72,6 +72,21 @@ function sections(): SectionLegale[] {
         <>
           <p>{t("cgu.paiement1", { delai: delaiVerificationPaiementAffiche() })}</p>
           <p className="mt-3">{t("cgu.paiement2")}</p>
+        </>
+      ),
+    },
+    {
+      id: "mois-offerts",
+      titre: t("cgu.cadeau_titre"),
+      contenu: (
+        <>
+          <p>{texteRiche(t("cgu.cadeau1"))}</p>
+          <ListeLegale>
+            <PuceLegale>{texteRiche(t("cgu.cadeau_validite"))}</PuceLegale>
+            <PuceLegale>{texteRiche(t("cgu.cadeau_porteur"))}</PuceLegale>
+            <PuceLegale>{texteRiche(t("cgu.cadeau_serie"))}</PuceLegale>
+          </ListeLegale>
+          <p className="mt-3">{texteRiche(t("cgu.cadeau_remboursement"))}</p>
         </>
       ),
     },

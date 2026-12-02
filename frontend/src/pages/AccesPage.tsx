@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { AideContextuelle, BoutonAide } from "@/components/guides/AideContextuelle"
 import { toast } from "sonner"
-import { ArrowRight, BookOpen, CalendarClock, Check, ChevronDown, CircleAlert, Loader2, Lock, Pencil, Plus, ShieldCheck, Sparkles, UserPlus } from "lucide-react"
+import { ArrowRight, BookOpen, CalendarClock, Check, ChevronDown, CircleAlert, Gift, Loader2, Lock, Pencil, Plus, ShieldCheck, Sparkles, Ticket, UserPlus } from "lucide-react"
 
 import {
   createProfil,
@@ -587,6 +587,22 @@ export function AccesPage() {
         {charge && !user?.session_restreinte && !verrouille && (
           <div className="mt-5">
             <AjouterEnfant onCreated={ajouterProfil} />
+          </div>
+        )}
+
+        {/* Les mois offerts : activer un code reçu (l'enfant aussi, en session à lui) et, pour qui paie, en offrir. */}
+        {charge && (
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-border/60 pt-4 text-sm">
+            <Link to="/cadeau" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline sm:min-h-0">
+              <Ticket className="size-4" aria-hidden="true" />
+              {t("ac.code_cadeau")}
+            </Link>
+            {!user?.session_restreinte && (
+              <Link to="/offrir" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline sm:min-h-0">
+                <Gift className="size-4" aria-hidden="true" />
+                {t("ac.offrir")}
+              </Link>
+            )}
           </div>
         )}
       </Section>

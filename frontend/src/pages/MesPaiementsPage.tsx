@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom"
 import { AideContextuelle, BoutonAide } from "@/components/guides/AideContextuelle"
 import { ArrowRight, Check, CheckCircle2, Clock, Copy, RefreshCw, XCircle, type LucideIcon } from "lucide-react"
 
-import { listMyManualPayments, listMyTransactions, listProfils } from "@/api/endpoints"
-import type { ManualPayment, ManualPaymentStatus, MobileMoneyOperator, PaiementConfirme } from "@/api/types"
+import { listMesCadeaux, listMyManualPayments, listMyTransactions, listProfils } from "@/api/endpoints"
+import type { ManualPayment, ManualPaymentStatus, MesCadeaux, MobileMoneyOperator, PaiementConfirme } from "@/api/types"
 import { useAuth } from "@/context/AuthContext"
 import { useCountry } from "@/context/CountryContext"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { catalogueHomePath } from "@/lib/countryPath"
 import { LienAide } from "@/components/aide/LienAide"
 import { InviteAvis } from "@/components/InviteAvis"
+import { SectionCadeaux } from "@/components/MesCadeaux"
 import { useSeo } from "@/lib/seo"
 import { cn, formatAmount } from "@/lib/utils"
 import { delaiVerificationPaiementAffiche } from "@/lib/delaiVerificationPaiement"
@@ -81,12 +82,16 @@ export function MesPaiementsPage() {
   // Plusieurs enfants sur le compte : chaque ligne dit pour lequel elle est. Un compte à un seul profil n'a pas à lire
   // son propre prénom sur chaque paiement.
   const [plusieursProfils, setPlusieursProfils] = useState(false)
+  // Les mois offerts (codes achetés depuis ce compte) et reçus : leur propre section, absente sans cadeau.
+  const [cadeaux, setCadeaux] = useState<MesCadeaux | null>(null)
+  const aDesCadeaux = cadeaux !== null && (cadeaux.offerts.length > 0 || cadeaux.recus.length > 0)
 
   const charger = useCallback(() => {
     setErreur(false)
     setPayments(null)
     listMyManualPayments().then(setPayments).catch(() => setErreur(true))
     listMyTransactions().then(setDirects).catch(() => setDirects([]))
+    listMesCadeaux().then(setCadeaux).catch(() => setCadeaux(null))
     listProfils().then((profils) => setPlusieursProfils(profils.length > 1)).catch(() => {
       // Simple confort d'affichage : sans lui, le prénom ne s'affiche que si les paiements en nomment plusieurs.
     })
@@ -134,7 +139,9 @@ export function MesPaiementsPage() {
         </section>
       )}
 
-      {directs.length > 0 && payments !== null && payments.length > 0 && (
+      {cadeaux && <SectionCadeaux cadeaux={cadeaux} montrerEnfant={plusieursProfils} onChange={setCadeaux} />}
+
+      {(directs.length > 0 || aDesCadeaux) && payments !== null && payments.length > 0 && (
         <h2 className="mb-3 text-sm font-semibold text-foreground/80">{t("pm.declares_titre")}</h2>
       )}
 
@@ -155,7 +162,7 @@ export function MesPaiementsPage() {
           <Skeleton className="h-28 rounded-2xl" />
           <Skeleton className="h-28 rounded-2xl" />
         </div>
-      ) : payments.length === 0 && directs.length > 0 ? null : payments.length === 0 ? (
+      ) : payments.length === 0 && (directs.length > 0 || aDesCadeaux) ? null : payments.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
           <p className="font-display text-lg font-semibold">{t("pm.vide")}</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted-foreground">

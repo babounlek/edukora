@@ -55,6 +55,10 @@ import type {
   PaiementConfirme,
   PaiementEnCours,
   PaymentInitiateResponse,
+  ActivationCadeau,
+  CadeauConsulte,
+  CodeCadeau,
+  MesCadeaux,
   PaymentStatusResponse,
   Plan,
   RattachementRevendeur,
@@ -648,6 +652,38 @@ export function initiatePayment({ planId, phoneNumber, profilId, mois, nouvelleD
   return apiRequest<PaymentInitiateResponse>("/payments/initiate/", {
     method: "POST",
     body: { plan_id: planId, phone_number: phoneNumber, profil_id: profilId, mois, nouvelle_demande: nouvelleDemande || undefined },
+  })
+}
+
+/** Offrir des mois à un élève : le paiement CamPay d'un cadeau (voir payments.views_cadeaux.acheter_cadeau). */
+export function acheterCadeau({
+  planId, mois, phoneNumber, message, nouvelleDemande,
+}: { planId: number; mois: number; phoneNumber: string; message: string; nouvelleDemande?: boolean }) {
+  return apiRequest<PaymentInitiateResponse>("/payments/cadeaux/acheter/", {
+    method: "POST",
+    body: { plan_id: planId, mois, phone_number: phoneNumber, message, nouvelle_demande: nouvelleDemande || undefined },
+  })
+}
+
+/** Les cadeaux offerts depuis ce compte et les mois reçus sur ce compte. */
+export function listMesCadeaux() {
+  return apiRequest<MesCadeaux>("/payments/cadeaux/mine/")
+}
+
+/** Un nouveau code de sept jours pour un code expiré sans activation (une seule fois). */
+export function demanderNouveauCodeCadeau(codeId: number) {
+  return apiRequest<CodeCadeau>(`/payments/cadeaux/${codeId}/nouveau-code/`, { method: "POST" })
+}
+
+/** Lecture publique d'un code : la page /cadeau/<code> s'ouvre avant toute connexion. */
+export function consulterCadeau(code: string) {
+  return apiRequest<CadeauConsulte>(`/payments/cadeaux/consulter/${encodeURIComponent(code)}/`, { auth: false })
+}
+
+export function activerCadeau({ code, profilId, planId }: { code: string; profilId?: number; planId?: number }) {
+  return apiRequest<ActivationCadeau>("/payments/cadeaux/activer/", {
+    method: "POST",
+    body: { code, profil_id: profilId, plan_id: planId },
   })
 }
 

@@ -34,6 +34,10 @@ There is none: nothing is ever charged automatically. When your access ends, you
 
 The start date and end date of your access are shown in [My access](/mes-acces), and in every message about it: the payment receipt and the reminders before it ends.
 
+## Gifted months
+
+Someone can also give you months with a **gift code**: they open the same full access and are added after the current ones. See [Give months, activate a gift code](/aide/offrir-des-mois).
+
 ## The price
 
 The price is **per month and per child**, the same for every exam. Every child in the same family pays the same price. It is on the [Pricing](/tarifs) page, which also shows current offers with their end date.
