@@ -2524,10 +2524,10 @@ def _coefficient_par_subject(cursus):
       de série, ou dont le code n'est pas celui du cursus, reste écartée : il reste
       presque toujours une épreuve à valeur simple, et à défaut le coefficient par
       défaut s'applique.
-    - Seules les épreuves des COEFFICIENT_FENETRE_ANNEES dernières années de la
-      matière comptent : les coefficients changent avec les réformes (Maths BAC C : 4
-      jusqu'en 1995, 5 de 2001 à 2019, 7 depuis 2022) et trente ans de sujets
-      anciens ne doivent pas décider de ce qui pèse AUJOURD'HUI.
+    - Seules les COEFFICIENT_SESSIONS_RECENTES dernières sessions de la matière
+      comptent : les coefficients changent avec les réformes (Maths BAC C : 4 jusqu'en
+      1995, 5 de 2001 à 2019, 7 depuis 2022) et les sujets anciens ne doivent pas
+      décider de ce qui pèse AUJOURD'HUI.
 
     Valeur dominante (la plus fréquente) et non moyenne : une transcription erronée
     isolée ne doit pas décaler le coefficient de toute une matière. Départage par la
@@ -2560,16 +2560,20 @@ def coefficients_par_cursus(cursus_liste):
     for cursus_id, par_matiere in lignes.items():
         dominants = resultat.setdefault(cursus_id, {})
         for subject_id, paires in par_matiere.items():
-            recent = max(annee for annee, _ in paires) - COEFFICIENT_FENETRE_ANNEES
-            compteur = Counter(valeur for annee, valeur in paires if annee >= recent)
+            sessions = sorted({annee for annee, _ in paires}, reverse=True)[:COEFFICIENT_SESSIONS_RECENTES]
+            compteur = Counter(valeur for annee, valeur in paires if annee in sessions)
             dominants[subject_id] = max(compteur.most_common(), key=lambda paire: (paire[1], paire[0]))[0]
     return resultat
 
 
 # Les coefficients d'une matière changent avec les réformes : on ne regarde que ses
-# sujets des dix dernières années (comptées depuis son sujet le plus récent, pour
-# qu'une matière dont le dernier sujet date de 2019 garde une valeur).
-COEFFICIENT_FENETRE_ANNEES = 10
+# trois dernières sessions (années de sujets), comptées depuis son sujet le plus
+# récent pour qu'une matière dont le dernier sujet date de 2019 garde une valeur.
+# Trois et non dix ans : sur dix ans, la Littérature du Probatoire sortait à 4 (sujets
+# 2015-2019) alors qu'elle est à 2 depuis 2021, la SVT du BAC D à 5 au lieu de 4, la
+# Chimie du BAC C/D à 2 au lieu de 1,5. Trois sessions suffisent encore à absorber
+# une transcription erronée isolée (valeur dominante, voir ci-dessus).
+COEFFICIENT_SESSIONS_RECENTES = 3
 
 _NOMBRE = r"\d+(?:[.,]\d+)?"
 _CODES = r"(?:séries?\s+)?[A-Za-z][A-Za-z0-9]*(?:\s*(?:,|/|-|\bet\b)\s*[A-Za-z][A-Za-z0-9]*)*"

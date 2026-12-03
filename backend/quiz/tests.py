@@ -4101,9 +4101,21 @@ class PrioriteMatiereTests(TestCase):
 
         self.assertEqual(_coefficient_par_subject(self.cursus)[self.fort_coef.id], 7.0)
 
+    def test_une_reforme_recente_lemporte_sur_des_sujets_anciens_plus_nombreux(self):
+        # Littérature du Probatoire C/D/E/TI, données réelles : 4 sur les sujets de
+        # 2015 à 2019, 1 en 2020, 2 depuis 2021. Sur dix ans, les quatre sujets à 4
+        # l'emportaient et la séance du jour annonçait à l'élève "coefficient 4".
+        for annee in (2015, 2016, 2018, 2019):
+            self._epreuve(self.fort_coef, "4", annee=annee)
+        self._epreuve(self.fort_coef, "1", annee=2020)
+        for annee in (2021, 2022, 2024):
+            self._epreuve(self.fort_coef, "2", annee=annee)
+
+        self.assertEqual(_coefficient_par_subject(self.cursus)[self.fort_coef.id], 2.0)
+
     def test_une_matiere_sans_sujet_recent_garde_sa_derniere_valeur(self):
-        # La fenêtre se compte depuis le sujet le plus récent DE LA MATIÈRE : une matière
-        # dont le dernier sujet date de 2012 ne disparaît pas.
+        # Les dernières sessions se comptent depuis le sujet le plus récent DE LA
+        # MATIÈRE : une matière dont le dernier sujet date de 2012 ne disparaît pas.
         for annee in (2010, 2011, 2012):
             self._epreuve(self.faible_coef, "3", annee=annee)
 
