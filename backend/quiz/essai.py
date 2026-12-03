@@ -29,7 +29,7 @@ from catalog.models import Cursus, Examen, Lesson, Origine, StatutContenu, Subje
 
 from .models import CompetenceItem, ModeQuiz, ResultatDeclare
 from .gratuits import themes_gratuits_par_matiere
-from .services import _items_eligibles, ordonner_pour_jouer, perimetre_est_vitrine
+from .services import _items_eligibles, coefficients_par_cursus, ordonner_pour_jouer, perimetre_est_vitrine
 from .views import _competence_item_corrige, _cursus_display
 
 # Même ordre pédagogique que le frontend (lib/cursus.ts, EXAMEN_ORDER) : collège, intermédiaire, lycée, puis le GCE.
@@ -140,6 +140,7 @@ def liste_essais(request):
     matieres = {s.id: s for s in Subject.objects.filter(id__in={c[1] for c in complets})}
     themes = {t.id: t for t in Tag.objects.filter(id__in={c[2] for c in complets})}
     occurrences, totaux = _frequences_officielles(complets) if complets else ({}, {})
+    coefficients = coefficients_par_cursus(cursus.values()) if complets else {}
 
     essais = [
         {
@@ -150,6 +151,10 @@ def liste_essais(request):
             "theme": t, "theme_name": themes[t].name, "nb_questions": n,
             # Voir _frequences_officielles : 0 quand le thème n'est tombé dans aucune épreuve officielle de la matière.
             "nb_epreuves": occurrences.get((c, s, t), 0), "nb_epreuves_matiere": totaux.get((c, s), 0),
+            # Le coefficient de la matière à cet examen (None : inconnu) : la carte « première séance » commence par la
+            # matière qui pèse le plus. Elle commençait par les mathématiques partout, y compris au BAC A où la
+            # Philosophie compte double (test élève Terminale A, 2026-12-03).
+            "coefficient": coefficients.get(c, {}).get(s),
         }
         for c, s, t, n in complets
     ]

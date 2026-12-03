@@ -37,6 +37,16 @@ interface MatierePourAnneau {
 }
 
 /**
+ * Miroir de quiz.services.COEFFICIENT_PAR_DEFAUT (backend) : le coefficient retenu pour une matière dont aucune épreuve
+ * n'en porte de lisible, ni favorisée ni pénalisée.
+ */
+export const COEFFICIENT_PAR_DEFAUT = 2
+
+export function coefficientOuDefaut(coefficient: number | null | undefined): number {
+  return coefficient ?? COEFFICIENT_PAR_DEFAUT
+}
+
+/**
  * L'anneau de préparation, le même sur l'accueil et sur « Ma progression » : le même élève y lisait 43 d'un côté et 1 de
  * l'autre, l'un comptant les thèmes travaillés et l'autre les maîtrisés (audit du 2026-11-25).
  *

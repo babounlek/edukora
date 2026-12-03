@@ -1596,6 +1596,10 @@ def resume_parcours(profil, cursus):
             "subject_label": subject.label,
             "total": len(savoirs),
             **compteurs,
+            # Le coefficient transcrit des épreuves (None : inconnu). « Tes 2 matières où il y a le plus à faire »
+            # (frontend OuJenSuis) s'en sert : au volume seul, une élève de BAC A se voyait proposer Maths et
+            # Informatique (coefficient 2) avant la Philosophie (4) - test élève Terminale A, 2026-12-03.
+            "coefficient": coefficients.get(subject.id),
             "poids_total": round(poids_total, 3),
             "poids_maitrise": round(poids_maitrise, 3),
         })
@@ -2529,23 +2533,36 @@ def _coefficient_par_subject(cursus):
     isolée ne doit pas décaler le coefficient de toute une matière. Départage par la
     plus grande valeur, pour que le résultat ne dépende jamais de l'ordre des lignes.
     """
-    serie = getattr(getattr(cursus, "series", None), "code", None)
-    lignes = defaultdict(list)  # subject_id -> [(année, valeur)]
-    for subject_id, brut, annee in (
-        Lesson.objects.filter(statut=StatutContenu.VALIDE, cursus=cursus)
-        .exclude(coefficient="")
-        .exclude(nature_epreuve="PRATIQUE")
-        .values_list("subject_id", "coefficient", "year")
+    return coefficients_par_cursus([cursus]).get(cursus.id, {})
+
+
+def coefficients_par_cursus(cursus_liste):
+    """
+    {cursus_id: {subject_id: coefficient}} pour plusieurs examens en UNE requête, avec la règle de
+    _coefficient_par_subject. Pour les listes qui couvrent tous les examens à la fois (les essais gratuits de
+    l'accueil visiteur) : une requête par examen y coûtait une quinzaine d'allers-retours par visite.
+    """
+    series = {c.id: getattr(getattr(c, "series", None), "code", None) for c in cursus_liste}
+    lignes = defaultdict(lambda: defaultdict(list))  # cursus_id -> subject_id -> [(année, valeur)]
+    for cursus_id, subject_id, brut, annee in (
+        Lesson.cursus.through.objects.filter(
+            cursus_id__in=series, lesson__statut=StatutContenu.VALIDE,
+        )
+        .exclude(lesson__coefficient="")
+        .exclude(lesson__nature_epreuve="PRATIQUE")
+        .values_list("cursus_id", "lesson__subject_id", "lesson__coefficient", "lesson__year")
     ):
-        valeur = _coefficient_de_la_serie(brut, serie)
+        valeur = _coefficient_de_la_serie(brut, series[cursus_id])
         if valeur is not None:
-            lignes[subject_id].append((annee or 0, valeur))
+            lignes[cursus_id][subject_id].append((annee or 0, valeur))
 
     resultat = {}
-    for subject_id, paires in lignes.items():
-        recent = max(annee for annee, _ in paires) - COEFFICIENT_FENETRE_ANNEES
-        compteur = Counter(valeur for annee, valeur in paires if annee >= recent)
-        resultat[subject_id] = max(compteur.most_common(), key=lambda paire: (paire[1], paire[0]))[0]
+    for cursus_id, par_matiere in lignes.items():
+        dominants = resultat.setdefault(cursus_id, {})
+        for subject_id, paires in par_matiere.items():
+            recent = max(annee for annee, _ in paires) - COEFFICIENT_FENETRE_ANNEES
+            compteur = Counter(valeur for annee, valeur in paires if annee >= recent)
+            dominants[subject_id] = max(compteur.most_common(), key=lambda paire: (paire[1], paire[0]))[0]
     return resultat
 
 

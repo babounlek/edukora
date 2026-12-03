@@ -18,6 +18,7 @@ import { useCursusListe } from "@/lib/cursusLangue"
 import { useDeclarerCursus } from "@/lib/declarerCursus"
 import { langueDeListe } from "@/lib/discipline"
 import { t, tn, useI18n } from "@/lib/i18n"
+import { coefficientOuDefaut } from "@/lib/maitrise"
 import { couleurMatiere } from "@/lib/matiereCouleur"
 import { lancerQuizGratuit } from "@/lib/quizGratuit"
 import { cleSeance, scoresDesSeances, seancesJouees, type ScoreSeance } from "@/lib/seancesGratuites"
@@ -25,20 +26,30 @@ import { subjectIcon } from "@/lib/subjectIcon"
 import { capitaliserTheme, cn } from "@/lib/utils"
 
 /**
- * La séance offerte à un visiteur pour un examen : le thème gratuit de mathématiques quand il existe (la matière que
- * tous les examens partagent), sinon celui qui est tombé dans le plus d'épreuves officielles. Chaque essai est déjà
- * « le thème le plus fréquent de sa matière » (voir quiz.gratuits côté backend).
+ * La séance offerte à un visiteur pour un examen : le thème gratuit de la matière au plus fort coefficient (voir
+ * ordonnerEssais). Chaque essai est déjà « le thème le plus fréquent de sa matière » (voir quiz.gratuits côté backend).
  */
 export function choisirEssai(essais: QuizEssai[], cursusId: number): QuizEssai | null {
   return ordonnerEssais(essais, cursusId)[0] ?? null
 }
 
-/** Les séances gratuites d'un examen, dans l'ordre où la carte les propose : les mathématiques, puis du thème le plus tombé au moins tombé. */
+/**
+ * Les séances gratuites d'un examen, dans l'ordre où la carte les propose : la matière qui pèse le plus à l'examen
+ * d'abord (coefficient lu dans ses épreuves), les mathématiques à coefficient égal, puis du thème le plus tombé au
+ * moins tombé. Les mathématiques passaient avant tout, partout : au BAC A, une élève venue pour la Philosophie
+ * (coefficient 4) se voyait offrir « Tableau de variation » (coefficient 2) - test élève Terminale A, 2026-12-03.
+ */
 function ordonnerEssais(essais: QuizEssai[], cursusId: number): QuizEssai[] {
   const maths = (e: QuizEssai) => Number(/MATH/.test(e.subject_code))
   return essais
     .filter((e) => e.cursus === cursusId)
-    .sort((a, b) => maths(b) - maths(a) || (b.nb_epreuves ?? 0) - (a.nb_epreuves ?? 0) || a.subject_label.localeCompare(b.subject_label))
+    .sort(
+      (a, b) =>
+        coefficientOuDefaut(b.coefficient) - coefficientOuDefaut(a.coefficient) ||
+        maths(b) - maths(a) ||
+        (b.nb_epreuves ?? 0) - (a.nb_epreuves ?? 0) ||
+        a.subject_label.localeCompare(b.subject_label),
+    )
 }
 
 /**

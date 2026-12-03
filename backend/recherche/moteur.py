@@ -51,6 +51,9 @@ SEUIL_AUTRE_LANGUE = 10
 NB_SUGGESTIONS = 6
 # Page de recherche sans requête : quelques thèmes de plus à proposer pour commencer.
 NB_SUGGESTIONS_ACCUEIL = 8
+# Thèmes d'un examen lus pour répartir les suggestions entre ses matières (voir _repartis_par_coefficient) : de quoi
+# atteindre les matières peu fournies, que le classement par volume met loin derrière les mathématiques.
+PLAFOND_SUGGESTIONS_EXAMEN = 10000
 # Journal des recherches vides (voir RechercheSansResultat) : bornes de prudence.
 JOURNAL_LONGUEUR_MIN = 3
 JOURNAL_LONGUEUR_MAX = 80
@@ -553,10 +556,27 @@ def _theme_generique(titre_norm):
     return not mots or all(mot in texte.MOTS_DE_NIVEAU for mot in mots)
 
 
+def _repartis_par_coefficient(candidats, coefficients, nombre):
+    """Les `nombre` thèmes à proposer pour un examen, parmi `candidats` [(id, matière)] déjà classés du plus riche au
+    moins riche : chaque matière reçoit des places à proportion de son coefficient (plus forte moyenne, comme une
+    répartition de sièges : le k-ième thème d'une matière vaut coefficient / k), et dans une matière les plus riches
+    passent d'abord. Au volume seul, sept thèmes sur huit étaient des mathématiques pour une élève de BAC A, dont la
+    Philosophie compte double (test élève Terminale A, 2026-12-03). Ordre de la liste : celui de l'attribution des
+    places, donc la matière qui pèse le plus ouvre la liste."""
+    rang = Counter()
+    notes = []
+    for position, (i, matiere) in enumerate(candidats):
+        rang[matiere] += 1
+        coefficient = coefficients.get(matiere, COEFFICIENT_PAR_DEFAUT)
+        notes.append((-coefficient / rang[matiere], -coefficient, position, i))
+    return [i for *_cle, i in sorted(notes)[:nombre]]
+
+
 def _suggestions(pays, cursus_id, acces, nombre=NB_SUGGESTIONS, langue=None):
     """Thèmes les plus riches du pays (et du cursus), proposés quand rien ne correspond. Les étiquettes de
     niveau (« Terminale C », « BEPC ») sont écartées : elles dominent le classement par volume sans rien
-    proposer à étudier."""
+    proposer à étudier. Pour un examen connu, les matières se partagent les places selon leur coefficient
+    (voir _repartis_par_coefficient)."""
     queryset = EntreeRecherche.objects.filter(pays=pays, type=TypeResultat.THEME)
     if cursus_id:
         lien = EntreeRecherche.cursus.through.objects.filter(entreerecherche_id=OuterRef("pk"), cursus_id=cursus_id)
@@ -568,9 +588,17 @@ def _suggestions(pays, cursus_id, acces, nombre=NB_SUGGESTIONS, langue=None):
             queryset = queryset.filter(matiere__langue=langue_examen_vise)
     elif langue:
         queryset = queryset.filter(matiere__langue=langue)
-    # Une marge : quelques-uns des premiers seront écartés.
-    candidats = queryset.order_by("-poids", "id").values_list("id", "titre_norm")[: nombre * 6]
-    ids = [i for i, titre_norm in candidats if not _theme_generique(titre_norm)][:nombre]
+    cursus = Cursus.objects.filter(pk=cursus_id).select_related("series").first() if cursus_id else None
+    if cursus is not None:
+        candidats = queryset.order_by("-poids", "id").values_list("id", "titre_norm", "matiere_id")[:PLAFOND_SUGGESTIONS_EXAMEN]
+        ids = _repartis_par_coefficient(
+            [(i, matiere) for i, titre_norm, matiere in candidats if not _theme_generique(titre_norm)],
+            _coefficients(cursus), nombre,
+        )
+    else:
+        # Une marge : quelques-uns des premiers seront écartés.
+        candidats = queryset.order_by("-poids", "id").values_list("id", "titre_norm")[: nombre * 6]
+        ids = [i for i, titre_norm in candidats if not _theme_generique(titre_norm)][:nombre]
     entrees = _entrees(ids)
     etiquettes = _Etiquettes()
     return [serialiser(entrees[i], acces, etiquettes, cursus_prefere=cursus_id) for i in ids if i in entrees]

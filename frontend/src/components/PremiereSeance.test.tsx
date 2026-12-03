@@ -27,10 +27,10 @@ import { cleSeance, marquerSeancesJouees } from "@/lib/seancesGratuites"
 const BEPC = { id: 14, examen: "BEPC", examen_display: "BEPC", series: null }
 const CURSUS = [BEPC, { id: 3, examen: "BAC", examen_display: "BAC", series: { code: "A" } }]
 
-const essai = (cursus: number, code: string, label: string, theme: string, nb = 0, total = 0) => ({
+const essai = (cursus: number, code: string, label: string, theme: string, nb = 0, total = 0, coefficient: number | null = null) => ({
   cursus, cursus_display: "BEPC", langue: "fr" as const,
   subject: code.length, subject_label: label, subject_code: code,
-  theme: theme.length, theme_name: theme, nb_questions: 5, nb_epreuves: nb, nb_epreuves_matiere: total,
+  theme: theme.length, theme_name: theme, nb_questions: 5, nb_epreuves: nb, nb_epreuves_matiere: total, coefficient,
 })
 const ESSAIS = [
   // Des noms de thème de longueurs différentes : la longueur sert d'identifiant du thème dans ces données.
@@ -61,10 +61,26 @@ beforeEach(() => {
 })
 
 describe("choisirEssai : la séance offerte pour un examen", () => {
-  it("les mathématiques quand elles existent, sinon le thème tombé dans le plus d'épreuves", () => {
+  it("coefficients inconnus : les mathématiques quand elles existent, sinon le thème tombé dans le plus d'épreuves", () => {
     expect(choisirEssai(ESSAIS, 14)?.subject_code).toBe("MATHS")
     expect(choisirEssai(ESSAIS, 3)?.subject_code).toBe("ANGLAIS")
     expect(choisirEssai(ESSAIS, 99)).toBeNull()
+  })
+
+  it("la matière au plus fort coefficient d'abord : la Philosophie au BAC A, pas les mathématiques", () => {
+    // Test élève Terminale A (2026-12-03) : « Tableau de variation » lui était offert avant toute philosophie.
+    const bacA = [
+      essai(16, "MATHS", "Mathématiques", "tableau de variation", 27, 30, 2),
+      essai(16, "ANGLAIS", "Anglais", "tenses", 15, 20, 3),
+      essai(16, "PHILOSOPHIE", "Philosophie", "la conscience", 9, 20, 4),
+    ]
+    expect(choisirEssai(bacA, 16)?.subject_code).toBe("PHILOSOPHIE")
+    expect(seanceSuivante(bacA, 16, new Set([cleSeance(16, "la conscience".length)])).essai?.subject_code).toBe("ANGLAIS")
+  })
+
+  it("à coefficient égal, les mathématiques restent devant", () => {
+    const bepc = [essai(14, "FRANCAIS", "Français", "connecteurs", 20, 25, 4), essai(14, "MATHS", "Mathématiques", "pythagore", 12, 28, 4)]
+    expect(choisirEssai(bepc, 14)?.subject_code).toBe("MATHS")
   })
 })
 

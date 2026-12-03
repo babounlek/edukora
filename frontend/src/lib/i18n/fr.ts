@@ -616,7 +616,7 @@ export const fr = {
   "oujensuis.savoirs_sur_one": "thème maîtrisé sur",
   "oujensuis.savoirs_sur_other": "thèmes maîtrisés sur",
   "oujensuis.voir_tout": "Voir toute ma progression",
-  "oujensuis.legende_matieres": "Tes {n} matières où il y a le plus à faire",
+  "oujensuis.legende_matieres": "Tes {n} matières prioritaires : leur coefficient et ce qu'il te reste à faire",
   "oujensuis.voir_toutes_matieres": "Voir mes {n} matières",
   "oujensuis.jour_j": "D'ici le jour J",
   "oujensuis.themes_avant": "",

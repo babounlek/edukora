@@ -5,7 +5,7 @@ et RIEN d'autre - jamais un item payant, jamais le corrigé avant sa réponse, j
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from catalog.models import Cursus, Examen, Subject, Tag, TypeReponse
+from catalog.models import Cursus, Examen, Lesson, Subject, Tag, TypeReponse
 
 from .models import CompetenceItem, QuizAnswer, QuizQuestion, QuizSession
 from .gratuits import themes_gratuits_par_matiere
@@ -43,6 +43,24 @@ class EssaiGratuitTests(TestCase):
         self.assertEqual(essai["subject_code"], "MATHS")
         # Sans épreuve officielle de la matière, la fréquence est à zéro (l'accueil ne l'affiche alors pas).
         self.assertEqual((essai["nb_epreuves"], essai["nb_epreuves_matiere"]), (0, 0))
+
+    def test_chaque_essai_porte_le_coefficient_de_sa_matiere_a_son_examen(self):
+        """La carte « première séance » commence par la matière qui pèse le plus (test élève Terminale A, 2026-12-03) :
+        un même sujet « A : 4 ; C : 7 » vaut 7 au BAC C et 4 au BAC A ; sans coefficient transcrit, None."""
+        bac_a = Cursus.objects.get(country__code="CM", examen=Examen.BAC, series__code="A")
+        theme_a = Tag.objects.create(name="theme-essai-a")
+        for i in range(3):
+            _make_competence_item(self.subject, bac_a, theme=theme_a, numero=f"a{i}", est_vitrine=True)
+        sans_coefficient = self.client.get("/quiz/essais/").json()
+        self.assertIsNone(next(e for e in sans_coefficient if e["theme"] == self.theme.id)["coefficient"])
+
+        lesson = _make_lesson_avec_themes(self.subject, self.cursus, "Maths 2024", [[self.theme]])
+        lesson.cursus.add(bac_a)
+        Lesson.objects.filter(pk=lesson.pk).update(coefficient="A : 4 ; C : 7", year=2024)
+
+        par_cursus = {e["cursus"]: e["coefficient"] for e in self.client.get("/quiz/essais/").json() if e["subject"] == self.subject.id}
+        self.assertEqual(par_cursus[self.cursus.id], 7.0)
+        self.assertEqual(par_cursus[bac_a.id], 4.0)
 
     def test_chaque_essai_expose_la_langue_de_son_examen(self):
         """Le frontend filtre les essais sur la langue de l'interface : GCE -> en, BAC -> fr."""

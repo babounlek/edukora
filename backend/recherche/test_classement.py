@@ -1,7 +1,7 @@
 """Étape 2 de l'intelligence de la recherche : classement par signaux (fréquence, niveau, popularité,
 coefficient) et carte-réponse. Les signaux ne font qu'ORDONNER ce qui correspond déjà à la requête."""
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
 from catalog.models import Cours, Subject, Tag
@@ -165,3 +165,31 @@ class CarteReponseTests(_CorpusAvecRegle, TestCase):
         self.assertEqual(donnees["reponse"]["titre"], "Le théorème de Pythagore")
         self.assertIn("regle_md", donnees["reponse"])
         self.assertIn("reponse", APIClient().get("/recherche/", {"q": "zzzzqqq", "pays": "cm"}).json())
+
+
+class SuggestionsParCoefficientTests(SimpleTestCase):
+    """Les thèmes proposés sans requête pour un examen (moteur._repartis_par_coefficient) : les matières se partagent les
+    places selon leur coefficient. Au volume seul, sept thèmes sur huit étaient des mathématiques pour une élève de BAC A
+    (test élève Terminale A, 2026-12-03)."""
+
+    MATHS, PHILO, ANGLAIS, INFO = 1, 2, 3, 4
+
+    def test_la_matiere_qui_pese_le_plus_ouvre_la_liste_et_aucune_ne_monopolise(self):
+        # Du plus riche au moins riche : les mathématiques d'abord, la philosophie loin derrière.
+        candidats = [(i, self.MATHS) for i in range(1, 9)] + [(10, self.INFO), (11, self.ANGLAIS), (20, self.PHILO), (21, self.PHILO)]
+        coefficients = {self.MATHS: 2, self.PHILO: 4, self.ANGLAIS: 3, self.INFO: 2}
+
+        ids = moteur._repartis_par_coefficient(candidats, coefficients, 6)
+
+        # Philo (4), Anglais (3), puis à 2 : le second thème de Philo (4 / 2, plus fort coefficient), les Maths et
+        # l'Informatique (2, du plus riche au moins riche) ; un second thème de Maths (2 / 2 = 1) ferme la liste.
+        self.assertEqual(ids, [20, 11, 21, 1, 10, 2])
+
+    def test_dans_une_matiere_les_plus_riches_passent_d_abord(self):
+        ids = moteur._repartis_par_coefficient([(5, self.PHILO), (6, self.PHILO), (7, self.PHILO)], {self.PHILO: 4}, 2)
+        self.assertEqual(ids, [5, 6])
+
+    def test_coefficient_inconnu_ni_favorise_ni_penalise(self):
+        # Coefficient par défaut 2 : à égalité avec les mathématiques, l'ordre de richesse départage.
+        ids = moteur._repartis_par_coefficient([(1, self.MATHS), (2, self.INFO)], {self.MATHS: 2}, 2)
+        self.assertEqual(ids, [1, 2])

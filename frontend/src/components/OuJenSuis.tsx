@@ -7,19 +7,19 @@ import { phraseTrajectoire } from "@/lib/trajectoire"
 import { Button } from "@/components/ui/button"
 import { AnneauProgression, BarreSegmentee, Ecrin, LegendeProgression } from "@/components/Progression"
 import { themesFrequentsPath } from "@/lib/countryPath"
-import { anneauPreparation, pourcent, prochainPalier } from "@/lib/maitrise"
+import { anneauPreparation, coefficientOuDefaut, pourcent, prochainPalier } from "@/lib/maitrise"
 import { couleurMatiere } from "@/lib/matiereCouleur"
 import { subjectIcon } from "@/lib/subjectIcon"
 import { cn } from "@/lib/utils"
 import { localeCourante, t, tn, useI18n } from "@/lib/i18n"
 
 
-/** Les matières où il y a le plus à faire, montrées sous l'anneau : les autres sont à « Ma progression ». */
+/** Les matières à travailler en priorité (voir aGagner), montrées sous l'anneau : les autres sont à « Ma progression ». */
 const NB_MATIERES_AFFICHEES = 2
 
 /**
- * "Où j'en suis" : l'anneau pondéré, la trajectoire, et les deux matières où il y a le
- * plus à faire.
+ * "Où j'en suis" : l'anneau pondéré, la trajectoire, et les deux matières à travailler en
+ * priorité (coefficient et part qui reste à maîtriser).
  *
  * L'anneau ne compte plus chaque savoir à égalité : il pèse par coefficient et par
  * fréquence à l'examen (voir quiz.services.poids_savoir) - "prêt sur 61 % de ce qui
@@ -40,11 +40,11 @@ export function OuJenSuis({
 
   const suivies = [...resume]
     .filter((m) => m.total > m.sans_contenu)
-    // Les matières où il reste le plus à faire d'abord : part maîtrisée croissante, puis
-    // volume restant décroissant, puis l'alphabet pour rester stable d'une visite à l'autre.
+    // Les matières où il reste le plus à gagner d'abord (voir aGagner), puis volume restant décroissant, puis
+    // l'alphabet pour rester stable d'une visite à l'autre.
     .sort(
       (a, b) =>
-        partMaitrisee(a) - partMaitrisee(b) || restant(b) - restant(a) || a.subject_label.localeCompare(b.subject_label, localeCourante()),
+        aGagner(b) - aGagner(a) || restant(b) - restant(a) || a.subject_label.localeCompare(b.subject_label, localeCourante()),
     )
   const matieres = suivies.slice(0, NB_MATIERES_AFFICHEES)
   // Deux cartes sur six matières, sans un mot : un élève GCE en suit six et se demandait où étaient les autres (test
@@ -189,6 +189,15 @@ function BlocTrajectoire({
 }
 
 /** Savoirs qui ont du contenu et qui ne sont pas encore maîtrisés. */
+/**
+ * Ce qu'une matière peut encore rapporter : son coefficient multiplié par la part qui reste à maîtriser (la règle de la
+ * séance du jour, quiz.services._subjects_par_priorite). Classées au volume seul, une élève de BAC A débutante voyait
+ * « Mathématiques » et « Informatique » (coefficient 2), et pas la Philosophie (4) - test élève Terminale A, 2026-12-03.
+ */
+function aGagner(matiere: ResumeMatiere): number {
+  return coefficientOuDefaut(matiere.coefficient) * (1 - partMaitrisee(matiere))
+}
+
 function restant(matiere: ResumeMatiere): number {
   return matiere.total - matiere.sans_contenu - matiere.maitrises
 }

@@ -165,10 +165,18 @@ describe("AccueilEleve : titre de l'onglet", () => {
 })
 
 describe("AccueilEleve : où j'en suis, matières montrées", () => {
-  const matiere = (id: number, code: string, label: string, maitrises: number) => ({
-    subject_id: id, subject_code: code, subject_label: label, total: 10, maitrises, en_revision: 0, en_cours: 0,
-    a_decouvrir: 10 - maitrises, sans_contenu: 0, poids_total: 10, poids_maitrise: maitrises,
+  const matiere = (id: number, code: string, label: string, maitrises: number, coefficient: number | null = null, total = 10) => ({
+    subject_id: id, subject_code: code, subject_label: label, total, maitrises, en_revision: 0, en_cours: 0,
+    a_decouvrir: total - maitrises, sans_contenu: 0, poids_total: total, poids_maitrise: maitrises, coefficient,
   })
+  // Les cartes de matières sous l'anneau (elles mènent au parcours de la matière), dans l'ordre affiché.
+  const cartesMatieres = async () => {
+    await screen.findByText(/Bonjour Awa/)
+    return screen
+      .getAllByRole("link")
+      .filter((lien) => /^\/parcours\/\d+\?cursus=/.test(lien.getAttribute("href") ?? ""))
+      .map((lien) => lien.querySelector(".truncate")?.textContent)
+  }
 
   it("dit pourquoi seules 2 matières sur 6 s'affichent et nomme le total", async () => {
     getAccueil.mockResolvedValue(
@@ -181,8 +189,39 @@ describe("AccueilEleve : où j'en suis, matières montrées", () => {
     )
     afficher()
 
-    expect(await screen.findByText("Tes 2 matières où il y a le plus à faire")).toBeInTheDocument()
+    expect(await screen.findByText("Tes 2 matières prioritaires : leur coefficient et ce qu'il te reste à faire")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Voir mes 6 matières/ })).toHaveAttribute("href", "/parcours")
+  })
+
+  it("BAC A débutante : la Philosophie et l'Anglais (coefficients 4 et 3), pas les matières les plus fournies", async () => {
+    // Test élève Terminale A (2026-12-03) : au volume seul, Mathématiques et Informatique (coefficient 2) passaient devant.
+    getAccueil.mockResolvedValue(
+      accueil({
+        resume: [
+          matiere(1, "MATHS", "Mathématiques", 0, 2, 50), matiere(2, "INFORMATIQUE", "Informatique", 0, 2, 61),
+          matiere(3, "PHILOSOPHIE", "Philosophie", 0, 4, 17), matiere(4, "ANGLAIS", "Anglais", 0, 3, 20),
+          matiere(5, "FRANCAIS", "Français", 0, null, 62),
+        ],
+      }),
+    )
+    afficher()
+
+    expect(await cartesMatieres()).toEqual(["Philosophie", "Anglais"])
+  })
+
+  it("une matière déjà bien maîtrisée cède sa place, même à fort coefficient", async () => {
+    getAccueil.mockResolvedValue(
+      accueil({
+        resume: [
+          matiere(1, "PHILOSOPHIE", "Philosophie", 8, 4), matiere(2, "ANGLAIS", "Anglais", 0, 3),
+          matiere(3, "MATHS", "Mathématiques", 0, 2),
+        ],
+      }),
+    )
+    afficher()
+
+    // Philosophie : 4 x 20 % = 0,8 à gagner ; Mathématiques : 2 x 100 % = 2.
+    expect(await cartesMatieres()).toEqual(["Anglais", "Mathématiques"])
   })
 
   it("ne dit rien de plus quand toutes les matières sont déjà montrées", async () => {
@@ -190,7 +229,7 @@ describe("AccueilEleve : où j'en suis, matières montrées", () => {
     afficher()
 
     await screen.findByText(/Bonjour Awa/)
-    expect(screen.queryByText(/où il y a le plus à faire/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/matières prioritaires/)).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Voir toute ma progression/ })).toBeInTheDocument()
   })
 })

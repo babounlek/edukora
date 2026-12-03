@@ -1354,6 +1354,9 @@ export interface QuizEssai {
    * (0 quand il n'y en a pas) : « tombé dans 12 épreuves sur 28 », sur la carte « première séance » de l'accueil. */
   nb_epreuves?: number
   nb_epreuves_matiere?: number
+  /** Coefficient de la matière à cet examen, lu dans ses épreuves (null : inconnu) : la carte commence par la matière
+   * qui pèse le plus (voir PremiereSeance.ordonnerEssais). */
+  coefficient?: number | null
 }
 
 export interface QuizCorrige {
@@ -1541,6 +1544,8 @@ export interface ResumeMatiere {
   en_cours: number
   a_decouvrir: number
   sans_contenu: number
+  // Coefficient de la matière à cet examen, lu dans ses épreuves (null : inconnu) - voir OuJenSuis.
+  coefficient?: number | null
   // "Ce qui tombe vraiment" : somme des poids (coefficient x fréquence, voir
   // quiz.services.poids_savoir) des savoirs exploitables, et la part déjà maîtrisée.
   poids_total: number

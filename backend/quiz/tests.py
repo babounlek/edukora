@@ -2682,6 +2682,19 @@ class ConstruireParcoursBranchesToFrequenceForStemSubjectsTests(TestCase):
         matiere = next(r for r in resume if r["subject_id"] == self.subject.id)
         self.assertEqual(matiere["total"], 1)
 
+    def test_resume_parcours_donne_le_coefficient_de_la_matiere(self):
+        """L'accueil abonné classe « Tes 2 matières » par coefficient x part restante (test élève Terminale A,
+        2026-12-03) : le résumé porte le coefficient lu dans les épreuves, None quand aucune n'en porte."""
+        tag = Tag.objects.create(name="theme-frequent")
+        for i in range(SEUIL_MINIMUM_THEMES_PARCOURS):
+            lesson = _make_lesson_avec_themes(self.subject, self.cursus, f"Lesson {i}", [[tag]])
+            Lesson.objects.filter(pk=lesson.pk).update(coefficient="A : 4 ; C : 7", year=2020)
+
+        resume = resume_parcours(self.profil, self.cursus)
+
+        matiere = next(r for r in resume if r["subject_id"] == self.subject.id)
+        self.assertEqual(matiere["coefficient"], 7.0)
+
 
 class ParcoursInformatiqueParThemeTests(TestCase):
     """INFORMATIQUE (tronc commun, tous cursus) suit le classement des thèmes quand le
