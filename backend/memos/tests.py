@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from access.models import NoteLibre
-from catalog.models import Cursus, Examen, Exercise, Lesson, LessonType, Question, StatutContenu, Subject, Tag
+from catalog.models import Cursus, Examen, Exercise, Langue, Lesson, LessonType, Question, StatutContenu, Subject, Tag
 from subscriptions.models import Subscription
 from users.models import User
 
@@ -107,6 +107,27 @@ class ApercuTests(_Base):
         data = APIClient().get(f"/memos/apercu/?pays=cm&cursus={autre.pk}").data
         self.assertEqual(data, {"total": 0, "fiches": []})
         self.assertEqual(APIClient().get("/memos/apercu/").status_code, 400)
+
+    def test_without_an_exam_the_preview_follows_the_interface_language(self):
+        # Le visiteur de /en sans examen choisi voyait des fiches françaises (passes élève GCE du 2026-12-04).
+        self.memo("Scrutin", gratuit=True)
+        gce = Cursus.objects.filter(examen=Examen.GCE_AL, country=self.cursus.country).first()
+        anglaise = Subject.objects.create(
+            country=self.cursus.country, code="GCE_TEST_EN", label="Physics (test)", langue=Langue.EN,
+        )
+        memo_en = Memo.objects.create(
+            subject=anglaise, terme="Capacitance", definition="Charge stored per unit potential difference.",
+            statut=StatutMemo.PUBLIE, relu_par_enseignant=True, gratuit=True,
+        )
+        memo_en.cursus.add(gce)
+
+        en = APIClient().get("/memos/apercu/?pays=cm&langue=en").data
+        self.assertEqual([f["terme"] for f in en["fiches"]], ["Capacitance"])
+        self.assertEqual(en["total"], 1)
+        fr = APIClient().get("/memos/apercu/?pays=cm&langue=fr").data
+        self.assertEqual([f["terme"] for f in fr["fiches"]], ["Scrutin"])
+        # Un examen donné l'emporte : la langue n'est plus lue.
+        self.assertEqual(APIClient().get(f"/memos/apercu/?pays=cm&cursus={gce.pk}&langue=fr").data["total"], 1)
 
 
 @override_settings(MEMOS_MONTRER_BROUILLONS=False)

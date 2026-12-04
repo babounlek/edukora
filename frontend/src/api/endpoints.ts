@@ -1386,9 +1386,11 @@ export function getFichesMatieres(cursus: number, signal?: AbortSignal) {
 }
 
 /** Quelques fiches gratuites, définition comprise : l'aperçu montré à qui n'est pas abonné. */
-export function getFichesApercu(pays: string, cursus: number | null, signal?: AbortSignal) {
+export function getFichesApercu(pays: string, cursus: number | null, langue: string, signal?: AbortSignal) {
   const qs = new URLSearchParams({ pays })
+  // Sans examen, la langue de l'interface choisit les fiches (le serveur l'ignore dès qu'un examen est donné).
   if (cursus !== null) qs.set("cursus", String(cursus))
+  else qs.set("langue", langue)
   return apiRequest<FichesApercu>(`/memos/apercu/?${qs}`, { signal, auth: "optional" })
 }
 

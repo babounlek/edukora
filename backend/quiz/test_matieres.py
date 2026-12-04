@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -10,10 +12,10 @@ from .matieres import (
     avertissements_inscription, matieres_disponibles, matieres_officielles, regles_inscription,
     restreindre_items, restreindre_matieres, sujets_a_afficher,
 )
-from .models import ModeQuiz
+from .models import CompetenceItem, ModeQuiz, RevisionSchedule, SeanceJournaliere, StatutSeance
 from .priorites import priorites_examen
 from .services import (
-    _subjects_par_priorite, generer_session, matieres_pour_objectif, resume_parcours,
+    _subjects_par_priorite, generer_session, matieres_pour_objectif, plan_du_jour, resume_parcours,
 )
 from .tests import _make_competence_item
 
@@ -548,3 +550,61 @@ class SerieFixeTests(TestCase):
         self.assertEqual(
             {s.id for s in matieres_pour_objectif(self.cursus, self.profil)}, {self.maths.id, self.espagnol.id},
         )
+
+
+class SeanceApresChoixDesMatieresTests(_Base):
+    """
+    La séance du jour est construite à la première ouverture de l'accueil, souvent avant que l'élève du GCE ait
+    déclaré ses matières. Les enregistrer doit la ramener dans ces matières le jour même, sans jamais retirer une
+    séance commencée (passe élève GCE A Level du 2026-12-04 : Food and Nutrition restée affichée).
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+        # Une révision due par matière : la séance du jour en tire une, de façon déterministe.
+        for decalage, subject in enumerate((self.histoire, self.maths, self.physique)):
+            item = CompetenceItem.objects.filter(subject=subject, cursus=self.cursus).first()
+            RevisionSchedule.objects.create(
+                profil=self.profil, cursus=self.cursus, subject=subject, theme=item.theme,
+                palier=0, due_at=timezone.localdate() - timedelta(days=3 - decalage),
+            )
+
+    def _choisir_par_l_api(self, *subjects):
+        reponse = self.client.put("/quiz/matieres/", {"matieres": [s.id for s in subjects]}, format="json")
+        self.assertEqual(reponse.status_code, 200)
+
+    def test_la_seance_non_commencee_passe_dans_les_matieres_choisies(self):
+        premiere = plan_du_jour(self.profil, self.cursus)
+        self.assertEqual(premiere.subject_id, self.histoire.id)
+
+        self._choisir_par_l_api(self.maths, self.physique)
+
+        premiere.refresh_from_db()
+        self.assertEqual(premiere.statut, StatutSeance.REMPLACEE)
+        self.assertIn(plan_du_jour(self.profil, self.cursus).subject_id, {self.maths.id, self.physique.id})
+
+    def test_une_seance_commencee_n_est_pas_retiree(self):
+        premiere = plan_du_jour(self.profil, self.cursus)
+        premiere.etapes_ouvertes = ["cours:un-cours"]
+        premiere.save(update_fields=["etapes_ouvertes"])
+
+        self._choisir_par_l_api(self.maths, self.physique)
+
+        premiere.refresh_from_db()
+        self.assertEqual(premiere.statut, StatutSeance.PROPOSEE)
+        self.assertEqual(plan_du_jour(self.profil, self.cursus).pk, premiere.pk)
+
+    def test_une_seance_deja_dans_les_matieres_choisies_ne_change_pas(self):
+        premiere = plan_du_jour(self.profil, self.cursus)
+
+        self._choisir_par_l_api(self.histoire, self.maths)
+
+        self.assertEqual(SeanceJournaliere.objects.filter(profil=self.profil).count(), 1)
+        self.assertEqual(plan_du_jour(self.profil, self.cursus).pk, premiere.pk)
+
+    def test_une_revision_due_d_une_matiere_ecartee_n_est_plus_proposee(self):
+        self._choisir(self.maths)
+
+        self.assertEqual(plan_du_jour(self.profil, self.cursus).subject_id, self.maths.id)

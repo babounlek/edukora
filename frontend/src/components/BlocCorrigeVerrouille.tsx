@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { epreuveDetailPath, epreuvesListPath } from "@/lib/countryPath"
 import { useCursusDeclare } from "@/lib/cursusAccueil"
 import { SITE_NAME } from "@/lib/site"
-import { PRIX_MOIS_FCFA } from "@/lib/tarifs"
+import { usePrixDuMois } from "@/lib/campagne"
 import { formatAmount } from "@/lib/utils"
 import { t, useI18n } from "@/lib/i18n"
 
@@ -25,6 +25,7 @@ import { t, useI18n } from "@/lib/i18n"
  */
 export function BlocCorrigeVerrouille({ epreuve, pays }: { epreuve: Epreuve; pays: string }) {
   useI18n()
+  const prixDuMois = usePrixDuMois()
   const cursusDeclare = useCursusDeclare()
   const lesSiens = epreuve.cursus.filter((c) => c.id === cursusDeclare)
   const cibles = lesSiens.length > 0 ? lesSiens : epreuve.cursus
@@ -71,7 +72,7 @@ export function BlocCorrigeVerrouille({ epreuve, pays }: { epreuve: Epreuve; pay
           <Link to={seul ? `/tarifs?cursus=${seul.id}` : "/tarifs"}>{t("ed.voir_prix")}</Link>
         </Button>
       </div>
-      <p className="mt-3 text-sm font-medium">{t("seance.prix_abonnement", { prix: formatAmount(PRIX_MOIS_FCFA) })}</p>
+      <p className="mt-3 text-sm font-medium">{t("seance.prix_abonnement", { prix: formatAmount(prixDuMois) })}</p>
       <p className="mt-1 text-sm text-muted-foreground">
         {t("ed.pas_sur")}{" "}
         <Link

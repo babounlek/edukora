@@ -40,6 +40,7 @@ from .progression import progression_par_matiere
 from .services import apercu_de_demain, libelle_etape
 from .services import (
     EPREUVES_MINIMUM_FREQUENCE,
+    actualiser_seance_apres_matieres,
     SEUIL_MAITRISE, AucuneQuestionPlusDure, AucuneQuestionPlusFacile, niveaux_avant_apres, cloturer_seance_si_quiz_termine, construire_parcours, enregistrer_resultat_pour_revision,
     generer_session, maitrise_par_theme, plan_du_jour, rattacher_quiz_a_la_seance, resume_parcours, revisions_dues,
     BUDGETS_SEANCE_MINUTES, ajuster_duree_seance, cle_etape, etape_ouverte, marquer_etape_ouverte, definir_objectif_matiere, matieres_pour_objectif, objectif_matiere_actif, retirer_objectif_matiere, exercices_du_theme, prochaine_revision, raisons_de_la_seance,
@@ -1567,6 +1568,8 @@ def matieres_view(request):
         if "seulement_mes_matieres" in request.data and profil.voir_seulement_mes_matieres != seulement:
             profil.voir_seulement_mes_matieres = seulement
             profil.save(update_fields=["voir_seulement_mes_matieres"])
+        # La séance du jour, construite avant ce choix, peut porter sur une matière qu'il vient d'écarter.
+        actualiser_seance_apres_matieres(profil, cursus)
 
     choisies = set(profil.matieres_passees.values_list("id", flat=True)) & ids_autorises
     regles = regles_inscription(cursus)

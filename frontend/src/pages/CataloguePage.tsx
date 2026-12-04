@@ -446,7 +446,7 @@ function CatalogueVitrine({ decouverte = false }: { decouverte?: boolean }) {
             {/* Le prix n'apparaissait qu'au septième écran, alors que c'est un argument (audit de l'accueil du
                 2026-11-15, R2) : une ligne dit ce qui est gratuit et ce que coûte la suite. */}
             <p className="max-w-lg text-sm text-muted-foreground">
-              {t("accueil.hero_reassurance", { prix: formatAmount(PRIX_MOIS_FCFA) })}
+              {t("accueil.hero_reassurance", { prix: formatAmount(campagne?.prix ?? PRIX_MOIS_FCFA) })}
             </p>
             {/* Le hero s'arrête là : le titre, une phrase, la carte, le prix. Le bouton « Lire un corrigé gratuit » et
                 le lien vers les thèmes fréquents, qui s'empilaient ici avec trois puces de chiffres, sont sous
@@ -748,7 +748,7 @@ function CatalogueVitrine({ decouverte = false }: { decouverte?: boolean }) {
         <div className="relative mx-auto max-w-5xl px-4 py-14 text-center sm:px-6 sm:py-16">
           <h2 className="font-display text-3xl font-semibold sm:text-4xl">{t("accueil.pret_titre")}</h2>
           <p className="mx-auto mt-3 max-w-xl text-brand-deep-muted">
-            {t("accueil.pret_texte", { prix: formatAmount(PRIX_MOIS_FCFA) })}
+            {t("accueil.pret_texte", { prix: formatAmount(campagne?.prix ?? PRIX_MOIS_FCFA) })}
           </p>
           {campagne && (
             <BandeauCampagne

@@ -77,7 +77,7 @@ from .reparations_auto import (
     vider_journal,
 )
 from .choix import valider_regles_choix
-from .models import EXAMENS_GCE, SERIE_GCE_TECHNIQUE, Cours, Country, Cursus, Difficulte, Examen, Exercise, Figure, FiliereSerieA, Lesson, LessonType, NatureEpreuve, Origine, OrigineFigure, PartieEpreuveFrancais, Question, RappelDeMethode, Series, StatutContenu, Subject, SUBJECT_FAMILIES, Tag, TypeReponse, VarianteSujet, _join_fr, institution_officielle
+from .models import EXAMENS_GCE, SERIE_GCE_TECHNIQUE, Cours, Country, Cursus, Difficulte, Examen, Exercise, Figure, FiliereSerieA, Langue, Lesson, LessonType, NatureEpreuve, Origine, OrigineFigure, PartieEpreuveFrancais, Question, RappelDeMethode, Series, StatutContenu, Subject, SUBJECT_FAMILIES, Tag, TypeReponse, VarianteSujet, _join_fr, institution_officielle
 from programme.models import Module, Savoir
 
 
@@ -652,8 +652,10 @@ def build_lesson_title(
     if origine == Origine.SUJET_ZERO:
         # Même motif que BLANC ci-dessus, catégorie distincte (voir Origine) : un
         # spécimen et le sujet officiel du même (matière, cursus, année) sont sinon
-        # indiscernables.
-        title = f"{title} - Sujet zéro"
+        # indiscernables. Dans la langue de la matière : « Sujet zéro » restait en
+        # français dans la liste des papers du GCE (passe élève GCE A Level du 2026-12-04),
+        # où le Board parle de « Specimen paper » (même mot que pdf_textes).
+        title = f"{title} - {'Specimen paper' if subject.langue == Langue.EN else 'Sujet zéro'}"
     if nature_epreuve == NatureEpreuve.PRATIQUE:
         # Sans ça, l'épreuve pratique et sa jumelle théorique du même (matière, cursus,
         # année) produisent des titres identiques - indiscernables dans le catalogue et

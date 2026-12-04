@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { getCampagneEnCours } from "@/api/endpoints"
 import type { Campagne, CampagneEnCours } from "@/api/types"
 import { langueCourante, localeCourante, t, tn } from "@/lib/i18n"
+import { PRIX_MOIS_FCFA } from "@/lib/tarifs"
 
 export const CAMPAGNE_KEY = ["campagne-en-cours"] as const
 
@@ -25,6 +26,15 @@ export function useCampagne(): CampagneEnCours | null {
   })
   if (!data || new Date(data.fin).getTime() <= Date.now()) return null
   return data
+}
+
+/**
+ * Le prix d'un mois à écrire là où aucun plan n'est chargé (verrou d'un corrigé, séance verrouillée, bloc parents) :
+ * celui de la campagne ouverte, sinon le prix normal. Le verrou d'un corrigé disait « 2 000 FCFA par mois » juste sous
+ * le bandeau qui annonçait 1 800 (passe élève GCE A Level du 2026-12-04).
+ */
+export function usePrixDuMois(): number {
+  return useCampagne()?.prix ?? PRIX_MOIS_FCFA
 }
 
 /** Nom de la campagne dans la langue de l'interface (le français si la version anglaise n'est pas saisie). */

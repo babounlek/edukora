@@ -4626,6 +4626,18 @@ class OrigineSujetZeroIngestionTests(TestCase):
         self.assertEqual(zero.lesson.title, "Mathématiques BAC C et E 2026 - Sujet zéro")
         self.assertNotEqual(officiel.lesson.slug, zero.lesson.slug)
 
+    def test_un_sujet_zero_du_gce_est_un_specimen_paper(self):
+        # Le suffixe suit la langue de la matière : « Sujet zéro » restait en français dans la liste anglaise.
+        zero, _ = ingest_exercise(
+            self._payload(
+                origine="sujet zero", epreuve_source="gce-al-physics-zero-2026-cameroun",
+                matiere="Physics", examen="GCE_AL", serie="",
+            ),
+            source_dir=Path("ingest/cm/gce-physics-2026"),
+        )
+        self.assertTrue(zero.lesson.title.endswith(" - Specimen paper"), zero.lesson.title)
+        self.assertNotIn("zéro", zero.lesson.title)
+
     def test_sujet_zero_accented_variant_resolves(self):
         exercice, _ = ingest_exercise(
             self._payload(origine="sujet zéro"), source_dir=Path("ingest/cm/bac-maths-2026"),
@@ -4850,6 +4862,31 @@ class LessonSearchApiTests(TestCase):
         titles = self._search("2022")
 
         self.assertEqual(titles, [self.lesson.title])
+
+    def _epreuve(self, titre, code, annee, contenu="Exercice 1."):
+        return Lesson.objects.create(
+            title=titre, subject=Subject.objects.get(country__code="CM", code=code), year=annee,
+            lesson_type=LessonType.CORR, statut=StatutContenu.VALIDE, content_markdown=contenu,
+        )
+
+    def test_une_matiere_et_une_annee_sont_comprises(self):
+        # « maths 2025 » n'est écrit ni dans le titre (« Mathématiques ») ni dans le corrigé : cherché tel quel,
+        # il ne trouvait rien (passe élève BEPC du 2026-12-04).
+        voulue = self._epreuve("Mathématiques BEPC 2025", "MATHS", 2025)
+        self._epreuve("Mathématiques BEPC 2024", "MATHS", 2024)
+        self._epreuve("Physique Probatoire 2025", "PHYSIQUE", 2025)
+
+        self.assertEqual(self._search("maths 2025"), [voulue.title])
+
+    def test_le_reste_de_la_phrase_est_cherche_dans_le_corrige(self):
+        voulue = self._epreuve("Mathématiques BAC 2025 (1)", "MATHS", 2025, "Étude des suites numériques.")
+        self._epreuve("Mathématiques BAC 2025 (2)", "MATHS", 2025, "Probabilités.")
+
+        self.assertEqual(self._search("maths 2025 suites numériques"), [voulue.title])
+
+    def test_une_lecture_qui_ne_donne_rien_retombe_sur_la_phrase(self):
+        # L'épreuve n'a pas d'année renseignée : « 2022 » compris comme année ne la trouverait pas, la phrase si.
+        self.assertEqual(self._search("2022"), [self.lesson.title])
 
 
 class CoursSearchApiTests(TestCase):

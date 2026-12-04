@@ -13,9 +13,6 @@ import { tn, useI18n } from "@/lib/i18n"
 import { avertissementsInscription } from "@/lib/inscription"
 import { cn } from "@/lib/utils"
 
-/** Données qui dépendent des matières choisies : à relire après un changement. */
-const CLES_A_RELIRE = [["accueil"], ["plan-du-jour"], ["parcours-resume"], ["priorites"]] as const
-
 /**
  * `cible` : un profil précis du compte sur l'un de ses examens (« Mes accès »), sinon le profil actif.
  * `autorise` : faux pour ne pas interroger le serveur du tout (l'invitation de l'accueil hors GCE).
@@ -38,8 +35,8 @@ export function useMatieres(cible?: CibleMatieres, autorise = true) {
 
 /**
  * « Voir seulement mes matières » : la préférence d'affichage, enregistrée tout de suite (un interrupteur n'a pas de
- * bouton « Enregistrer »). Elle change ce que montrent toutes les listes : on relit donc tout, pas seulement les clés
- * de CLES_A_RELIRE. L'inscription (les matières cochées) n'est jamais touchée.
+ * bouton « Enregistrer »). Elle change ce que montrent toutes les listes : on relit donc tout. L'inscription (les
+ * matières cochées) n'est jamais touchée.
  */
 export function useAffichageMatieres(cursusId: number | undefined, cible?: CibleMatieres) {
   const { t } = useI18n()
@@ -104,7 +101,11 @@ export function ChoixMatieres({ onEnregistre, cible }: { onEnregistre?: () => vo
     },
     onSuccess: (reponse) => {
       queryClient.setQueryData(["matieres", cursusId, cible?.profilId ?? null], reponse)
-      CLES_A_RELIRE.forEach((cle) => queryClient.invalidateQueries({ queryKey: cle }))
+      // Tout se relit, comme pour l'interrupteur : le choix change la séance du jour (le serveur la remplace si
+      // elle n'est pas commencée), mais aussi les listes filtrées, dont « Prochaine épreuve inédite » de l'accueil.
+      // Ne relire que l'accueil et le plan laissait une inédite d'une matière que l'élève venait d'écarter
+      // (passe élève GCE A Level du 2026-12-04).
+      queryClient.invalidateQueries()
       setBrouillon(null)
       toast.success(t("matieres.enregistre"))
       onEnregistre?.()

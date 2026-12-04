@@ -3,7 +3,7 @@ import { ShieldCheck, Smartphone, Users } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { trackEvent } from "@/lib/analytics"
-import { PRIX_MOIS_FCFA } from "@/lib/tarifs"
+import { usePrixDuMois } from "@/lib/campagne"
 import { formatAmount } from "@/lib/utils"
 import { t, useI18n } from "@/lib/i18n"
 
@@ -21,7 +21,7 @@ import { t, useI18n } from "@/lib/i18n"
  */
 export function SectionParents() {
   useI18n()
-  const prix = formatAmount(PRIX_MOIS_FCFA)
+  const prix = formatAmount(usePrixDuMois())
 
   const cartes = [
     { Icone: Users, titre: t("parents.c1_titre"), texte: t("parents.c1_texte") },

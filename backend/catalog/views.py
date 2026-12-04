@@ -21,6 +21,8 @@ from inedit.models import EpreuveInedite
 from quiz.matieres import sujets_a_afficher
 from quiz.models import CompetenceItem
 from quiz.progression import maitrise_des_themes, progression_par_theme
+from recherche import intention as comprendre
+from recherche import texte as texte_recherche
 from users.profils import profil_actif
 
 from .inedit_bridge import (
@@ -154,6 +156,82 @@ def _merge_sort_key(ordering):
     )
 
 
+def _filtre_texte_epreuve(search):
+    """
+    Une phrase cherchée telle quelle : titre, contenu compilé, thèmes et mots-clés - pas seulement
+    le titre, pour qu'une recherche par notion ("discriminant") trouve les corrigés qui la traitent
+    même si elle n'apparaît pas dans le titre.
+
+    EXISTS() (sous-requête corrélée), jamais un JOIN, pour themes/mots_cles_recherche : joindre CES
+    DEUX relations M2M en même temps dans un seul filtre multiplie chaque Lesson par (nb thèmes ×
+    nb mots-clés) avant même d'évaluer le WHERE - jusqu'à ~2800 lignes fantômes pour une seule
+    épreuve sur ce corpus, avec le test sur content_markdown (gros TEXT) alors réévalué une fois
+    par ligne fantôme au lieu d'une fois par épreuve. Mesuré en conditions réelles : recherche
+    "2022" sur ~225 épreuves passée de 107s (JOIN+DISTINCT, 217 082 lignes intermédiaires) à
+    quelques millisecondes.
+
+    Chaque bras est une sous-requête NON corrélée (pk__in), évaluée une seule fois et dans sa
+    propre requête (aucun JOIN croisé, donc pas de lignes fantômes) : un Exists() corrélé dans un
+    OR interdit le BitmapOr sur les index trigramme de Lesson.Meta.indexes (title,
+    content_markdown) et force un balayage séquentiel du texte (~0,7 s au lieu de quelques ms).
+    """
+    texte_match = Lesson.objects.filter(
+        Q(title__icontains=search) | Q(content_markdown__icontains=search),
+    ).values("pk")
+    # Titre sans accents (« mathematique » trouve « Mathématiques »), évalué À PART (4 ms, une liste d'ids) :
+    # une expression régulière dans le même OR que l'icontains, même en sous-requête, dégrade le plan
+    # (recherche « pythagore » mesurée à 0,88 s au lieu de 0,05 s).
+    titre_sans_accent = list(
+        Lesson.objects.filter(title__iregex=motif_sans_accent(search)).values_list("pk", flat=True)[:2000],
+    )
+    theme_match = Lesson.objects.filter(themes__name__icontains=search).values("pk")
+    keyword_match = Lesson.objects.filter(mots_cles_recherche__name__icontains=search).values("pk")
+    return Q(pk__in=texte_match) | Q(pk__in=titre_sans_accent) | Q(pk__in=theme_match) | Q(pk__in=keyword_match)
+
+
+def _recherche_comprise(qs, search, params):
+    """
+    La recherche du catalogue lue comme le fait la recherche générale (recherche.intention) : « maths 2025 »,
+    « littérature 2025 », « bac d physique » désignent une matière, une année, un examen - et non une phrase à
+    trouver telle quelle dans un corrigé, qui ne donnait rien (passes élève BEPC et Probatoire A du 2026-12-04).
+    Renvoie `qs` filtré sur ce qui a été compris, plus le reste de la phrase cherché comme avant ; None quand rien
+    n'est compris, la phrase est alors cherchée telle quelle.
+    """
+    pays = Country.objects.filter(code__iexact=params.get("country") or "cm").first()
+    if pays is None:
+        return None
+    langue = params.get("langue") if params.get("langue") in (Langue.FR, Langue.EN) else None
+    racine = texte_recherche.racine_en if langue == Langue.EN else texte_recherche.racine
+    jetons = list(dict.fromkeys(racine(j) for j in texte_recherche.jetons(search[:200])))
+    intention = comprendre.analyser(jetons, pays, langue=langue)
+    if not (intention.filtres() or intention.mots_type):
+        return None
+
+    if intention.annees:
+        qs = qs.filter(year__in=intention.annees)
+    if intention.matiere_codes:
+        qs = qs.filter(subject__code__in=intention.matiere_codes)
+    if intention.cursus_ids:
+        qs = qs.filter(cursus__id__in=intention.cursus_ids)
+
+    # Le reste de la phrase, avec les mots de l'élève (accents compris) : un mot est retiré quand tous ses jetons
+    # ont été compris comme matière, année, examen ou type ; les petits mots (« de », « la ») qui se retrouvent en
+    # bord de phrase tombent avec eux.
+    restants = set(intention.restants)
+    mots = []
+    for mot in search.split():
+        siens = [racine(j) for j in texte_recherche.jetons(mot)]
+        if siens and not any(j in restants for j in siens):
+            continue
+        mots.append((mot, bool(siens)))
+    while mots and not mots[0][1]:
+        mots.pop(0)
+    while mots and not mots[-1][1]:
+        mots.pop()
+    reste = " ".join(mot for mot, _ in mots).strip(" ,;:.")
+    return qs.filter(_filtre_texte_epreuve(reste)) if reste else qs
+
+
 class LessonListView(generics.ListAPIView):
     serializer_class = LessonListeSerializer
     permission_classes = [permissions.AllowAny]
@@ -231,38 +309,10 @@ class LessonListView(generics.ListAPIView):
                 .order_by("-_lectures_count", "-year")
             )
         if search := params.get("search"):
-            # Plein texte : titre, contenu compilé, thèmes et mots-clés - pas seulement
-            # le titre, pour qu'une recherche par notion ("discriminant") trouve les
-            # corrigés qui la traitent même si elle n'apparaît pas dans le titre.
-            #
-            # EXISTS() (sous-requête corrélée), jamais un JOIN, pour themes/mots_cles_
-            # recherche : joindre CES DEUX relations M2M en même temps dans un seul
-            # filtre multiplie chaque Lesson par (nb thèmes × nb mots-clés) avant même
-            # d'évaluer le WHERE - jusqu'à ~2800 lignes fantômes pour une seule épreuve
-            # sur ce corpus, avec le test sur content_markdown (gros TEXT) alors réévalué
-            # une fois par ligne fantôme au lieu d'une fois par épreuve. Mesuré en
-            # conditions réelles : recherche "2022" sur ~225 épreuves passée de 107s
-            # (JOIN+DISTINCT, 217 082 lignes intermédiaires) à quelques millisecondes.
-            #
-            # Chaque bras est une sous-requête NON corrélée (pk__in), évaluée une seule fois
-            # et dans sa propre requête (aucun JOIN croisé, donc pas de lignes fantômes) :
-            # un Exists() corrélé dans un OR interdit le BitmapOr sur les index trigramme
-            # de Lesson.Meta.indexes (title, content_markdown) et force un balayage
-            # séquentiel du texte (~0,7 s au lieu de quelques ms).
-            texte_match = Lesson.objects.filter(
-                Q(title__icontains=search) | Q(content_markdown__icontains=search),
-            ).values("pk")
-            # Titre sans accents (« mathematique » trouve « Mathématiques »), évalué À PART (4 ms, une liste d'ids) :
-            # une expression régulière dans le même OR que l'icontains, même en sous-requête, dégrade le plan
-            # (recherche « pythagore » mesurée à 0,88 s au lieu de 0,05 s).
-            titre_sans_accent = list(
-                Lesson.objects.filter(title__iregex=motif_sans_accent(search)).values_list("pk", flat=True)[:2000],
-            )
-            theme_match = Lesson.objects.filter(themes__name__icontains=search).values("pk")
-            keyword_match = Lesson.objects.filter(mots_cles_recherche__name__icontains=search).values("pk")
-            qs = qs.filter(
-                Q(pk__in=texte_match) | Q(pk__in=titre_sans_accent) | Q(pk__in=theme_match) | Q(pk__in=keyword_match),
-            )
+            # D'abord ce que la phrase désigne (« maths 2025 » : la matière et l'année, voir _recherche_comprise) ;
+            # si cette lecture ne donne rien, la phrase entière est cherchée telle quelle, comme avant.
+            comprise = _recherche_comprise(qs, search, params)
+            qs = comprise if comprise is not None and comprise.exists() else qs.filter(_filtre_texte_epreuve(search))
         if theme := params.get("theme"):
             # Lien "s'entraîner sur ce thème" depuis le classement des thèmes fréquents
             # (voir ThemesFrequentsView) - correspondance exacte sur Question.themes

@@ -3,8 +3,10 @@ import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const declare = vi.hoisted(() => ({ id: null as number | null }))
+const prixDuMois = vi.hoisted(() => ({ valeur: 2000 }))
 
 vi.mock("@/lib/cursusAccueil", () => ({ useCursusDeclare: () => declare.id }))
+vi.mock("@/lib/campagne", () => ({ usePrixDuMois: () => prixDuMois.valeur }))
 vi.mock("@/components/BoutonParents", () => ({
   BoutonParents: ({ examen }: { examen?: string }) => <p>Montrer à mes parents ({examen ?? "sans examen"})</p>,
   ApercuMessageParents: ({ contenu }: { contenu?: string }) => <p>Aperçu du message : {contenu}</p>,
@@ -28,6 +30,7 @@ function afficher(cursus: unknown[]) {
 
 beforeEach(() => {
   declare.id = null
+  prixDuMois.valeur = 2000
 })
 
 describe("BlocCorrigeVerrouille : le verrou dit le prix et où juger avant de payer", () => {
@@ -35,6 +38,13 @@ describe("BlocCorrigeVerrouille : le verrou dit le prix et où juger avant de pa
     afficher([BAC_C])
 
     expect(screen.getByText("2 000 FCFA par mois, par Mobile Money (Orange ou MTN), sans engagement.")).toBeInTheDocument()
+  })
+
+  it("écrit le prix de la campagne quand une campagne est ouverte, comme le bandeau", () => {
+    prixDuMois.valeur = 1800
+    afficher([BAC_C])
+
+    expect(screen.getByText("1 800 FCFA par mois, par Mobile Money (Orange ou MTN), sans engagement.")).toBeInTheDocument()
   })
 
   it("mène aux corrigés gratuits du même examen", () => {

@@ -16,9 +16,12 @@ import { t, tn, useI18n } from "@/lib/i18n"
 /** Les fiches gratuites à montrer : celles de l'examen déclaré, à défaut celles du pays. Vide tant qu'aucune n'est publiée. */
 export function useApercuFiches(country: string) {
   const cursus = useCursusDeclare()
+  // Sans examen choisi, les fiches de la langue de l'interface : un visiteur de /en ne doit pas tomber sur des fiches
+  // françaises du Probatoire (passes élève GCE du 2026-12-04).
+  const { langue } = useI18n()
   return useQuery({
-    queryKey: ["fiches-edukora", "apercu", country, cursus],
-    queryFn: ({ signal }) => getFichesApercu(country, cursus, signal),
+    queryKey: ["fiches-edukora", "apercu", country, cursus, cursus === null ? langue : null],
+    queryFn: ({ signal }) => getFichesApercu(country, cursus, langue, signal),
     enabled: Boolean(country),
     staleTime: 5 * 60 * 1000,
   }).data

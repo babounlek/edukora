@@ -23,7 +23,7 @@ import { trackEvent } from "@/lib/analytics"
 import { FRAICHEUR_ACCUEIL_MS, lireQuizIgnores, useCleQuizEnCours, useQuizEnCours } from "@/lib/quizEnCours"
 import { couleurMatiere } from "@/lib/matiereCouleur"
 import { subjectIcon } from "@/lib/subjectIcon"
-import { PRIX_MOIS_FCFA } from "@/lib/tarifs"
+import { usePrixDuMois } from "@/lib/campagne"
 import { cn, formatAmount } from "@/lib/utils"
 import { langueCourante, localeCourante, t, tn, useI18n, type CleI18n } from "@/lib/i18n"
 import { LienAide } from "@/components/aide/LienAide"
@@ -70,6 +70,7 @@ function BandeauAccesTermine({ expiresAt }: { expiresAt: string }) {
  */
 export function SeanceCompleteVerrouillee({ plan }: { plan: PlanDuJour }) {
   useI18n()
+  const prixDuMois = usePrixDuMois()
   const seance = plan.seance as Seance
   const accesEchu = useAccesEchu(true)
   const libelleDeblocage = accesEchu ? t("seance.reabonner") : t("seance.debloquer")
@@ -126,7 +127,7 @@ export function SeanceCompleteVerrouillee({ plan }: { plan: PlanDuJour }) {
           </Link>
         </Button>
         <p className="basis-full text-sm text-muted-foreground">
-          {t("seance.prix_abonnement", { prix: formatAmount(PRIX_MOIS_FCFA) })}
+          {t("seance.prix_abonnement", { prix: formatAmount(prixDuMois) })}
         </p>
         <BoutonParents contenu={t("parents.contenu_seance")} className="h-11 rounded-full px-5" />
         <LienAide slug="seance-verrouillee">{t("aide.lien.verrouille")}</LienAide>
@@ -444,6 +445,7 @@ function SeanceAFaire({
   /** Le choix de durée est rendu plus bas, replié avec les autres réglages (voir ReglagesSeance). */
   dureeDansLesReglages?: boolean
 }) {
+  const prixDuMois = usePrixDuMois()
   const seance = plan.seance as Seance
   // Les années derrière la pastille de fréquence : la preuve est un clic, pas une ligne
   // de plus en permanence (voir PastilleFrequence).
@@ -604,7 +606,7 @@ function SeanceAFaire({
             {/* Le prix juste sous le bouton qui vend : il n'apparaissait qu'à 1 775 px du haut sur un téléphone, 2,2 écrans
                 plus bas, dans le texte écrit pour le visiteur (audit des accueils, 2026-11-21). */}
             <p className="basis-full text-sm text-muted-foreground">
-              {t("seance.prix_abonnement", { prix: formatAmount(PRIX_MOIS_FCFA) })}
+              {t("seance.prix_abonnement", { prix: formatAmount(prixDuMois) })}
             </p>
             {/* Ce sont les parents qui paient : de la séance verrouillée, l'élève leur envoie le prix et le moyen de payer. */}
             <BoutonParents contenu={t("parents.contenu_seance")} className="h-12 rounded-full px-5" />

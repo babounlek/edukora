@@ -1031,7 +1031,11 @@ export function InediteTentativePage({ source = "inedit" }: { source?: SourceEpr
                             showCorrection && !isSelected && !isCorrectChoice && "border-border opacity-60",
                           )}
                         >
-                          <span>
+                          {/* min-w-0 + défilement : un choix qui porte une longue formule (équation chimique) élargissait
+                              le bouton, donc toute la page, au lieu de défiler dans son cadre. pr-1 : un indice en fin de
+                              formule dépasse de 2 px de sa boîte (marge négative de KaTeX), ce qui suffisait à afficher
+                              une barre de défilement sous chaque choix sur ordinateur. */}
+                          <span className="min-w-0 overflow-x-auto overflow-y-hidden pr-1">
                             <span className="font-medium">{choix.lettre.toUpperCase()}.</span> <ChoixText texte={choix.texte} />
                           </span>
                           {!showCorrection && isSelected && <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />}

@@ -382,6 +382,18 @@
   hyphens: none;
 }
 
+/* Une formule DANS une phrase (équation chimique, égalité de plusieurs termes) ne se coupe pas toujours : plus large que
+   l'écran, elle élargissait toute la page, et les fenêtres centrées sur cette largeur sortaient de l'écran (épreuve
+   blanche à 452 px sur un écran de 375, passes élève du 2026-12-04). Le paragraphe qui la porte défile alors seul, comme
+   une formule centrée. Sur le paragraphe et pas sur la formule : un .katex en bloc défilant perdrait sa ligne de base.
+   Dans une liste (équations numérotées 1 à 4 d'un QCM), c'est la liste entière qui défile : posé sur l'élément, le
+   défilement masquait son numéro. */
+p:has(> .katex),
+:is(ol, ul):has(> li > .katex) {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* Une fraction écrite dans une phrase est deux fois plus haute que le texte : à l'interligne normal, elle recouvrait la
    ligne du dessus (corrigés lus à 375 px). Les paragraphes et les items qui en portent une sont un peu plus aérés. */
 .prose :is(p, li):has(.katex) {

@@ -18,7 +18,7 @@ from catalog.models import (
 from programme.models import Module, Savoir
 
 from .gratuits import themes_gratuits_par_matiere
-from .matieres import restreindre_items, restreindre_matieres
+from .matieres import restreindre_items, restreindre_matieres, sujets_effectifs
 
 logger = logging.getLogger(__name__)
 
@@ -1811,8 +1811,14 @@ def _construire_seance(profil, cursus, themes_interdits=frozenset(), avec_calibr
             if candidat is not None:
                 return candidat
 
+    # Les matières que l'élève a dit ne pas passer (voir quiz.matieres) : le parcours les écarte déjà
+    # (_subjects_par_priorite), mais une révision due ou un cours lu avant ce choix y ramenaient encore.
+    gardees = sujets_effectifs(profil, cursus)
+    ecartees = (
+        set() if gardees is None else set(Subject.objects.exclude(pk__in=gardees).values_list("id", flat=True))
+    )
     matieres_recentes = _matieres_recentes(profil, cursus)
-    for exclues in (matieres_recentes, set()):
+    for exclues in (matieres_recentes | ecartees, ecartees):
         for candidat in (
             _seance_depuis_revision_due(profil, cursus, exclues, themes_interdits),
             _seance_depuis_lecture_en_cours(profil, cursus, exclues, themes_interdits),
@@ -1903,6 +1909,57 @@ def retirer_objectif_matiere(profil, cursus):
     """Revient à la sélection automatique dès la prochaine séance. La séance du jour,
     déjà construite, n'est pas touchée."""
     ObjectifMatiere.objects.filter(profil=profil, cursus=cursus).delete()
+
+
+def actualiser_seance_apres_matieres(profil, cursus, date=None):
+    """
+    L'élève vient de dire quelles matières il passe : si la séance du jour porte sur une
+    matière qu'il n'a pas gardée et qu'il ne l'a pas commencée, elle est remplacée par une
+    séance dans ses matières. Renvoie la séance à afficher, ou None s'il n'y en a pas encore.
+
+    La séance du jour est construite une fois, à la première ouverture de l'accueil, souvent
+    AVANT que l'élève ait déclaré ses matières : au GCE, rien n'est coché au départ, donc elle
+    peut tomber sur n'importe quelle matière du cursus. La carte des matières promet « ton plan
+    du jour se concentrera sur elles » ; sans ce remplacement, la promesse ne prenait effet que
+    le lendemain (passe élève GCE A Level du 2026-12-04 : Food and Nutrition restée affichée
+    après avoir choisi Chemistry, Physics et Pure Mathematics).
+
+    Même règle que definir_objectif_matiere : on ne retire jamais une séance commencée (quiz
+    lancé, étape ouverte, séance terminée), et la séance écartée reste au statut REMPLACEE.
+    """
+    date = date or timezone.localdate()
+    seances_du_jour = list(SeanceJournaliere.objects.filter(profil=profil, cursus=cursus, date=date))
+    if not seances_du_jour:
+        return None
+    courante = max(seances_du_jour, key=lambda s: s.ordre)
+    gardees = sujets_effectifs(profil, cursus)
+    if (
+        # Rien ne se restreint (interrupteur éteint, aucun choix) : toute matière reste valable.
+        gardees is None
+        or courante.statut != StatutSeance.PROPOSEE
+        or courante.quiz_session_id is not None
+        or courante.etapes_ouvertes
+        # Le calibrage n'a pas de matière : il vaut pour toutes.
+        or courante.subject_id is None
+        or courante.subject_id in gardees
+    ):
+        return courante
+
+    proposition = _construire_seance(
+        profil, cursus,
+        themes_interdits={s.theme_id for s in seances_du_jour if s.theme_id},
+        avec_calibrage=False,
+    )
+    # Rien à proposer dans ses matières : mieux vaut la séance actuelle qu'un écran vide.
+    if proposition is None or proposition["subject"].id not in gardees:
+        return courante
+    remplacante, creee = SeanceJournaliere.objects.get_or_create(
+        profil=profil, cursus=cursus, date=date, ordre=courante.ordre + 1, defaults=proposition,
+    )
+    if creee:
+        courante.statut = StatutSeance.REMPLACEE
+        courante.save(update_fields=["statut"])
+    return remplacante
 
 
 def _contient_quiz(etapes):

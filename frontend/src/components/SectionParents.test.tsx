@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+
+vi.mock("@/lib/campagne", () => ({ usePrixDuMois: () => 2000 }))
 
 import { PRIX_MOIS_FCFA } from "@/lib/tarifs"
 import { formatAmount } from "@/lib/utils"

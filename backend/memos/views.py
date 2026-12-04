@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from access.carnet import entree_note_libre
 from analytics.models import AnalyticsEvent, EventName
-from catalog.models import Cursus
+from catalog.models import Cursus, Langue
 from users.profils import profil_actif
 
 from . import services
@@ -56,9 +56,10 @@ APERCU_MAX = 3
 @permission_classes([permissions.AllowAny])
 def apercu(request):
     """
-    GET ?pays=<code>&cursus=<id facultatif> : quelques fiches GRATUITES, définition comprise, pour les montrer sur l'accueil
-    et dans Mes notes à qui n'est pas abonné. {total, fiches}. Avec un examen, seulement les siennes (jamais celles d'un
-    autre examen) ; sans examen déclaré, celles du pays. Rien tant qu'aucune fiche n'est publiée.
+    GET ?pays=<code>&cursus=<id facultatif>&langue=<fr|en facultatif> : quelques fiches GRATUITES, définition comprise,
+    pour les montrer sur l'accueil et dans Mes notes à qui n'est pas abonné. {total, fiches}. Avec un examen, seulement
+    les siennes (jamais celles d'un autre examen) ; sans examen déclaré, celles du pays dans la langue de l'interface.
+    Rien tant qu'aucune fiche n'est publiée.
     """
     pays = request.query_params.get("pays", "")
     if not pays:
@@ -67,6 +68,10 @@ def apercu(request):
     cursus_id = _cursus(request)
     if cursus_id is not None:
         qs = qs.filter(cursus=cursus_id)
+    elif (langue := request.query_params.get("langue")) in (Langue.FR, Langue.EN):
+        # Sans examen choisi, le visiteur de /en voyait des fiches françaises du Probatoire A, et « Voir les 1871
+        # fiches » comptait celles du BEPC au BAC (passes élève GCE O et A Level du 2026-12-04).
+        qs = qs.filter(subject__langue=langue)
     total = qs.distinct().count()
     fiches = []
     gratuites = qs.filter(gratuit=True).distinct().select_related("subject").prefetch_related("cursus")
