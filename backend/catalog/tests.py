@@ -31,7 +31,9 @@ from .ingestion import (
     IngestionError, _compress_figure_image, _country_code_from_path, ingest_cours, ingest_exercise,
     queue_ingestion, read_ingestion_report, run_ingestion, write_ingestion_report,
 )
-from .ingestion_repairs import _dedupe_question_enonce, _repair_control_chars_in_math, _repair_double_json_escaping
+from .ingestion_repairs import (
+    _dedupe_question_enonce, _repair_control_chars_in_math, _repair_double_json_escaping, _repair_newlines_in_code_strings,
+)
 from .management.commands.seed_country import FILIERES as SEED_FILIERES, SERIES as SEED_SERIES, SPECIALITES as SEED_SPECIALITES, SUBJECTS as SEED_SUBJECTS
 from .models import Cours, Country, Cursus, Difficulte, Examen, ExamenLabel, Exercise, Figure, Filiere, FiliereSerieA, Groupe, Lesson, LessonType, NatureEpreuve, Origine, PartieEpreuveFrancais, Question, RappelDeMethode, Series, StatutContenu, Subject, Tag, Temoignage, TypeReponse, VarianteSujet, figure_upload_to, resolve_examen_label
 from programme.models import Module, Savoir
@@ -5580,6 +5582,63 @@ class ControlCharsInMathRepairTests(TestCase):
         data = f"$x {self.BS}ne 1$"
         fixed, _ = _repair_double_json_escaping(data)
         self.assertEqual(fixed, data)
+
+
+class NewlinesInCodeStringsRepairTests(TestCase):
+    """Un `\\n` de chaîne de code écrit avec un seul backslash dans le JSON est lu comme
+    un vrai saut de ligne et coupe le code en deux ; il est remis, sauf là où une chaîne
+    s'étend vraiment sur plusieurs lignes (voir
+    catalog.ingestion_repairs._repair_newlines_in_code_strings)."""
+
+    LF, BS = chr(10), chr(92)
+
+    def _ok(self, broken, expected):
+        fixed, changed = _repair_newlines_in_code_strings(broken)
+        self.assertEqual(fixed, expected)
+        self.assertTrue(changed)
+
+    def test_rejoins_a_printf_cut_by_a_lost_newline(self):
+        # Programmation BAC TI 2025, ligne 37 : la ligne sans numéro est le `\n` perdu.
+        self._ok(
+            f'37. printf("{self.LF} Matricule: ");{self.LF}38. scanf("%s", m);',
+            f'37. printf("{self.BS}n Matricule: ");{self.LF}38. scanf("%s", m);',
+        )
+        self._ok(f'printf("%d{self.LF}", x);', f'printf("%d{self.BS}n", x);')
+        self._ok(f'printf("{self.LF}{self.LF}Fin{self.LF}");', f'printf("{self.BS}n{self.BS}nFin{self.BS}n");')
+
+    def test_rejoins_inline_code_javascript_and_char_literals(self):
+        self._ok(f'Écris `printf("Bonjour{self.LF}")` puis compile.', f'Écris `printf("Bonjour{self.BS}n")` puis compile.')
+        self._ok(f'message += "Limite : 1{self.LF}";', f'message += "Limite : 1{self.BS}n";')
+        self._ok(f"if (c == '{self.LF}') n++;", f"if (c == '{self.BS}n') n++;")
+
+    def test_every_string_of_a_line_is_rejoined(self):
+        self._ok(
+            f'printf("a{self.LF}"); printf("b{self.LF}");',
+            f'printf("a{self.BS}n"); printf("b{self.BS}n");',
+        )
+
+    def test_never_touches_a_real_multiline_string(self):
+        for text in (
+            # PHP : une requête SQL ou un echo peuvent vraiment tenir sur plusieurs lignes.
+            f'35 $req = "SELECT nom, prix{self.LF}36  FROM article WHERE prix > 10";',
+            f'$req = "SELECT nom{self.LF}FROM article";',
+            f'48 echo "<script>{self.LF}49 alert(\'Erreur\')</script>";',
+            # Listing numéroté : la ligne suivante a son propre numéro, c'est une vraie ligne.
+            f'12. printf("Total : %d{self.LF}13. ", t);',
+            # Python triple guillemet, prose, guillemets équilibrés.
+            f'doc = """Première ligne{self.LF}seconde ligne"""',
+            f'Il a dit "bonjour{self.LF}" et il est parti.',
+            f'printf("ok");{self.LF}return 0;',
+        ):
+            self.assertEqual(_repair_newlines_in_code_strings(text), (text, False), text)
+
+    def test_is_idempotent_and_walks_nested_structures(self):
+        fixed, _ = _repair_newlines_in_code_strings(f'printf("%d{self.LF}", x);')
+        self.assertEqual(_repair_newlines_in_code_strings(fixed), (fixed, False))
+        data = {"a": [f'puts("x{self.LF}");'], "n": 3}
+        fixed, changed = _repair_newlines_in_code_strings(data)
+        self.assertTrue(changed)
+        self.assertEqual(fixed, {"a": [f'puts("x{self.BS}n");'], "n": 3})
 
 
 class DoubleJsonEscapingRepairTests(TestCase):

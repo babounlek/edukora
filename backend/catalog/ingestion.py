@@ -63,6 +63,7 @@ from .ingestion_repairs import (
     _repair_glued_hline,
     _repair_missing_exercise_heading,
     _repair_missing_matrix_row_separators,
+    _repair_newlines_in_code_strings,
     _repair_narrow_array_columns,
     _reposition_trailing_exercise_reference,
     _strip_em_dash,
@@ -1664,6 +1665,7 @@ def ingest_exercise(data, source_dir=None, force=False, exiger_themes=False, exi
     """
     data, was_repaired = _repair_double_json_escaping(data)
     data, _ = _repair_control_chars_in_math(data)
+    data, _ = _repair_newlines_in_code_strings(data)
     data, had_missing_separators = _repair_missing_matrix_row_separators(data)
     data, had_glued_hline = _repair_glued_hline(data)
     data, had_narrow_columns = _repair_narrow_array_columns(data)
@@ -2175,6 +2177,7 @@ def ingest_cours(data, source_dir=None):
     """
     data, _ = _repair_double_json_escaping(data)
     data, _ = _repair_control_chars_in_math(data)
+    data, _ = _repair_newlines_in_code_strings(data)
     data, _ = _repair_missing_matrix_row_separators(data)
     data, _ = _repair_dict_shaped_cours_sections(data)
     data, _ = _repair_accented_cours_section_types(data)
@@ -2347,6 +2350,7 @@ def mettre_a_jour_cours(existing, data):
     """
     data, _ = _repair_double_json_escaping(data)
     data, _ = _repair_control_chars_in_math(data)
+    data, _ = _repair_newlines_in_code_strings(data)
     data, _ = _repair_missing_matrix_row_separators(data)
     data, _ = _repair_dict_shaped_cours_sections(data)
     data, _ = _repair_accented_cours_section_types(data)

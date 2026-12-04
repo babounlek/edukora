@@ -42,6 +42,7 @@ from catalog.ingestion import (
     _repair_control_chars_in_math,
     _repair_double_json_escaping,
     _repair_missing_matrix_row_separators,
+    _repair_newlines_in_code_strings,
     _resolve_country,
     _resolve_cursus_list,
     _resolve_savoir_officiel,
@@ -707,6 +708,7 @@ def run_ingestion(path):
             try:
                 data, _ = _repair_double_json_escaping(data)
                 data, _ = _repair_control_chars_in_math(data)
+                data, _ = _repair_newlines_in_code_strings(data)
                 data, _ = _repair_missing_matrix_row_separators(data)
                 _, was_created = ingest_competence_item(data, country, source_dir=file_path.parent)
                 created += 1 if was_created else 0

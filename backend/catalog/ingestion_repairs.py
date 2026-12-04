@@ -553,6 +553,130 @@ def _repair_control_chars_in_math(data):
     return data, False
 
 
+# Même défaut que _CTRL_LATEX_RE, mais dans le CODE et non dans les maths : un `\n` de
+# chaîne C (`printf("\nMatricule: ")`) écrit avec UN seul backslash dans le JSON source
+# est lu par json.loads comme un vrai saut de ligne. Le code s'affiche alors coupé en
+# deux (`printf("` puis, à la ligne, ` Matricule: ");`) : faux pour tout élève, et
+# trompeur dans les sujets de programmation qui demandent justement de trouver les
+# erreurs des lignes numérotées (Programmation BAC TI 2025, lignes 37 et 59). Constaté
+# le 2026-12-04 sur environ 200 contenus (sujets, corrigés, cours, quiz, inédites).
+#
+# Une chaîne entre guillemets ne peut contenir un vrai saut de ligne ni en C, ni en
+# C++, Java, JavaScript ou Python (hors triple guillemet, écarté) : une chaîne ouverte
+# en fin de ligne, dans une position de code (après `(`, `,`, `=`, `+`, `<<`, `echo`,
+# `print`, `return`) et refermée dans les lignes qui suivent juste avant `)`, `,`, `;`,
+# `+`, `.`, `]`, `}`, un accent grave de code ou la fin de ligne, est donc un `\n` perdu.
+# Hors de ces positions (prose avec des guillemets droits, HTML), rien n'est touché.
+# Même chose pour le caractère C `'\n'` après `=`, `==`, `!=`, `(` ou `,`.
+#
+# Deux exclusions, vues à la simulation sur des sujets de PHP du BAC TI où la chaîne
+# s'étend VRAIMENT sur plusieurs lignes : une requête SQL (`$requete="SELECT ...` sur
+# les lignes 35 à 37) ou un `echo "<script ...>` (lignes 48-49). En PHP une chaîne peut
+# contenir un vrai saut de ligne : PHP (variable `$x`, `echo`, `<?php`) n'est jamais
+# touché. Et dans un listing numéroté, une ligne suivante qui porte son propre numéro
+# est une vraie ligne du sujet, jamais un `\n` perdu (le `\n` perdu crée une ligne SANS
+# numéro, comme ` Matricule: ");` entre les lignes 37 et 38).
+_CODE_STRING_OPENER_RE = re.compile(r"(?:[(,=+]|<<|\bprint|\breturn)\s*$")
+_CODE_STRING_CLOSER_RE = re.compile(r"\s*(?:[),;+.\]}`]|<<|$)")
+_CODE_STRING_MAX_NEWLINES = 4
+_CODE_CHAR_NEWLINE_RE = re.compile(r"((?:[=(,]|==|!=)\s*)'\n'")
+_PHP_MARKER_RE = re.compile(r"\$[A-Za-z_{]|\becho\b|<\?php")
+_NUMBERED_CODE_LINE_RE = re.compile(r"^\s*\d{1,3}[.):]?\s")
+
+
+def _open_code_string_at_end(line):
+    """Position du guillemet d'une chaîne "..." restée ouverte en fin de ligne, None sinon."""
+    if '"""' in line:
+        return None
+    opening = None
+    i = 0
+    while i < len(line):
+        char = line[i]
+        if opening is None:
+            if char == '"':
+                opening = i
+        elif char == "\\":
+            i += 1
+        elif char == '"':
+            opening = None
+        i += 1
+    return opening
+
+
+def _code_string_closing(line):
+    """Position du guillemet qui referme, sur cette ligne, une chaîne venue de la ligne précédente."""
+    i = 0
+    while i < len(line):
+        if line[i] == "\\":
+            i += 2
+            continue
+        if line[i] == '"':
+            return i
+        i += 1
+    return None
+
+
+def _is_real_multiline_string(lines):
+    """Vraie chaîne sur plusieurs lignes, à laisser telle quelle (voir _PHP_MARKER_RE, _NUMBERED_CODE_LINE_RE)."""
+    if any(_PHP_MARKER_RE.search(line) for line in lines):
+        return True
+    return bool(_NUMBERED_CODE_LINE_RE.match(lines[0])) and any(
+        _NUMBERED_CODE_LINE_RE.match(line) for line in lines[1:]
+    )
+
+
+def _rejoin_code_string_literals(text):
+    if "\n" not in text or '"' not in text and "'" not in text:
+        return text
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        opening = _open_code_string_at_end(lines[i])
+        if opening is None or not _CODE_STRING_OPENER_RE.search(lines[i][:opening]):
+            i += 1
+            continue
+        joined = None
+        for j in range(i + 1, min(len(lines), i + 1 + _CODE_STRING_MAX_NEWLINES)):
+            closing = _code_string_closing(lines[j])
+            if closing is None:
+                continue
+            if _CODE_STRING_CLOSER_RE.match(lines[j], closing + 1):
+                joined = j
+            break
+        if joined is None or _is_real_multiline_string(lines[i : joined + 1]):
+            i += 1
+            continue
+        # La ligne fusionnée est réexaminée : une autre chaîne peut s'y ouvrir plus loin.
+        lines[i : joined + 1] = ["\\n".join(lines[i : joined + 1])]
+    return _CODE_CHAR_NEWLINE_RE.sub(lambda m: m.group(1) + "'\\n'", "\n".join(lines))
+
+
+def _repair_newlines_in_code_strings(data):
+    """
+    Remet le `\\n` perdu d'une chaîne de code coupée par un vrai saut de ligne (voir
+    _CODE_STRING_OPENER_RE). Retourne (valeur, a_changé), même contrat que les autres
+    réparations de ce module ; parcourt récursivement str / list / dict.
+    """
+    if isinstance(data, str):
+        fixed = _rejoin_code_string_literals(data)
+        return fixed, fixed != data
+    if isinstance(data, list):
+        out, changed = [], False
+        for item in data:
+            new_item, did = _repair_newlines_in_code_strings(item)
+            out.append(new_item)
+            changed = changed or did
+        return (out, True) if changed else (data, False)
+    if isinstance(data, dict):
+        out, changed = {}, False
+        for k, v in data.items():
+            new_v, did = _repair_newlines_in_code_strings(v)
+            out[k] = new_v
+            changed = changed or did
+        return (out, True) if changed else (data, False)
+    return data, False
+
+
 # Séparateur de ligne LaTeX manquant à l'intérieur d'un environnement matriciel - une
 # erreur d'AUTEUR (pas d'échappement JSON, voir _repair_double_json_escaping plus
 # haut) : "\2a+b=0" au lieu de "\\2a+b=0" (un seul backslash au lieu de deux) casse le
