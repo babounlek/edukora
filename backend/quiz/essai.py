@@ -29,6 +29,7 @@ from catalog.models import Cursus, Examen, Lesson, Origine, StatutContenu, Subje
 
 from .models import CompetenceItem, ModeQuiz, ResultatDeclare
 from .gratuits import themes_gratuits_par_matiere
+from .matieres import matieres_remplacees_par_cursus
 from .services import _items_eligibles, coefficients_par_cursus, ordonner_pour_jouer, perimetre_est_vitrine
 from .views import _competence_item_corrige, _cursus_display
 
@@ -137,6 +138,9 @@ def liste_essais(request):
     complets = [(g["cursus"], g["subject"], g["theme"], g["nb_questions"]) for g in themes_gratuits_par_matiere(actifs)]
 
     cursus = {c.id: c for c in Cursus.objects.filter(id__in={c[0] for c in complets}).select_related("country", "series")}
+    # Pas d'essai dans une matière que l'examen a remplacée (la Physique-Chimie, voir quiz.matieres.MATIERES_REMPLACEES).
+    remplacees = matieres_remplacees_par_cursus(cursus.values())
+    complets = [c for c in complets if c[1] not in remplacees.get(c[0], ())]
     matieres = {s.id: s for s in Subject.objects.filter(id__in={c[1] for c in complets})}
     themes = {t.id: t for t in Tag.objects.filter(id__in={c[2] for c in complets})}
     occurrences, totaux = _frequences_officielles(complets) if complets else ({}, {})

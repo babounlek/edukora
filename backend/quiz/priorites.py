@@ -8,10 +8,10 @@ indicatif (les réponses de l'élève, tirées vers 50 % tant qu'elles sont peu 
 Jamais de pourcentage affiché sur un si petit échantillon : la restitution parle en
 "réussies sur posées".
 """
-from catalog.models import ExamSession, StatutContenu, Subject
+from catalog.models import ExamSession
 
 from .models import ModeQuiz, QuizAnswer, QuizSession
-from .matieres import restreindre_matieres
+from .matieres import matieres_avec_epreuves, restreindre_matieres
 from .services import COEFFICIENT_PAR_DEFAUT, _coefficient_par_subject
 
 # Poids, en réponses, de l'a priori "50 %" : avec 3 réponses la moyenne bouge d'environ
@@ -35,10 +35,7 @@ def _niveau(reussies, total):
 
 
 def priorites_examen(profil, cursus):
-    subjects = restreindre_matieres(
-        profil,
-        Subject.objects.filter(lessons__statut=StatutContenu.VALIDE, lessons__cursus=cursus).distinct(),
-    )
+    subjects = restreindre_matieres(profil, matieres_avec_epreuves(cursus))
     coefficients = _coefficient_par_subject(cursus)
 
     stats = {s.id: {"total": 0, "reussies": 0} for s in subjects}

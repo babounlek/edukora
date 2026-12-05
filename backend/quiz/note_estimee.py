@@ -21,9 +21,7 @@ Le modèle, volontairement simple :
 """
 from math import sqrt
 
-from catalog.models import StatutContenu, Subject
-
-from .matieres import restreindre_matieres
+from .matieres import matieres_avec_epreuves, restreindre_matieres
 from .services import COEFFICIENT_PAR_DEFAUT, _coefficient_par_subject, groupes_par_frequence, maitrise_par_theme
 
 REPONSES_MIN_MATIERE = 20
@@ -121,9 +119,7 @@ def _matiere(profil, cursus, subject, maitrise):
 
 def note_estimee(profil, cursus):
     """{matieres: [...], moyenne: {bas, haut, matieres, total}|None} ; voir le module pour ce que chaque champ veut dire."""
-    sujets = restreindre_matieres(
-        profil, Subject.objects.filter(lessons__statut=StatutContenu.VALIDE, lessons__cursus=cursus).distinct(),
-    )
+    sujets = restreindre_matieres(profil, matieres_avec_epreuves(cursus))
     coefficients = _coefficient_par_subject(cursus)
     maitrise = maitrise_par_theme(profil, cursus)
     matieres = []

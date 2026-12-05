@@ -22,8 +22,8 @@ from users.parent import session_restreinte
 from users.profils import profil_actif
 
 from .matieres import (
-    avertissements_inscription, matieres_disponibles, matieres_officielles, regles_inscription, serie_fixe,
-    sujets_a_afficher, sujets_effectifs,
+    avertissements_inscription, matieres_disponibles, matieres_officielles, matieres_remplacees, regles_inscription,
+    serie_fixe, sujets_a_afficher, sujets_effectifs,
 )
 from .models import (
     CompetenceItem, ModeQuiz, MotifSignalement, QuizAnswer, QuizQuestion, QuizSession, ResultatDeclare, SeanceJournaliere,
@@ -1020,6 +1020,9 @@ def list_quiz_subjects(request):
     cursus = get_object_or_404(Cursus, pk=request.GET["cursus"])
     subjects = list(
         Subject.objects.filter(competence_items__statut=StatutContenu.VALIDE, competence_items__cursus=cursus)
+        # Pas une matière que l'examen a remplacée (la Physique-Chimie, voir quiz.matieres.MATIERES_REMPLACEES) :
+        # ses quiz restent accessibles par thème, depuis la recherche.
+        .exclude(pk__in=matieres_remplacees(cursus))
         .annotate(
             nb_questions=Count(
                 "competence_items",

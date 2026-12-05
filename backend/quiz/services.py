@@ -18,7 +18,10 @@ from catalog.models import (
 from programme.models import Module, Savoir
 
 from .gratuits import themes_gratuits_par_matiere
-from .matieres import restreindre_items, restreindre_matieres, sujets_effectifs
+from .matieres import (
+    matieres_avec_epreuves, matieres_remplacees, matieres_remplacees_par_cursus, restreindre_items,
+    restreindre_matieres, sujets_effectifs,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +302,10 @@ def _items_eligibles(cursus, subject=None, theme=None, savoir=None):
     Tag brut.
     """
     qs = CompetenceItem.objects.filter(statut=StatutContenu.VALIDE, cursus=cursus).distinct()
+    if not (subject or theme or savoir):
+        # Un quiz sur tout l'examen (diagnostic, calibrage) ne pioche pas dans une matière qu'il a remplacée. Un
+        # quiz demandé sur elle ou sur l'un de ses thèmes, depuis la recherche par exemple, reste possible.
+        qs = qs.exclude(subject_id__in=matieres_remplacees(cursus))
     if subject:
         qs = qs.filter(subject=subject)
     if theme:
@@ -1533,6 +1540,7 @@ def resume_parcours(profil, cursus):
             | Q(pk__in=avec_epreuves)
             | Q(country=cursus.country, code__in=SUBJECTS_PARCOURS_SANS_PROGRAMME)
         )
+        .exclude(pk__in=matieres_remplacees(cursus))
         .distinct()
         .order_by("label")
     )
@@ -1813,8 +1821,9 @@ def _construire_seance(profil, cursus, themes_interdits=frozenset(), avec_calibr
 
     # Les matières que l'élève a dit ne pas passer (voir quiz.matieres) : le parcours les écarte déjà
     # (_subjects_par_priorite), mais une révision due ou un cours lu avant ce choix y ramenaient encore.
+    # De même pour une matière que l'examen a remplacée (la Physique-Chimie, voir MATIERES_REMPLACEES).
     gardees = sujets_effectifs(profil, cursus)
-    ecartees = (
+    ecartees = set(matieres_remplacees(cursus)) | (
         set() if gardees is None else set(Subject.objects.exclude(pk__in=gardees).values_list("id", flat=True))
     )
     matieres_recentes = _matieres_recentes(profil, cursus)
@@ -1854,9 +1863,10 @@ def objectif_matiere_actif(profil, cursus, date=None):
 def matieres_pour_objectif(cursus, profil=None):
     """Matières qu'on peut choisir : celles qui ont de quoi faire une séance, c'est-à-dire
     une banque de quiz (voir _contient_quiz) sur ce cursus - et, quand un `profil` est donné, parmi
-    celles qu'il déclare passer (voir quiz.matieres)."""
+    celles qu'il déclare passer (voir quiz.matieres). Jamais une matière que l'examen a remplacée."""
     matieres = list(
         Subject.objects.filter(competence_items__statut=StatutContenu.VALIDE, competence_items__cursus=cursus)
+        .exclude(pk__in=matieres_remplacees(cursus))
         .distinct()
         .order_by("label"),
     )
@@ -2595,11 +2605,17 @@ def _coefficient_par_subject(cursus):
 
 def coefficients_par_cursus(cursus_liste):
     """
-    {cursus_id: {subject_id: coefficient}} pour plusieurs examens en UNE requête, avec la règle de
-    _coefficient_par_subject. Pour les listes qui couvrent tous les examens à la fois (les essais gratuits de
-    l'accueil visiteur) : une requête par examen y coûtait une quinzaine d'allers-retours par visite.
+    {cursus_id: {subject_id: coefficient}} pour plusieurs examens à la fois, avec la règle de
+    _coefficient_par_subject : une requête sur les épreuves, plus celles des matières remplacées (en cache, voir
+    quiz.matieres.matieres_remplacees_par_cursus), quel que soit le nombre d'examens. Pour les listes qui couvrent
+    tous les examens à la fois (les essais gratuits de l'accueil visiteur) : une requête par examen y coûtait une
+    quinzaine d'allers-retours par visite.
     """
+    cursus_liste = list(cursus_liste)
     series = {c.id: getattr(getattr(c, "series", None), "code", None) for c in cursus_liste}
+    # Une matière que l'examen a remplacée n'y a plus de coefficient : celui de ses vieux sujets (la Physique-Chimie
+    # du BAC D à 4) ne doit plus rien peser, ni dans la séance, ni dans les priorités, ni dans la recherche.
+    remplacees = matieres_remplacees_par_cursus(cursus_liste)
     lignes = defaultdict(lambda: defaultdict(list))  # cursus_id -> subject_id -> [(année, valeur)]
     for cursus_id, subject_id, brut, annee in (
         Lesson.cursus.through.objects.filter(
@@ -2609,6 +2625,8 @@ def coefficients_par_cursus(cursus_liste):
         .exclude(lesson__nature_epreuve="PRATIQUE")
         .values_list("cursus_id", "lesson__subject_id", "lesson__coefficient", "lesson__year")
     ):
+        if subject_id in remplacees.get(cursus_id, ()):
+            continue
         valeur = _coefficient_de_la_serie(brut, series[cursus_id])
         if valeur is not None:
             lignes[cursus_id][subject_id].append((annee or 0, valeur))
@@ -2720,9 +2738,7 @@ def _subjects_par_priorite(profil, cursus):
 
     Départage par libellé : à score égal, l'ordre ne doit pas dépendre du SGBD.
     """
-    subjects = list(
-        Subject.objects.filter(lessons__statut=StatutContenu.VALIDE, lessons__cursus=cursus).distinct(),
-    )
+    subjects = list(matieres_avec_epreuves(cursus))
     coefficients = _coefficient_par_subject(cursus)
     maitrise = _maitrise_par_subject(profil, cursus)
 

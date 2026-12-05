@@ -16,11 +16,29 @@ Règle de repli, partout la même : un choix qui ne recoupe AUCUNE matière du p
 (il porte sur un autre cursus, ou sur des matières sans contenu) est ignoré plutôt que de laisser
 l'élève devant un plan vide.
 """
+import logging
+from collections import defaultdict
+
+from django.conf import settings
+from django.core.cache import caches
 from django.db.models import Exists, OuterRef
 
 from catalog.models import EXAMENS_GCE, Examen, Lesson, StatutContenu, Subject
 
 from .models import CompetenceItem
+
+logger = logging.getLogger(__name__)
+
+# Matière qu'un examen a remplacée -> codes des matières qui l'ont remplacée. Au Cameroun, la Physique-Chimie du
+# second cycle est devenue deux épreuves, Physique et Chimie. Ses anciens sujets (BAC D 1995-1997, BAC 2011 et 2017)
+# restent consultables au catalogue, mais elle ne compte plus comme une matière de l'examen. Sinon elle tirait la
+# séance du jour (« tombé dans 4 épreuves sur 4 » sur des sujets de 1995 à 2017, au coefficient 4 du BAC D), passait
+# devant la SVT dans les priorités, et s'ajoutait à Physique et Chimie dans la liste des matières de l'élève (passes
+# élève du 2026-12-04, BAC C, D et E, Probatoire E).
+# Liste tenue à la main plutôt qu'une règle d'ancienneté : une matière sans sujet récent peut rester à l'examen
+# (l'Histoire des BAC scientifiques, dont seuls les sujets récents manquent au corpus).
+MATIERES_REMPLACEES = {"PHYSIQUE_CHIMIE": ("PHYSIQUE", "CHIMIE")}
+_CLE_REMPLACEES = "matieres-remplacees:v1"
 
 # Règles d'inscription du GCE Board, par niveau (camgceb.org, pages « GCE Ordinary Level » et « GCE Advanced Level »,
 # relevées le 2026-10-15). Le O Level exige English Language, French et Mathematics, au moins 6 matières pour un
@@ -97,16 +115,115 @@ def restreindre_items(profil, items):
     return gardes or items
 
 
+def matieres_remplacees_par_cursus(cursus_liste):
+    """
+    {cursus_id: frozenset(subject_id)} : les matières que chaque examen a remplacées (MATIERES_REMPLACEES). Une
+    matière n'y figure que là où l'une de ses remplaçantes a du contenu publié (épreuve ou quiz). Ailleurs, par
+    exemple dans un pays où la Physique-Chimie reste une seule épreuve, elle reste une matière de l'examen.
+
+    Le résultat ne change qu'à l'ingestion d'un lot : il est gardé dans le cache « parcours », avec la même durée
+    que le classement des thèmes (settings.PARCOURS_CONTENU_CACHE_SECONDES, 0 dans les tests), et vidé avec lui
+    (voir quiz.services.oublier_squelettes). Sans cache, trois requêtes quel que soit le nombre d'examens.
+    """
+    cursus_liste = [c for c in cursus_liste if c is not None]
+    resultat, a_calculer = {}, []
+    duree = settings.PARCOURS_CONTENU_CACHE_SECONDES
+    for cursus in cursus_liste:
+        en_cache = None
+        if duree:
+            try:
+                en_cache = caches["parcours"].get(f"{_CLE_REMPLACEES}:{cursus.pk}")
+            except Exception:
+                logger.exception("Cache du parcours illisible")
+        if en_cache is None:
+            a_calculer.append(cursus)
+        else:
+            resultat[cursus.pk] = en_cache
+    if a_calculer:
+        calcules = _calculer_matieres_remplacees(a_calculer)
+        resultat.update(calcules)
+        if duree:
+            for cursus_id, ids in calcules.items():
+                try:
+                    caches["parcours"].set(f"{_CLE_REMPLACEES}:{cursus_id}", ids, duree)
+                except Exception:
+                    logger.exception("Cache du parcours non écrit")
+    return resultat
+
+
+def _calculer_matieres_remplacees(cursus_liste):
+    resultat = {c.pk: frozenset() for c in cursus_liste}
+    codes = set(MATIERES_REMPLACEES) | {code for codes in MATIERES_REMPLACEES.values() for code in codes}
+    par_pays = defaultdict(dict)  # country_id -> code -> subject_id
+    for subject_id, country_id, code in Subject.objects.filter(
+        country__in={c.country_id for c in cursus_liste}, code__in=codes,
+    ).values_list("id", "country_id", "code"):
+        par_pays[country_id][code] = subject_id
+    remplacantes = {
+        par_pays[c.country_id][code]
+        for c in cursus_liste
+        for ancienne, nouvelles in MATIERES_REMPLACEES.items()
+        if ancienne in par_pays[c.country_id]
+        for code in nouvelles
+        if code in par_pays[c.country_id]
+    }
+    if not remplacantes:
+        return resultat
+    ids_cursus = list(resultat)
+    avec_contenu = set(
+        Lesson.cursus.through.objects.filter(
+            cursus_id__in=ids_cursus, lesson__statut=StatutContenu.VALIDE, lesson__subject_id__in=remplacantes,
+        ).values_list("cursus_id", "lesson__subject_id").distinct(),
+    ) | set(
+        CompetenceItem.cursus.through.objects.filter(
+            cursus_id__in=ids_cursus, competenceitem__statut=StatutContenu.VALIDE,
+            competenceitem__subject_id__in=remplacantes,
+        ).values_list("cursus_id", "competenceitem__subject_id").distinct(),
+    )
+    for cursus in cursus_liste:
+        sujets = par_pays[cursus.country_id]
+        resultat[cursus.pk] = frozenset(
+            sujets[ancienne]
+            for ancienne, nouvelles in MATIERES_REMPLACEES.items()
+            if ancienne in sujets
+            and any((cursus.pk, sujets[code]) in avec_contenu for code in nouvelles if code in sujets)
+        )
+    return resultat
+
+
+def matieres_remplacees(cursus):
+    """Les identifiants des matières que CET examen a remplacées (voir matieres_remplacees_par_cursus)."""
+    if cursus is None:
+        return frozenset()
+    return matieres_remplacees_par_cursus([cursus]).get(cursus.pk, frozenset())
+
+
+def matieres_avec_epreuves(cursus):
+    """Les matières de l'examen qui ont au moins une épreuve publiée, sans celles qu'il a remplacées : la base des
+    priorités, de la note estimée et du rang des matières dans la séance du jour."""
+    return (
+        Subject.objects.filter(lessons__statut=StatutContenu.VALIDE, lessons__cursus=cursus)
+        .exclude(pk__in=matieres_remplacees(cursus))
+        .distinct()
+    )
+
+
 def matieres_disponibles(cursus):
     """Matières qu'un élève de ce cursus peut déclarer passer : celles qui ont du contenu publié
-    (une épreuve, ou une banque de quiz) - proposer une matière vide ne mènerait nulle part."""
+    (une épreuve, ou une banque de quiz) - proposer une matière vide ne mènerait nulle part. Une matière que
+    l'examen a remplacée (voir MATIERES_REMPLACEES) n'en fait plus partie."""
     avec_epreuve = Exists(
         Lesson.objects.filter(subject=OuterRef("pk"), statut=StatutContenu.VALIDE, cursus=cursus),
     )
     avec_quiz = Exists(
         CompetenceItem.objects.filter(subject=OuterRef("pk"), statut=StatutContenu.VALIDE, cursus=cursus),
     )
-    return list(Subject.objects.filter(country=cursus.country).filter(avec_epreuve | avec_quiz).order_by("label"))
+    return list(
+        Subject.objects.filter(country=cursus.country)
+        .filter(avec_epreuve | avec_quiz)
+        .exclude(pk__in=matieres_remplacees(cursus))
+        .order_by("label"),
+    )
 
 
 def serie_fixe(cursus):

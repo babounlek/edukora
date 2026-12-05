@@ -25,6 +25,7 @@ from access.services import bulk_active_inedite_cursus_ids, bulk_active_subscrip
 from catalog.models import (
     Cours, Cursus, Exercise, Langue, Lesson, StatutContenu, Subject, langue_examen, resolve_examen_label,
 )
+from quiz.matieres import matieres_remplacees
 from quiz.services import COEFFICIENT_PAR_DEFAUT, _coefficient_par_subject
 
 from . import intention as comprendre
@@ -172,7 +173,10 @@ def _coefficients(cursus):
     en_cache = _CACHE_COEFFICIENTS.get(cursus.id)
     if en_cache and maintenant - en_cache[0] < DUREE_CACHE_COEFFICIENTS_S:
         return en_cache[1]
-    coefficients = _coefficient_par_subject(cursus)
+    coefficients = dict(_coefficient_par_subject(cursus))
+    # Une matière que l'examen a remplacée ne pèse plus rien (voir quiz.matieres.MATIERES_REMPLACEES) : à texte
+    # égal, la Chimie passe devant l'ancienne Physique-Chimie, et ses thèmes ferment les suggestions.
+    coefficients.update(dict.fromkeys(matieres_remplacees(cursus), 0.0))
     _CACHE_COEFFICIENTS[cursus.id] = (maintenant, coefficients)
     return coefficients
 

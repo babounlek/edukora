@@ -1,21 +1,27 @@
+import importlib
 from datetime import timedelta
 
+from django.apps import apps as django_apps
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from catalog.models import Cursus, Difficulte, Examen, Lesson, LessonType, Origine, StatutContenu, Subject, Tag
+from catalog.models import (
+    Cursus, Difficulte, Examen, Exercise, Lesson, LessonType, Origine, StatutContenu, Subject, Tag,
+)
+from recherche import moteur
 from subscriptions.models import Subscription
 from users.models import User
 
 from .matieres import (
-    avertissements_inscription, matieres_disponibles, matieres_officielles, regles_inscription,
+    avertissements_inscription, matieres_disponibles, matieres_officielles, matieres_remplacees, regles_inscription,
     restreindre_items, restreindre_matieres, sujets_a_afficher,
 )
 from .models import CompetenceItem, ModeQuiz, RevisionSchedule, SeanceJournaliere, StatutSeance
 from .priorites import priorites_examen
 from .services import (
-    _subjects_par_priorite, generer_session, matieres_pour_objectif, plan_du_jour, resume_parcours,
+    _coefficient_par_subject, _items_eligibles, _subjects_par_priorite, generer_session, matieres_pour_objectif,
+    plan_du_jour, resume_parcours,
 )
 from .tests import _make_competence_item
 
@@ -608,3 +614,125 @@ class SeanceApresChoixDesMatieresTests(_Base):
         self._choisir(self.maths)
 
         self.assertEqual(plan_du_jour(self.profil, self.cursus).subject_id, self.maths.id)
+
+
+class MatieresRemplaceesTests(TestCase):
+    """
+    La Physique-Chimie du second cycle est devenue deux épreuves, Physique et Chimie. Ses vieux sujets restent au
+    catalogue, mais elle ne pèse plus sur rien : au BAC D, ses sujets de 1995 à 2017 au coefficient 4 tiraient la
+    séance du jour et passaient devant la SVT dans les priorités (passes élève BAC C, D, E et Probatoire E du
+    2026-12-04).
+    """
+
+    def setUp(self):
+        self.cursus = Cursus.objects.get(examen=Examen.BAC, series__code="D")
+        self.user = User.objects.create_user(phone_number="677400191", password="x")
+        self.profil = self.user.profils.first()
+        self.user.cursus_prepare = self.cursus
+        self.user.save(update_fields=["cursus_prepare"])
+        self.compteur = 0
+        self.physique_chimie = self._matiere("PHYSIQUE_CHIMIE", "D:4", (1995, 1996, 2017))
+        self.physique = self._matiere("PHYSIQUE", "2", (2024, 2025))
+        self.svt = self._matiere("SVT", "4", (2024, 2025))
+        moteur._CACHE_COEFFICIENTS.clear()
+
+    def _matiere(self, code, coefficient, annees, cursus=None, nb_items=3):
+        cursus = cursus or self.cursus
+        subject = Subject.objects.get(country=cursus.country, code=code)
+        for annee in annees:
+            lesson = Lesson.objects.create(
+                title=f"{code} {annee}", subject=subject, year=annee, lesson_type=LessonType.CORR,
+                statut=StatutContenu.VALIDE, origine=Origine.OFFICIEL, coefficient=coefficient,
+            )
+            lesson.cursus.add(cursus)
+        for _ in range(nb_items):
+            self.compteur += 1
+            _make_competence_item(
+                subject, cursus, theme=Tag.objects.create(name=f"theme-{code}-{self.compteur}"),
+                numero=str(self.compteur),
+            )
+        return subject
+
+    def test_elle_n_est_plus_une_matiere_de_l_examen(self):
+        self.assertEqual(matieres_remplacees(self.cursus), {self.physique_chimie.id})
+        self.assertEqual({m.code for m in matieres_disponibles(self.cursus)}, {"PHYSIQUE", "SVT"})
+        self.assertEqual({m.code for m in matieres_pour_objectif(self.cursus)}, {"PHYSIQUE", "SVT"})
+
+    def test_elle_reste_une_matiere_la_ou_rien_ne_la_remplace(self):
+        probatoire_d = Cursus.objects.get(examen=Examen.PROBATOIRE, series__code="D")
+        self._matiere("PHYSIQUE_CHIMIE", "4", (2018,), cursus=probatoire_d)
+
+        self.assertEqual(matieres_remplacees(probatoire_d), frozenset())
+        self.assertEqual({m.code for m in matieres_disponibles(probatoire_d)}, {"PHYSIQUE_CHIMIE"})
+
+    def test_son_coefficient_ne_compte_plus(self):
+        self.assertEqual(_coefficient_par_subject(self.cursus), {self.physique.id: 2.0, self.svt.id: 4.0})
+
+    def test_priorites_et_rang_des_matieres_sans_elle(self):
+        self.assertEqual(_subjects_par_priorite(self.profil, self.cursus), [self.svt, self.physique])
+        codes = [ligne["subject_code"] for ligne in priorites_examen(self.profil, self.cursus)["matieres"]]
+        self.assertEqual(codes, ["SVT", "PHYSIQUE"])
+
+    def test_la_seance_du_jour_ne_la_propose_plus(self):
+        # Sa révision est la plus ancienne en retard : sans la règle, c'est elle qui ouvrait la séance.
+        for retard, subject in ((5, self.physique_chimie), (1, self.svt)):
+            RevisionSchedule.objects.create(
+                profil=self.profil, cursus=self.cursus, subject=subject,
+                theme=CompetenceItem.objects.filter(subject=subject).first().theme,
+                palier=0, due_at=timezone.localdate() - timedelta(days=retard),
+            )
+
+        self.assertEqual(plan_du_jour(self.profil, self.cursus).subject_id, self.svt.id)
+
+    def test_un_quiz_sur_tout_l_examen_n_y_pioche_pas_mais_un_quiz_sur_elle_reste_possible(self):
+        self.assertEqual(
+            {item.subject_id for item in _items_eligibles(self.cursus)}, {self.physique.id, self.svt.id},
+        )
+        self.assertEqual(len(_items_eligibles(self.cursus, subject=self.physique_chimie)), 3)
+
+    def test_la_liste_des_matieres_du_quiz_ne_la_montre_plus(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        reponse = client.get("/quiz/subjects/", {"cursus": self.cursus.id})
+        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual({m["code"] for m in reponse.json()}, {"PHYSIQUE", "SVT"})
+
+    def test_la_recherche_ne_lui_donne_plus_de_poids(self):
+        coefficients = moteur._coefficients(self.cursus)
+        self.assertEqual(coefficients[self.physique_chimie.id], 0.0)
+        self.assertEqual(coefficients[self.svt.id], 4.0)
+
+
+class SujetsDeChimieSousChimieTests(TestCase):
+    """Migration quiz 0029 : un sujet intitulé « Chimie … » quitte la Physique-Chimie, avec les questions tirées de lui
+    seul ; un vrai sujet combiné et une question sans source restent où ils sont."""
+
+    def test_un_sujet_de_chimie_quitte_la_physique_chimie_avec_ses_questions(self):
+        migration = importlib.import_module("quiz.migrations.0029_sujets_de_chimie_sous_chimie")
+        cursus = Cursus.objects.get(examen=Examen.PROBATOIRE, series__code="A")
+        physique_chimie = Subject.objects.get(country=cursus.country, code="PHYSIQUE_CHIMIE")
+        chimie = Subject.objects.get(country=cursus.country, code="CHIMIE")
+
+        def epreuve(titre):
+            lesson = Lesson.objects.create(
+                title=titre, subject=physique_chimie, year=2015, lesson_type=LessonType.CORR,
+                statut=StatutContenu.VALIDE, origine=Origine.OFFICIEL,
+            )
+            lesson.cursus.add(cursus)
+            exercice = Exercise.objects.create(lesson=lesson, numero_exercice="1", statut=StatutContenu.VALIDE)
+            item = _make_competence_item(physique_chimie, cursus, numero=titre)
+            item.source_exercises.add(exercice)
+            return lesson, item
+
+        sujet_de_chimie, question_de_chimie = epreuve("Chimie Probatoire A 2015")
+        sujet_combine, question_combinee = epreuve("Physique-Chimie BAC D 1995")
+        sans_source = _make_competence_item(physique_chimie, cursus, numero="sans source")
+
+        migration.ranger_sous_chimie(django_apps, None)
+
+        for objet in (sujet_de_chimie, question_de_chimie, sujet_combine, question_combinee, sans_source):
+            objet.refresh_from_db()
+        self.assertEqual({sujet_de_chimie.subject_id, question_de_chimie.subject_id}, {chimie.id})
+        self.assertEqual(
+            {sujet_combine.subject_id, question_combinee.subject_id, sans_source.subject_id}, {physique_chimie.id},
+        )
