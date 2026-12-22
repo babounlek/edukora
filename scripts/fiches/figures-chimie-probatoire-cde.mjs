@@ -12,7 +12,7 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import {
-  COULEUR, Figure, SANS, becher, blocs, camembert, cercle, ecrireFigures, fleche, fois, pile, plus, renvoi, sous, tableau, unite,
+  COULEUR, Figure, SANS, becher, blocs, burette, camembert, cercle, ecrireFigures, erlenmeyer, fleche, largeurTexte, molecule, montageDosage, pile, plus, renvoi, tableau,
 } from "./figures-commun.mjs"
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -21,62 +21,6 @@ const ROUGE = "#b91c1c"
 const BLEU_SOL = "#bfdbfe", VIOLET = "#c084fc", CUIVRE = "#c2410c", GRIS = "#9ca3af"
 
 // ---------------------------------------------------------------- outils
-
-const largeurTexte = (t, taille) => [...t].length * taille * 0.56
-
-
-/**
- * Une formule développée : des atomes (ou groupes) posés sur une grille (k pixels par unité, y vers le bas), reliés
- * par des liaisons simples, doubles ou triples. atomes : { id: [x, y, texte, { couleur, num }] } ; liaisons :
- * [[a, b, ordre, couleur]] ; textes : [{ en, texte, couleur, place }] ; fleches : [[de, vers, couleur]].
- */
-function molecule({ atomes, liaisons, k = 64, textes = [], fleches = [], numHaut = false, legende }, fig = new Figure(), decalage = [0, 0]) {
-  const p = ([x, y]) => [decalage[0] + x * k, decalage[1] + y * k]
-  const taille = 19
-  const bord = (id, d) => {
-    const [, , t] = atomes[id]
-    const w = largeurTexte(t, taille) / 2 + 4, h = taille / 2 + 3
-    return Math.min(w / Math.max(Math.abs(d[0]), 1e-9), h / Math.max(Math.abs(d[1]), 1e-9))
-  }
-  for (const [a, b, ordre = 1, couleur = COULEUR.trait] of liaisons) {
-    const [A, B] = [p(atomes[a]), p(atomes[b])]
-    const d = unite(sous(B, A)), n = [-d[1], d[0]]
-    const [A2, B2] = [plus(A, fois(d, bord(a, d))), plus(B, fois(d, -bord(b, fois(d, -1)))) ]
-    const decal = ordre === 1 ? [0] : ordre === 2 ? [-3.5, 3.5] : [-5.5, 0, 5.5]
-    for (const s of decal) fig.trait([plus(A2, fois(n, s)), plus(B2, fois(n, s))], { couleur, epaisseur: 2.2 })
-  }
-  for (const [id, [x, y, t, o = {}]] of Object.entries(atomes)) {
-    fig.texte(p([x, y]), t, { taille, gras: true, couleur: o.couleur ?? COULEUR.trait })
-    if (o.num !== undefined) fig.texte(plus(p([x, y]), [0, numHaut ? -18 : 18]), String(o.num), { ny: numHaut ? -1 : 1, taille: 14, gras: true, couleur: COULEUR.adj })
-  }
-  for (const t of textes) {
-    const [nx, ny] = t.place ?? [0, 0]
-    fig.texte(p(t.en), t.texte, { nx, ny, taille: t.taille ?? 15, gras: t.gras ?? true, couleur: t.couleur ?? COULEUR.trait })
-  }
-  for (const [de, vers, couleur = COULEUR.trait] of fleches) fleche(fig, p(de), p(vers), { couleur, epaisseur: 2, pointe: 9 })
-  if (legende) fig.legende(legende)
-  return fig
-}
-
-/** Un erlenmeyer posé en (x, y) (milieu du fond), rempli jusqu'à la hauteur niveau. */
-function erlenmeyer(fig, [x, y], { h = 120, liquide, niveau = 45, bas = 50 } = {}) {
-  const col = 12, cone = h - 38
-  if (liquide) {
-    const hw = bas - ((bas - col) * niveau) / cone
-    fig.trait([[x - bas, y], [x + bas, y], [x + hw, y - niveau], [x - hw, y - niveau]], { ferme: true, remplir: liquide, couleur: liquide, epaisseur: 1 })
-  }
-  fig.trait([[x - col, y - h], [x - col, y - cone], [x - bas, y], [x + bas, y], [x + col, y - cone], [x + col, y - h]], { epaisseur: 2.2 })
-}
-
-
-/** Une burette : tube gradué de yHaut à yHaut + h, robinet et pointe en bas ; liquide de yHaut + plein à la fin. */
-function burette(fig, [x, yHaut], { h = 200, liquide, plein = 30 } = {}) {
-  if (liquide) fig.trait([[x - 6, yHaut + plein], [x + 6, yHaut + plein], [x + 6, yHaut + h], [x - 6, yHaut + h]], { ferme: true, remplir: liquide, couleur: liquide, epaisseur: 1 })
-  fig.trait([[x - 7, yHaut], [x - 7, yHaut + h], [x - 3, yHaut + h + 26]], { epaisseur: 2 })
-  fig.trait([[x + 7, yHaut], [x + 7, yHaut + h], [x + 3, yHaut + h + 26]], { epaisseur: 2 })
-  for (let g = 16; g < h; g += 16) fig.trait([[x - 7, yHaut + g], [x - 1, yHaut + g]], { epaisseur: 1, couleur: COULEUR.aide })
-  fig.trait([[x - 16, yHaut + h + 8], [x + 16, yHaut + h + 8]], { epaisseur: 4 })
-}
 
 // ---------------------------------------------------------------- montages
 
@@ -121,24 +65,6 @@ function echelle({ couples, min, max, k = 90, zero = true, crochet, legende }) {
     fleche(fig, [xc, y1 - 2], [xc, y2 + 2], { couleur: COULEUR.hyp, epaisseur: 2.2, double: true, pointe: 9 })
     fig.texte([xc + 12, (y1 + y2) / 2], [].concat(crochet.texte), { nx: 1, taille: 16, gras: true, couleur: COULEUR.hyp })
   }
-  fig.legende(legende)
-  return fig.svg()
-}
-
-/** Le montage d'un dosage : support, burette (solution titrante), erlenmeyer (solution à doser), agitateur. */
-function montageDosage({ burettes, erlen, legende }) {
-  const fig = new Figure()
-  fig.trait([[-120, 334], [70, 334], [70, 344], [-120, 344]], { ferme: true, remplir: "#e5e7eb", couleur: COULEUR.trait, epaisseur: 1.5 })
-  fig.trait([[-100, 334], [-100, 0]], { epaisseur: 4, couleur: "#4b5563" })
-  fig.trait([[-100, 50], [-8, 50]], { epaisseur: 3, couleur: "#4b5563" })
-  burette(fig, [0, 0], { h: 200, liquide: VIOLET, plein: 34 })
-  fig.trait([[-62, 306], [62, 306], [62, 332], [-62, 332]], { ferme: true, remplir: "#f3f4f6", couleur: COULEUR.trait, epaisseur: 1.5 })
-  erlenmeyer(fig, [0, 304], { h: 110, liquide: "#fef3c7", niveau: 36 })
-  fig.trait([[-12, 298], [12, 298]], { epaisseur: 4, couleur: COULEUR.aide })
-  renvoi(fig, [8, 110], [60, 100], burettes, { couleur: "#7e22ce" })
-  renvoi(fig, [30, 285], [80, 250], erlen, { couleur: "#a16207" })
-  renvoi(fig, [62, 320], [90, 320], "agitateur magnétique", { gras: false })
-  fig.texte([-104, 150], "support", { nx: -1, taille: 14, couleur: COULEUR.aide })
   fig.legende(legende)
   return fig.svg()
 }

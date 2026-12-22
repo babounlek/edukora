@@ -384,7 +384,7 @@ export function rectangle({ largeur, longueur, k, haut, gauche, legende }) {
 // ---------------------------------------------------------------- repère et graphiques
 
 /** Un nombre pour une graduation : « 10 000 » (espace des milliers), « -2 ». */
-const nombre = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("fr-FR").replace(/ | /g, " ") : String(v))
+const nombre = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("fr-FR").replace(/ | /g, " ") : String(Math.round(v * 1e6) / 1e6))
 
 /**
  * Un repère, gradué, avec ce qu'on y place. Éléments (coordonnées de l'énoncé) :
@@ -938,6 +938,207 @@ export function camembert({ parts, R = 120, legende }) {
   })
   fig.trait(arc([0, 0], R, 0, 2 * Math.PI, 96), { couleur: COULEUR.aide, epaisseur: 1.5 })
   if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- solides, probabilités, fonctions
+
+/**
+ * Un cône de révolution, de face : la base en ellipse (moitié arrière en pointillés), la hauteur en pointillés et le
+ * rayon, qui font l'angle droit au centre de la base, et la génératrice (« slant height ») en couleur. Le triangle
+ * rayon, hauteur, génératrice est celui de Pythagore. textes : { rayon, hauteur, generatrice } (une ou deux lignes).
+ */
+export function cone({ rayon: r, hauteur: h, k, textes = {}, legende }) {
+  const fig = new Figure()
+  const [rx, ry] = [r * k, Math.max(10, r * k * 0.28)]
+  const O = [0, 0], A = [rx, 0], B = [-rx, 0], S = [0, -h * k]
+  const ellipse = (t0, t1) => Array.from({ length: 41 }, (_, i) => {
+    const t = t0 + ((t1 - t0) * i) / 40
+    return [rx * Math.cos(t), ry * Math.sin(t)]
+  })
+  fig.trait(ellipse(Math.PI, 2 * Math.PI), { pointilles: true, epaisseur: 1.6, couleur: COULEUR.aide })
+  fig.trait(ellipse(0, Math.PI), { epaisseur: 2.4 })
+  fig.trait([B, S], { epaisseur: 2.4 })
+  fig.trait([S, A], { epaisseur: 3.4, couleur: COULEUR.hyp })
+  fig.trait([S, O], { pointilles: true, epaisseur: 2.4, couleur: COULEUR.opp })
+  fig.trait([O, A], { epaisseur: 3, couleur: COULEUR.adj })
+  fig.disque(O, 3)
+  angleDroit(fig, O, S, A, 12)
+  const centre = fois(plus(plus(O, A), S), 1 / 3)
+  // La hauteur se cote à gauche, hors du cône (trop étroit pour son texte) : une flèche double et deux traits de rappel.
+  if (textes.hauteur) {
+    const xc = -rx - 34
+    fig.trait([[xc - 8, S[1]], [-6, S[1]]], { couleur: COULEUR.aide, epaisseur: 1, pointilles: true })
+    fig.trait([[xc - 8, 0], [-rx - 6, 0]], { couleur: COULEUR.aide, epaisseur: 1, pointilles: true })
+    fleche(fig, [xc, S[1] + 2], [xc, -2], { couleur: COULEUR.opp, epaisseur: 1.8, double: true, pointe: 9 })
+    fig.texte([xc - 10, S[1] / 2], textes.hauteur, { nx: -1, couleur: COULEUR.opp, gras: true })
+  }
+  if (textes.rayon) fig.texte(plus(fois(plus(O, A), 0.5), [0, ry + 8]), textes.rayon, { ny: 1, couleur: COULEUR.adj, gras: true })
+  if (textes.generatrice) etiquetteCote(fig, S, A, centre, textes.generatrice, { couleur: COULEUR.hyp, gras: true, ecart: 12 })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Une urne (un sac, une boîte) et ses boules, groupe par groupe, sur des lignes de `parLigne` boules ; sous l'urne, une
+ * ligne par groupe : une boule témoin et son texte (« 5 red »). Un groupe inconnu ({ inconnu: true }) n'a pas de boules
+ * comptables : une zone en pointillés, à sa couleur, porte son texte (« x green balls ? »), pour ne pas donner la réponse.
+ * groupes : [{ nombre, couleur, contour, texte, inconnu }].
+ */
+export function urne({ groupes, parLigne = 6, R = 15, legende }) {
+  const fig = new Figure()
+  const pas = 2 * R + 8
+  // La zone d'un groupe inconnu doit tenir son texte : l'urne s'élargit au besoin.
+  const texteInconnu = Math.max(0, ...groupes.filter((g) => g.inconnu).map((g) => [...g.texte].length * 18 * 0.56))
+  const largeur = Math.max(parLigne * pas + 16, texteInconnu + 64)
+  const decalage = (largeur - (parLigne * pas + 16)) / 2
+  let x = 0, y = 0
+  const suivante = () => {
+    const c = [decalage + 16 + x * pas + R, 22 + y * pas + R]
+    if (++x === parLigne) { x = 0; y++ }
+    return c
+  }
+  const dessins = []
+  for (const g of groupes) {
+    if (g.inconnu) continue
+    for (let i = 0; i < g.nombre; i++) dessins.push([suivante(), g])
+  }
+  if (x) { x = 0; y++ }
+  const inconnus = groupes.filter((g) => g.inconnu)
+  const hautInconnus = 22 + y * pas
+  const hauteur = hautInconnus + inconnus.length * (pas + 10) + 10
+  // L'urne : une boîte ouverte en haut.
+  fig.trait([[0, 8], [0, hauteur], [largeur, hauteur], [largeur, 8]], { epaisseur: 2.6 })
+  for (const [c, g] of dessins) {
+    fig.trait(arc(c, R, 0, 2 * Math.PI, 32), { ferme: true, remplir: g.couleur, couleur: g.contour ?? g.couleur, epaisseur: 1.6 })
+  }
+  inconnus.forEach((g, i) => {
+    const y0 = hautInconnus + i * (pas + 10)
+    fig.trait([[16, y0], [largeur - 16, y0], [largeur - 16, y0 + pas], [16, y0 + pas]], {
+      ferme: true, pointilles: true, couleur: g.contour ?? g.couleur, epaisseur: 2.2, remplir: "#f3faf6",
+    })
+    fig.texte([largeur / 2, y0 + pas / 2], g.texte, { taille: 18, gras: true, couleur: g.contour ?? g.couleur })
+  })
+  // La légende des couleurs, sous l'urne.
+  groupes.filter((g) => !g.inconnu).forEach((g, i) => {
+    const c = [R, hauteur + 20 + i * (pas - 4) + R]
+    fig.trait(arc(c, R * 0.75, 0, 2 * Math.PI, 24), { ferme: true, remplir: g.couleur, couleur: g.contour ?? g.couleur, epaisseur: 1.4 })
+    fig.texte(plus(c, [R + 8, 0]), g.texte, { nx: 1, taille: 18, gras: true })
+  })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+/**
+ * Des « machines » : une ou deux colonnes de valeurs encadrées, reliées par des flèches qui portent l'opération faite
+ * (« × 4 », « g first »). Une colonne `sens: "bas"` se lit de haut en bas ; `sens: "haut"` de bas en haut (la
+ * réciproque, qui défait les opérations dans l'ordre inverse, en face de celles qu'elle défait). Colonne :
+ * { titre, couleur, sens, valeurs: [..], operations: [..] } (une opération de moins que de valeurs). Les opérations de
+ * la colonne de gauche s'écrivent à gauche de ses flèches, celles de la colonne de droite à droite.
+ */
+export function machines({ colonnes, hauteurBoite = 44, ecartV = 58, ecartH = 90, legende }) {
+  const fig = new Figure()
+  const taille = 18
+  const largeurTexte = (t) => [...t].length * taille * 0.56
+  let x0 = 0
+  colonnes.forEach((col, j) => {
+    const couleur = col.couleur ?? COULEUR.trait
+    const fond = { [COULEUR.hyp]: "#dff3e9", [COULEUR.adj]: "#fdebd0", [COULEUR.opp]: "#dbe6fb" }[couleur] ?? "#f3f4f6"
+    const l = Math.max(...col.valeurs.map(largeurTexte)) + 30
+    const n = col.valeurs.length
+    const rangee = (i) => (col.sens === "haut" ? n - 1 - i : i)
+    const haut = (r) => 40 + r * (hauteurBoite + ecartV)
+    const cx = x0 + l / 2
+    if (col.titre) fig.texte([cx, 18], col.titre, { taille: 19, gras: true, couleur })
+    col.valeurs.forEach((v, i) => {
+      const y = haut(rangee(i))
+      fig.trait([[x0, y], [x0 + l, y], [x0 + l, y + hauteurBoite], [x0, y + hauteurBoite]], { ferme: true, remplir: fond, couleur, epaisseur: 2 })
+      fig.texte([cx, y + hauteurBoite / 2], v, { taille, gras: true })
+    })
+    ;(col.operations ?? []).forEach((op, i) => {
+      const [ra, rb] = [rangee(i), rangee(i + 1)]
+      const depart = ra < rb ? haut(ra) + hauteurBoite + 4 : haut(ra) - 4
+      const arrivee = ra < rb ? haut(rb) - 4 : haut(rb) + hauteurBoite + 4
+      fleche(fig, [cx, depart], [cx, arrivee], { couleur, epaisseur: 2.6 })
+      const gauche = j === 0 && colonnes.length > 1
+      fig.texte([cx + (gauche ? -14 : 14), (depart + arrivee) / 2], op, { nx: gauche ? -1 : 1, taille: 17, gras: true, couleur })
+    })
+    x0 += l + ecartH + (j === 0 && colonnes.length > 1 ? 60 : 0)
+  })
+  if (legende) fig.legende(legende)
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- chimie : formules, verrerie, dosage
+export const largeurTexte = (t, taille) => [...t].length * taille * 0.56
+
+/**
+ * Une formule développée : des atomes (ou groupes) posés sur une grille (k pixels par unité, y vers le bas), reliés
+ * par des liaisons simples, doubles ou triples. atomes : { id: [x, y, texte, { couleur, num }] } ; liaisons :
+ * [[a, b, ordre, couleur]] ; textes : [{ en, texte, couleur, place }] ; fleches : [[de, vers, couleur]].
+ */
+export function molecule({ atomes, liaisons, k = 64, textes = [], fleches = [], numHaut = false, legende }, fig = new Figure(), decalage = [0, 0]) {
+  const p = ([x, y]) => [decalage[0] + x * k, decalage[1] + y * k]
+  const taille = 19
+  const bord = (id, d) => {
+    const [, , t] = atomes[id]
+    const w = largeurTexte(t, taille) / 2 + 4, h = taille / 2 + 3
+    return Math.min(w / Math.max(Math.abs(d[0]), 1e-9), h / Math.max(Math.abs(d[1]), 1e-9))
+  }
+  for (const [a, b, ordre = 1, couleur = COULEUR.trait] of liaisons) {
+    const [A, B] = [p(atomes[a]), p(atomes[b])]
+    const d = unite(sous(B, A)), n = [-d[1], d[0]]
+    const [A2, B2] = [plus(A, fois(d, bord(a, d))), plus(B, fois(d, -bord(b, fois(d, -1)))) ]
+    const decal = ordre === 1 ? [0] : ordre === 2 ? [-3.5, 3.5] : [-5.5, 0, 5.5]
+    for (const s of decal) fig.trait([plus(A2, fois(n, s)), plus(B2, fois(n, s))], { couleur, epaisseur: 2.2 })
+  }
+  for (const [id, [x, y, t, o = {}]] of Object.entries(atomes)) {
+    fig.texte(p([x, y]), t, { taille, gras: true, couleur: o.couleur ?? COULEUR.trait })
+    if (o.num !== undefined) fig.texte(plus(p([x, y]), [0, numHaut ? -18 : 18]), String(o.num), { ny: numHaut ? -1 : 1, taille: 14, gras: true, couleur: COULEUR.adj })
+  }
+  for (const t of textes) {
+    const [nx, ny] = t.place ?? [0, 0]
+    fig.texte(p(t.en), t.texte, { nx, ny, taille: t.taille ?? 15, gras: t.gras ?? true, couleur: t.couleur ?? COULEUR.trait })
+  }
+  for (const [de, vers, couleur = COULEUR.trait] of fleches) fleche(fig, p(de), p(vers), { couleur, epaisseur: 2, pointe: 9 })
+  if (legende) fig.legende(legende)
+  return fig
+}
+
+/** Un erlenmeyer posé en (x, y) (milieu du fond), rempli jusqu'à la hauteur niveau. */
+export function erlenmeyer(fig, [x, y], { h = 120, liquide, niveau = 45, bas = 50 } = {}) {
+  const col = 12, cone = h - 38
+  if (liquide) {
+    const hw = bas - ((bas - col) * niveau) / cone
+    fig.trait([[x - bas, y], [x + bas, y], [x + hw, y - niveau], [x - hw, y - niveau]], { ferme: true, remplir: liquide, couleur: liquide, epaisseur: 1 })
+  }
+  fig.trait([[x - col, y - h], [x - col, y - cone], [x - bas, y], [x + bas, y], [x + col, y - cone], [x + col, y - h]], { epaisseur: 2.2 })
+}
+
+/** Une burette : tube gradué de yHaut à yHaut + h, robinet et pointe en bas ; liquide de yHaut + plein à la fin. */
+export function burette(fig, [x, yHaut], { h = 200, liquide, plein = 30 } = {}) {
+  if (liquide) fig.trait([[x - 6, yHaut + plein], [x + 6, yHaut + plein], [x + 6, yHaut + h], [x - 6, yHaut + h]], { ferme: true, remplir: liquide, couleur: liquide, epaisseur: 1 })
+  fig.trait([[x - 7, yHaut], [x - 7, yHaut + h], [x - 3, yHaut + h + 26]], { epaisseur: 2 })
+  fig.trait([[x + 7, yHaut], [x + 7, yHaut + h], [x + 3, yHaut + h + 26]], { epaisseur: 2 })
+  for (let g = 16; g < h; g += 16) fig.trait([[x - 7, yHaut + g], [x - 1, yHaut + g]], { epaisseur: 1, couleur: COULEUR.aide })
+  fig.trait([[x - 16, yHaut + h + 8], [x + 16, yHaut + h + 8]], { epaisseur: 4 })
+}
+
+/** Le montage d'un dosage : support, burette (solution titrante), erlenmeyer (solution à doser), agitateur. */
+export function montageDosage({ burettes, erlen, legende }) {
+  const fig = new Figure()
+  fig.trait([[-120, 334], [70, 334], [70, 344], [-120, 344]], { ferme: true, remplir: "#e5e7eb", couleur: COULEUR.trait, epaisseur: 1.5 })
+  fig.trait([[-100, 334], [-100, 0]], { epaisseur: 4, couleur: "#4b5563" })
+  fig.trait([[-100, 50], [-8, 50]], { epaisseur: 3, couleur: "#4b5563" })
+  burette(fig, [0, 0], { h: 200, liquide: "#c084fc", plein: 34 })
+  fig.trait([[-62, 306], [62, 306], [62, 332], [-62, 332]], { ferme: true, remplir: "#f3f4f6", couleur: COULEUR.trait, epaisseur: 1.5 })
+  erlenmeyer(fig, [0, 304], { h: 110, liquide: "#fef3c7", niveau: 36 })
+  fig.trait([[-12, 298], [12, 298]], { epaisseur: 4, couleur: COULEUR.aide })
+  renvoi(fig, [8, 110], [60, 100], burettes, { couleur: "#7e22ce" })
+  renvoi(fig, [30, 285], [80, 250], erlen, { couleur: "#a16207" })
+  renvoi(fig, [62, 320], [90, 320], "agitateur magnétique", { gras: false })
+  fig.texte([-104, 150], "support", { nx: -1, taille: 14, couleur: COULEUR.aide })
+  fig.legende(legende)
   return fig.svg()
 }
 

@@ -1,7 +1,7 @@
 {
   "pays": "CM",
   "matiere": "GCE_MATHS",
-  "_commentaire": "20 fiches de mathématiques GCE O Level, RÉDIGÉES par l'assistant, À RELIRE par un enseignant du GCE avant publication. Une session n'est citée que si une question de l'épreuve demandait cette méthode (seuil : 3 sessions ; 29 épreuves, années 2007-2026, sans 2009 ni 2018 ; Paper 1 à partir de 2014). Exercices « adapted from », nombres changés.",
+  "_commentaire": "20 fiches de mathématiques GCE O Level, RÉDIGÉES par l'assistant, À RELIRE par un enseignant du GCE avant publication. Une session n'est citée que si une question de l'épreuve demandait cette méthode (seuil : 3 sessions ; 29 épreuves, années 2007-2026, sans 2009 ni 2018 ; Paper 1 à partir de 2014). Exercices « adapted from », nombres changés. Le 06/12/2026, les 5 fiches gratuites (inverse, composite, factor theorem, probability, Pythagoras) mises au niveau du 29/11/2026 : la règle écrite avant son application dans l'exemple et la réponse, le piège dit comme l'erreur commise, figures par scripts/fiches/figures-maths-gce-o-level.mjs. Sans figure : factor theorem (substitution dans un polynôme, rien à montrer). Les 15 autres fiches restent à mettre au niveau.",
   "epreuves": {
     "P2_2007": "Mathematics GCE O Level 2007 - Paper 2",
     "P2_2008": "Mathematics GCE O Level 2008 - Paper 2",
@@ -39,10 +39,12 @@
       "theme": "functions and mappings",
       "rubrique": "Graphs and functions",
       "definition": "**When?** The question asks for $f^{-1}$, for $f^{-1}(x)$ \"in a similar manner\", or for a value such as $f^{-1}(13)$.\n\n**Method**\n1. Write $y=f(x)$, for example $y=\\dfrac{2x-1}{3}$.\n2. Make $x$ the subject: $3y=2x-1$, so $x=\\dfrac{3y+1}{2}$.\n3. Replace $y$ by $x$: $f^{-1}:x\\mapsto\\dfrac{3x+1}{2}$.\n4. For a value such as $f^{-1}(5)$, put $5$ in $f^{-1}(x)$, or solve $f(x)=5$.\n5. Check: $f$ applied to $f^{-1}(x)$ gives back $x$. A value that makes a denominator zero is excluded from the domain.",
-      "exemple": "**Example**: $f:x\\mapsto4x-7$. Find $f^{-1}(x)$ and $f^{-1}(9)$.\n$y=4x-7$, so $4x=y+7$ and $x=\\dfrac{y+7}{4}$.\n$f^{-1}:x\\mapsto\\dfrac{x+7}{4}$\n$f^{-1}(9)=\\dfrac{9+7}{4}=4$\nCheck: $f(4)=16-7=9$.",
-      "piege": "$f^{-1}(x)$ is not $\\dfrac{1}{f(x)}$. Undo the operations in reverse order: for $4x-7$, add 7 first, then divide by 4.",
+      "exemple": "**Example**: $f:x\\mapsto4x-7$. Find $f^{-1}(x)$ and $f^{-1}(9)$.\nThe rule: write $y=f(x)$, make $x$ the subject, then replace $y$ by $x$.\n$y=4x-7$, so $4x=y+7$ and $x=\\dfrac{y+7}{4}$.\n$f^{-1}:x\\mapsto\\dfrac{x+7}{4}$\n$f^{-1}(9)=\\dfrac{9+7}{4}=\\dfrac{16}{4}=4$\nCheck: $f(4)=16-7=9$.",
+      "piege": "Taking $f^{-1}(x)$ to be $\\dfrac{1}{f(x)}$. The inverse undoes the operations of $f$ in reverse order: for $4x-7$, add 7 first, then divide by 4.",
       "exercice": "(adapted from GCE O Level 2013, Paper 2) $q:x\\mapsto\\dfrac{5}{x-2}$, $x\\neq2$. Find $q^{-1}$ in a similar manner and state the value of $x$ it excludes.",
-      "reponse": "$y=\\dfrac{5}{x-2}$ gives $x-2=\\dfrac{5}{y}$, so $x=\\dfrac{5}{y}+2=\\dfrac{5+2y}{y}$.\n$q^{-1}:x\\mapsto\\dfrac{5+2x}{x}$, $x\\neq0$.\nCheck: $q(1)=-5$ and $q^{-1}(-5)=\\dfrac{5-10}{-5}=1$.",
+      "reponse": "The rule: write $y=q(x)$, make $x$ the subject, then replace $y$ by $x$.\n$y=\\dfrac{5}{x-2}$, so $x-2=\\dfrac{5}{y}$.\n$x=\\dfrac{5}{y}+2=\\dfrac{5+2y}{y}$\n$q^{-1}:x\\mapsto\\dfrac{5+2x}{x}$, $x\\neq0$, because $x=0$ would make the denominator zero.\nCheck: $q(1)=\\dfrac{5}{-1}=-5$ and $q^{-1}(-5)=\\dfrac{5-10}{-5}=1$.",
+      "figure_exemple": "figures/gce-maths-ol-inverse-exemple.svg",
+      "figure_exercice": "figures/gce-maths-ol-inverse-exercice.svg",
       "epreuves": ["P2_2007", "P2_2008", "P2_2010", "P2_2011", "P2_2012", "P2_2013", "P1_2014", "P2_2014", "P2_2015", "P2_2016", "P2_2017", "P1_2019", "P2_2019", "P1_2020", "P2_2020", "P1_2022", "P2_2022", "P2_2023", "P1_2024", "P2_2025", "P1_2026"]
     },
     {
@@ -50,10 +52,12 @@
       "theme": "functions and mappings",
       "rubrique": "Graphs and functions",
       "definition": "**When?** The question asks for $fg(x)$, $gf(x)$, $f\\circ g$ or $g\\circ f$, or gives $fh(x)$ and asks for $h(x)$.\n\n**Method**\n1. $fg(x)$ means $f\\big(g(x)\\big)$: apply $g$ first, then $f$. $f\\circ g$ means the same.\n2. Write the formula of $f$ with brackets in place of each $x$.\n3. Put the whole expression $g(x)$ inside the brackets.\n4. Expand and simplify.\n5. To find $h$ from $fh(x)$: write $f\\big(h(x)\\big)$ with the formula of $f$, set it equal to the given expression, and solve for $h(x)$.",
-      "exemple": "**Example**: $f:x\\mapsto3x-2$ and $g:x\\mapsto x^2+1$.\n$fg(x)=f(x^2+1)=3(x^2+1)-2=3x^2+1$\n$gf(x)=g(3x-2)=(3x-2)^2+1=9x^2-12x+5$\nSo $fg$ and $gf$ are not the same function.",
-      "piege": "In $fg(x)$ the function next to $x$, here $g$, acts first. Do not multiply $f(x)$ by $g(x)$.",
+      "exemple": "**Example**: $f:x\\mapsto3x-2$ and $g:x\\mapsto x^2+1$. Find $fg(x)$ and $gf(x)$.\nThe rule: $fg(x)=f\\big(g(x)\\big)$, so $g$ acts first.\n$fg(x)=f(x^2+1)=3(x^2+1)-2=3x^2+1$\n$gf(x)=g(3x-2)=(3x-2)^2+1$\n$gf(x)=9x^2-12x+4+1=9x^2-12x+5$\nSo $fg$ and $gf$ are not the same function.",
+      "piege": "Multiplying $f(x)$ by $g(x)$ to get $fg(x)$, or letting $f$ act first. In $fg(x)$ the function next to $x$, here $g$, acts first.",
       "exercice": "(adapted from GCE O Level 2016, Paper 2) $f(x)=2x+5$ and $fh(x)=8x-3$. Find the function $h(x)$.",
-      "reponse": "$fh(x)=f\\big(h(x)\\big)=2h(x)+5$.\n$2h(x)+5=8x-3$, so $2h(x)=8x-8$ and $h(x)=4x-4$.\nCheck: $f(4x-4)=8x-8+5=8x-3$.",
+      "reponse": "The rule: $fh(x)=f\\big(h(x)\\big)$, so put the whole of $h(x)$ in place of $x$ in the formula of $f$.\n$fh(x)=2h(x)+5$\nIt must equal the given expression: $2h(x)+5=8x-3$.\n$2h(x)=8x-8$, so $h(x)=4x-4$.\nCheck: $f(4x-4)=2(4x-4)+5=8x-3$.",
+      "figure_exemple": "figures/gce-maths-ol-composite-exemple.svg",
+      "figure_exercice": "figures/gce-maths-ol-composite-exercice.svg",
       "epreuves": ["P2_2007", "P2_2008", "P2_2010", "P2_2011", "P2_2012", "P2_2013", "P1_2014", "P2_2014", "P2_2016", "P2_2017", "P2_2019", "P2_2020", "P1_2021", "P2_2022", "P1_2023", "P2_2023", "P2_2024", "P1_2025", "P2_2025", "P2_2026"]
     },
     {
@@ -61,10 +65,10 @@
       "theme": "polynomials",
       "rubrique": "Algebra",
       "definition": "**When?** You are told that $(x-a)$ is a factor of $f(x)$, that $f(x)$ is divisible by $(x-a)$, or what remainder it leaves, and a constant such as $k$ is unknown.\n\n**Method**\n1. Remainder theorem: when $f(x)$ is divided by $(x-a)$, the remainder is $f(a)$.\n2. Factor theorem: $(x-a)$ is a factor when $f(a)=0$. For $(x+5)$, use $a=-5$.\n3. Replace $x$ by $a$ in $f(x)$ and write $f(a)=0$, or $f(a)=$ the remainder.\n4. Solve for the constant. With two unknowns, use the two conditions and solve the simultaneous equations.\n5. To factorise completely, divide $f(x)$ by $(x-a)$, then factorise the quotient.",
-      "exemple": "**Example**: $(x-2)$ is a factor of $f(x)=2x^3+kx^2-5x-2$. Find $k$, then factorise $f(x)$.\n$f(2)=16+4k-10-2=4+4k$\n$4+4k=0$, so $k=-1$.\n$f(x)=2x^3-x^2-5x-2=(x-2)(2x^2+3x+1)=(x-2)(2x+1)(x+1)$",
-      "piege": "For a factor $(x+3)$, substitute $x=-3$, not $x=3$. Use brackets for negatives: $(-3)^2=9$ but $(-3)^3=-27$.",
+      "exemple": "**Example**: $(x-2)$ is a factor of $f(x)=2x^3+kx^2-5x-2$. Find $k$, then factorise $f(x)$.\nThe factor theorem: $(x-a)$ is a factor of $f(x)$ when $f(a)=0$. Here $a=2$.\n$f(2)=2(2)^3+k(2)^2-5(2)-2$\n$f(2)=16+4k-10-2=4+4k$\n$4+4k=0$, so $k=-1$.\nDivide by $(x-2)$, then factorise the quotient:\n$f(x)=(x-2)(2x^2+3x+1)$\n$f(x)=(x-2)(2x+1)(x+1)$",
+      "piege": "Substituting $x=3$ for a factor $(x+3)$: the value that makes $x+3$ zero is $x=-3$. Forgetting the brackets around a negative value: $(-3)^2=9$ but $(-3)^3=-27$.",
       "exercice": "(adapted from GCE O Level 2015, Paper 1) When $f(x)=2x^2+kx-7$ is divided by $(x-3)$, the remainder is $8$. Find $k$.",
-      "reponse": "Remainder $=f(3)=2(9)+3k-7=11+3k$.\n$11+3k=8$, so $3k=-3$ and $k=-1$.\nCheck: $f(3)=18-3-7=8$.",
+      "reponse": "The remainder theorem: when $f(x)$ is divided by $(x-a)$, the remainder is $f(a)$. Here $a=3$ and the remainder is $8$.\n$f(3)=2(3)^2+k(3)-7$\n$f(3)=18+3k-7=11+3k$\n$11+3k=8$, so $3k=-3$ and $k=-1$.\nCheck: $f(3)=18-3-7=8$.",
       "epreuves": ["P2_2008", "P2_2010", "P2_2011", "P2_2012", "P2_2013", "P2_2014", "P1_2015", "P2_2016", "P1_2017", "P1_2021", "P2_2021", "P2_2022", "P2_2024", "P2_2025", "P2_2026"]
     },
     {
@@ -72,10 +76,12 @@
       "theme": "probability",
       "rubrique": "Statistics and probability",
       "definition": "**When?** One object is chosen at random: a ball from a bag, a card from a pack, a student from a table, a number from a set.\n\n**Method**\n1. Count all the possible outcomes, $n(S)$. From a frequency table, add all the frequencies.\n2. Count the outcomes in the event, $n(E)$. Read the words: \"at least 8\" includes 8, \"more than 6\" does not include 6.\n3. Write $P(E)=\\dfrac{n(E)}{n(S)}$ and simplify.\n4. For \"not $E$\": $P(E')=1-P(E)$.\n5. If the probability is given and a number is unknown, write the fraction with the unknown, set it equal to the probability, and solve.",
-      "exemple": "**Example**: a box holds 5 red, 3 white and 4 blue balls. One ball is drawn at random.\n$n(S)=5+3+4=12$\n$P(\\text{white})=\\dfrac{3}{12}=\\dfrac14$\n$P(\\text{not red})=1-\\dfrac{5}{12}=\\dfrac{7}{12}$\n$P(\\text{red or white})=\\dfrac{8}{12}=\\dfrac23$",
-      "piege": "The total is the number of outcomes: in a frequency table it is the sum of the frequencies, not the number of columns. A pack has 52 cards: 13 of each suit and 4 aces.",
+      "exemple": "**Example**: a box holds 5 red, 3 white and 4 blue balls. One ball is drawn at random.\nThe rule: $P(E)=\\dfrac{n(E)}{n(S)}$\n$n(S)=5+3+4=12$ balls in all.\n$P(\\text{white})=\\dfrac{3}{12}=\\dfrac14$\n$P(\\text{red or white})=\\dfrac{5+3}{12}=\\dfrac23$\nFor \"not red\": $P(E')=1-P(E)$, so $P(\\text{not red})=1-\\dfrac{5}{12}=\\dfrac{7}{12}$.",
+      "piege": "Putting only part of the outcomes at the bottom of the fraction: the green balls alone, or the number of columns of a frequency table. The bottom is all the outcomes: all the balls in the bag, or the sum of the frequencies.",
       "exercice": "(adapted from GCE O Level 2013, Paper 2) A bag contains 8 red balls and $x$ green balls. A ball is drawn at random. The probability that it is red is $\\dfrac23$. Find $x$.",
-      "reponse": "$\\dfrac{8}{8+x}=\\dfrac23$, so $3\\times8=2(8+x)$.\n$24=16+2x$, so $x=4$.\nCheck: $\\dfrac{8}{12}=\\dfrac23$.",
+      "reponse": "The rule: $P(\\text{red})=\\dfrac{n(\\text{red})}{n(S)}$. Here $n(\\text{red})=8$, and the bag holds $n(S)=8+x$ balls in all.\n$\\dfrac{8}{8+x}=\\dfrac23$\nCross-multiply: $3\\times8=2(8+x)$\n$24=16+2x$, so $2x=8$ and $x=4$.\nThere are $4$ green balls. Check: $\\dfrac{8}{8+4}=\\dfrac{8}{12}=\\dfrac23$.",
+      "figure_exemple": "figures/gce-maths-ol-probability-exemple.svg",
+      "figure_exercice": "figures/gce-maths-ol-probability-exercice.svg",
       "epreuves": ["P2_2010", "P2_2011", "P2_2012", "P2_2013", "P1_2014", "P2_2014", "P1_2017", "P1_2019", "P1_2020", "P2_2020", "P1_2021", "P2_2021", "P1_2022", "P2_2022", "P2_2023", "P1_2024", "P2_2024", "P2_2025", "P1_2026", "P2_2026"]
     },
     {
@@ -83,10 +89,12 @@
       "theme": "pythagoras theorem",
       "rubrique": "Geometry and trigonometry",
       "definition": "**When?** A triangle has a right angle and you know two of its sides: a ladder, a shadow, a cone, a walk due east then due south.\n\n**Method**\n1. Find the hypotenuse: the longest side, opposite the right angle.\n2. Write $(\\text{hypotenuse})^2=a^2+b^2$, where $a$ and $b$ are the two shorter sides.\n3. To find the hypotenuse: add the two squares, then take the square root.\n4. To find a shorter side: subtract, $a^2=(\\text{hypotenuse})^2-b^2$, then take the square root.\n5. Give the unit, and round as asked or leave a surd such as $12\\sqrt2$.",
-      "exemple": "**Example**: R is 24 km east of P, and Q is 10 km south of R. Find PQ.\nThe right angle is at R, so PQ is the hypotenuse.\n$PQ^2=24^2+10^2=576+100=676$\n$PQ=\\sqrt{676}=26$ km",
-      "piege": "When the hypotenuse is known, subtract: with hypotenuse 13 and one side 12, the third side is $\\sqrt{169-144}=5$, not $\\sqrt{169+144}$.",
+      "exemple": "**Example**: R is 24 km east of P, and Q is 10 km south of R. Find PQ.\nEast then south makes a right angle at R, so PQ, opposite the right angle, is the hypotenuse.\nPythagoras' theorem: $PQ^2=PR^2+RQ^2$\n$PQ^2=24^2+10^2=576+100=676$\n$PQ=\\sqrt{676}=26$ km",
+      "piege": "Adding the squares when the hypotenuse is already known. With hypotenuse 13 and one side 12, the third side is $\\sqrt{169-144}=5$, not $\\sqrt{169+144}$.",
       "exercice": "(adapted from GCE O Level 2015, Paper 2) A solid cone has base radius $5$ cm and vertical height $12$ cm. Find its slant height.",
-      "reponse": "The radius, the height and the slant height $l$ form a right-angled triangle, with $l$ as the hypotenuse.\n$l^2=5^2+12^2=25+144=169$, so $l=13$ cm.",
+      "reponse": "The radius, the vertical height and the slant height $l$ form a right-angled triangle. The right angle is between the radius and the height, so $l$ is the hypotenuse.\nPythagoras' theorem: $l^2=r^2+h^2$\n$l^2=5^2+12^2=25+144=169$\n$l=\\sqrt{169}=13$\nThe slant height is $13$ cm.",
+      "figure_exemple": "figures/gce-maths-ol-pythagoras-exemple.svg",
+      "figure_exercice": "figures/gce-maths-ol-pythagoras-exercice.svg",
       "epreuves": ["P2_2011", "P2_2013", "P2_2014", "P1_2015", "P2_2015", "P2_2016", "P1_2017", "P1_2019", "P1_2020", "P1_2022", "P2_2023", "P1_2024", "P2_2024", "P2_2025", "P1_2026"]
     },
     {

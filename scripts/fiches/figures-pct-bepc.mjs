@@ -459,9 +459,12 @@ function cylindree() {
 }
 
 /** Deux poulies reliées par une courroie : la menante (entrée) et la menée (sortie). */
-function poulies() {
+function poulies({
+  r1 = 28, r2 = 70, entree = ["poulie menante", "D entrée, N entrée"], sortie = ["poulie menée", "D sortie, N sortie"],
+  legende = "La petite poulie tourne le plus vite.",
+} = {}) {
   const fig = new Figure()
-  const [C1, r1, C2, r2] = [[60, 90], 28, [290, 90], 70]
+  const [C1, C2] = [[60, 90], [290, 90]]
   // Les deux brins de la courroie, tangents extérieurs.
   const d = sous(C2, C1), D = Math.hypot(...d), u = unite(d), n = [-u[1], u[0]]
   const s = (r2 - r1) / D, c = Math.sqrt(1 - s * s)
@@ -473,9 +476,9 @@ function poulies() {
   cercle(fig, C2, r2, { remplir: "#fdebd0", couleur: COULEUR.adj, epaisseur: 2.4 })
   fig.disque(C1, 4)
   fig.disque(C2, 4)
-  fig.texte([60, 180], ["poulie menante", "D entrée, N entrée"], { ny: 1, taille: 14, gras: true, couleur: COULEUR.opp })
-  fig.texte([290, 180], ["poulie menée", "D sortie, N sortie"], { ny: 1, taille: 14, gras: true, couleur: COULEUR.adj })
-  fig.legende("La petite poulie tourne le plus vite.")
+  fig.texte([60, 180], entree, { ny: 1, taille: 14, gras: true, couleur: COULEUR.opp })
+  fig.texte([290, 180], sortie, { ny: 1, taille: 14, gras: true, couleur: COULEUR.adj })
+  fig.legende(legende)
   return fig.svg()
 }
 
@@ -561,7 +564,9 @@ function vues() {
 }
 
 /** Une pièce en perspective cavalière : la face en vraie grandeur, les fuyantes réduites, à 45°. */
-function cavaliere() {
+function cavaliere({
+  fuyante = ["fuyante = épaisseur", "× rapport × échelle"], legende = "Les fuyantes sont parallèles, à 45°.",
+} = {}) {
   const fig = new Figure()
   const [l, h, f] = [150, 90, 60]
   const d = [f * Math.cos(Math.PI / 4), -f * Math.sin(Math.PI / 4)]
@@ -573,9 +578,9 @@ function cavaliere() {
   fig.trait([D, plus(D, d), A2], { couleur: COULEUR.aide, epaisseur: 1.6, pointilles: true })
   fig.trait([plus(D, d), C2], { couleur: COULEUR.aide, epaisseur: 1.6, pointilles: true })
   fig.trait([B, B2], { couleur: COULEUR.hyp, epaisseur: 3.4 })
-  fig.texte(plus(B2, [12, 8]), ["fuyante = épaisseur", "× rapport × échelle"], { nx: 1, taille: 14, gras: true, couleur: COULEUR.hyp })
+  fig.texte(plus(B2, [12, 8]), fuyante, { nx: 1, taille: 14, gras: true, couleur: COULEUR.hyp })
   fig.texte([l / 2 + 12, 60 + h * 0.3], ["face de devant", "en vraie forme"], { taille: 14 })
-  fig.legende("Les fuyantes sont parallèles, à 45°.")
+  fig.legende(legende)
   return fig.svg()
 }
 
@@ -596,6 +601,178 @@ function coupeTube() {
   fig.texte([280, 80], "vide", { taille: 14, couleur: COULEUR.aide })
   fig.texte([280, 140], "coupe A-A", { ny: 1, taille: 14, gras: true })
   fig.legende("La matière coupée est hachurée ; le vide ne l'est pas.")
+  return fig.svg()
+}
+
+// ---------------------------------------------------------------- situations (29 déc.)
+
+/** La conservation de la masse : une balance en équilibre, les réactifs d'un côté, le produit de l'autre. */
+function balance({ gauche, droite }) {
+  const fig = new Figure()
+  fig.trait([[60, 90], [340, 90]], { epaisseur: 4 })
+  fig.trait([[200, 90], [175, 180], [225, 180]], { ferme: true, remplir: "#e2e8f0", epaisseur: 2.2 })
+  for (const [x, lignes, couleur] of [[60, gauche, COULEUR.opp], [340, droite, COULEUR.hyp]]) {
+    fig.trait([[x, 90], [x - 62, 140]], { couleur: COULEUR.aide, epaisseur: 1.4 })
+    fig.trait([[x, 90], [x + 62, 140]], { couleur: COULEUR.aide, epaisseur: 1.4 })
+    fig.trait([[x - 68, 140], [x + 68, 140]], { epaisseur: 3.4 })
+    fig.texte([x, 148], lignes, { ny: 1, taille: 15, gras: true, couleur })
+  }
+  fig.texte([60, 68], "réactifs", { ny: -1, taille: 14, couleur: COULEUR.opp })
+  fig.texte([340, 68], "produit", { ny: -1, taille: 14, couleur: COULEUR.hyp })
+  fig.legende("La masse se conserve : la balance reste en équilibre.")
+  return fig.svg()
+}
+
+/** Un trajet à vitesse constante : le mobile au départ, la distance cherchée. */
+function trajet({ mobile, vitesse, duree }) {
+  const fig = new Figure()
+  fig.trait([[0, 100], [380, 100]], { epaisseur: 2.6 })
+  if (mobile === "cycliste") {
+    for (const x of [20, 76]) cercle(fig, [x, 82], 17, { epaisseur: 2.4 })
+    fig.trait([[20, 82], [40, 56], [66, 56], [48, 82], [20, 82]], { couleur: COULEUR.opp, epaisseur: 2.6 })
+    fig.trait([[76, 82], [64, 50]], { couleur: COULEUR.opp, epaisseur: 2.6 })
+    cercle(fig, [56, 24], 9, { remplir: COULEUR.trait, couleur: COULEUR.trait })
+    fig.trait([[40, 56], [54, 36], [66, 52]], { epaisseur: 3 })
+  } else {
+    rect(fig, 20, 62, 56, 38, { remplir: "#cbd5e1", epaisseur: 2.2 })
+  }
+  fleche(fig, [110, 68], [190, 68], { couleur: COULEUR.adj, epaisseur: 3 })
+  fig.texte([150, 60], vitesse, { ny: -1, taille: 16, gras: true, couleur: COULEUR.adj })
+  fig.trait([[360, 40], [360, 100]], { couleur: COULEUR.aide, epaisseur: 1.6, pointilles: true })
+  fleche(fig, [48, 122], [360, 122], { double: true, couleur: COULEUR.hyp, epaisseur: 2.4 })
+  fig.texte([204, 130], "d = ?", { ny: 1, taille: 17, gras: true, couleur: COULEUR.hyp })
+  fig.legende(`Durée du trajet : ${duree}`)
+  return fig.svg()
+}
+
+/** La maison : le compteur, les deux fils, et les appareils branchés en dérivation. */
+function compteur({ appareils = [], legende }) {
+  const fig = new Figure()
+  const fin = appareils.length ? 110 + appareils.length * 105 : 300
+  rect(fig, 0, 20, 70, 140, { remplir: "#f1f5f9", epaisseur: 2.4 })
+  fig.texte([35, 90], ["compteur", "5 A"], { taille: 14, gras: true })
+  fig.trait([[70, 40], [fin, 40]], { couleur: "#b91c1c", epaisseur: 2.6 })
+  fig.trait([[70, 140], [fin, 140]], { couleur: COULEUR.opp, epaisseur: 2.6 })
+  fig.texte([78, 30], "phase", { nx: 1, ny: -1, taille: 13, gras: true, couleur: "#b91c1c" })
+  fig.texte([78, 148], "neutre", { nx: 1, ny: 1, taille: 13, gras: true, couleur: COULEUR.opp })
+  appareils.forEach(([nom, puissance], i) => {
+    const x = 160 + i * 105
+    fig.trait([[x, 40], [x, 140]], { epaisseur: 2 })
+    fig.disque([x, 40], 3.5)
+    fig.disque([x, 140], 3.5)
+    rect(fig, x - 46, 66, 92, 48, { remplir: "#fef9c3", epaisseur: 2 })
+    fig.texte([x, 90], [nom, puissance], { taille: 13, gras: true })
+  })
+  if (!appareils.length) {
+    fleche(fig, [160, 40], [220, 40], { couleur: COULEUR.adj, epaisseur: 3 })
+    fig.texte([200, 30], "I = 5 A au plus", { ny: -1, taille: 14, gras: true, couleur: COULEUR.adj })
+    fleche(fig, [230, 46], [230, 134], { double: true, couleur: COULEUR.hyp, epaisseur: 2.2 })
+    fig.texte([238, 90], "U = 220 V", { nx: 1, taille: 15, gras: true, couleur: COULEUR.hyp })
+  }
+  fig.legende(legende)
+  return fig.svg()
+}
+
+/** Le court-circuit : la phase touche le neutre, le fusible fond. */
+function courtCircuit() {
+  const fig = new Figure()
+  fig.trait([[0, 40], [60, 40]], { couleur: "#b91c1c", epaisseur: 2.6 })
+  rect(fig, 60, 26, 80, 28, { remplir: "#ffffff", epaisseur: 2.2 })
+  fig.trait([[60, 40], [92, 40], [96, 33]], { epaisseur: 1.8 })
+  fig.trait([[140, 40], [108, 40], [104, 47]], { epaisseur: 1.8 })
+  fig.texte([100, 20], "fusible fondu", { ny: -1, taille: 14, gras: true, couleur: COULEUR.hyp })
+  fig.trait([[140, 40], [320, 40]], { couleur: "#b91c1c", epaisseur: 2.6 })
+  fig.trait([[0, 150], [320, 150]], { couleur: COULEUR.opp, epaisseur: 2.6 })
+  fig.trait([[230, 40], [230, 150]], { couleur: COULEUR.adj, epaisseur: 4 })
+  fig.disque([230, 40], 4.5)
+  fig.disque([230, 150], 4.5)
+  fig.texte([240, 95], ["la phase touche", "le neutre"], { nx: 1, taille: 14, gras: true, couleur: COULEUR.adj })
+  fig.texte([0, 30], "phase", { ny: -1, taille: 13, gras: true, couleur: "#b91c1c" })
+  fig.texte([0, 158], "neutre", { ny: 1, taille: 13, gras: true, couleur: COULEUR.opp })
+  fig.legende("Courant trop fort : le fusible fond et ouvre le circuit.")
+  return fig.svg()
+}
+
+/** Le tournevis testeur posé sur la phase (témoin allumé) puis sur le neutre (éteint). */
+function testeur() {
+  const fig = new Figure()
+  for (const [x, fil, couleur, allume] of [[60, "phase", "#b91c1c", true], [240, "neutre", COULEUR.opp, false]]) {
+    rect(fig, x - 16, 20, 32, 100, { remplir: "#e0f2fe", couleur: VERRE, epaisseur: 2.2 })
+    cercle(fig, [x, 68], 10, { remplir: allume ? "#f59e0b" : "#d1d5db", couleur: allume ? "#b45309" : "#6b7280", epaisseur: 2 })
+    if (allume) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1.4, 0], [1.4, 0]]) {
+      fig.trait([[x + dx * 18, 68 + dy * 16], [x + dx * 28, 68 + dy * 26]], { couleur: "#f59e0b", epaisseur: 2.4 })
+    }
+    rect(fig, x - 4, 120, 8, 62, { remplir: "#94a3b8", couleur: "#475569", epaisseur: 1.4 })
+    fig.trait([[x - 62, 186], [x + 62, 186]], { couleur, epaisseur: 6 })
+    fig.texte([x, 196], fil, { ny: 1, taille: 15, gras: true, couleur })
+    fig.texte([x, 12], allume ? "témoin allumé" : "témoin éteint", { ny: -1, taille: 14, gras: true })
+  }
+  fig.legende("Le témoin s'allume sur la phase seulement.")
+  return fig.svg()
+}
+
+/** Le seau suspendu : son centre de gravité, la force cherchée. */
+function seau() {
+  const fig = new Figure()
+  fig.trait([[50, 70], [65, 170], [145, 170], [160, 70]], { ferme: true, remplir: EAU, epaisseur: 2.6 })
+  fig.trait([[50, 70], [75, 30], [105, 18], [135, 30], [160, 70]], { epaisseur: 2.2 })
+  const G = [105, 122]
+  fig.disque(G, 4.5)
+  fig.texte(plus(G, [-10, -4]), "G", { nx: -1, ny: -1, taille: 20, police: SERIF, italique: true, gras: true })
+  fleche(fig, G, [105, 240], { couleur: COULEUR.hyp, epaisseur: 3.2, pointe: 13 })
+  fig.texte([115, 214], "P = ?", { nx: 1, taille: 16, gras: true, couleur: COULEUR.hyp })
+  fig.texte([172, 110], ["m = 10 kg", "g = 10 N/kg"], { nx: 1, taille: 15, gras: true })
+  return fig.svg()
+}
+
+/** Le même cylindre, piston en bas (volume V) puis en haut (volume v). */
+function volumesCylindre() {
+  const fig = new Figure()
+  for (const [x, yp, titre, volume] of [[0, 170, "piston au PMB", "V = 600 cm³"], [190, 60, "piston au PMH", "v = 75 cm³"]]) {
+    rect(fig, x + 3, 21, 104, yp - 21, { remplir: "#fde68a", couleur: "none", epaisseur: 0.1 })
+    fig.trait([[x, 210], [x, 20], [x + 110, 20], [x + 110, 210]], { epaisseur: 2.6 })
+    rect(fig, x + 4, yp, 102, 28, { remplir: "#94a3b8", couleur: "#475569", epaisseur: 1.6 })
+    fig.texte([x + 55, (20 + yp) / 2], volume, { taille: 14, gras: true })
+    fig.texte([x + 55, 218], titre, { ny: 1, taille: 14, gras: true })
+  }
+  fig.legende("En jaune : le volume au-dessus du piston.")
+  return fig.svg()
+}
+
+/** Deux roues qui s'engrènent, avec leur nombre de dents. */
+function paireEngrenages() {
+  const fig = new Figure()
+  roueDentee(fig, [100, 110], 40, 90, COULEUR.opp, "#dbe6fb")
+  roueDentee(fig, [236, 110], 20, 45, COULEUR.adj, "#fdebd0")
+  fig.texte([100, 210], ["roue menante", "40 dents"], { ny: 1, taille: 15, gras: true, couleur: COULEUR.opp })
+  fig.texte([250, 210], ["roue menée", "20 dents"], { ny: 1, taille: 15, gras: true, couleur: COULEUR.adj })
+  return fig.svg()
+}
+
+/** Un palan à six brins : on compte les brins qui portent la charge. */
+function palan() {
+  const fig = new Figure()
+  fig.trait([[20, 0], [250, 0]], { epaisseur: 3 })
+  hachures(fig, [20, -14, 250, 0])
+  fig.trait([[120, 0], [120, 20]], { epaisseur: 3 })
+  rect(fig, 40, 20, 160, 30, { remplir: "#e2e8f0", epaisseur: 2.4 })
+  fig.texte([120, 35], "moufle fixe", { taille: 13, gras: true })
+  for (let i = 0; i < 6; i++) {
+    const x = 55 + i * 26
+    fig.trait([[x, 50], [x, 200]], { couleur: COULEUR.opp, epaisseur: 2.4 })
+    fig.texte([x + 8, 125], String(i + 1), { taille: 14, gras: true, couleur: COULEUR.opp })
+  }
+  rect(fig, 40, 200, 160, 30, { remplir: "#e2e8f0", epaisseur: 2.4 })
+  fig.texte([120, 215], "moufle mobile", { taille: 13, gras: true })
+  fig.trait([[120, 230], [120, 248]], { epaisseur: 3 })
+  rect(fig, 85, 248, 70, 40, { remplir: "#d6d3d1", couleur: "#57534e", epaisseur: 2 })
+  fig.texte([120, 268], "seau", { taille: 14, gras: true })
+  fleche(fig, [120, 288], [120, 330], { couleur: COULEUR.adj, epaisseur: 3 })
+  fig.texte([130, 316], "P = 100 N", { nx: 1, taille: 15, gras: true, couleur: COULEUR.adj })
+  fig.trait([[200, 35], [240, 35], [240, 150]], { couleur: COULEUR.opp, epaisseur: 2.4 })
+  fleche(fig, [240, 150], [240, 200], { couleur: COULEUR.hyp, epaisseur: 3.2, pointe: 12 })
+  fig.texte([250, 180], "F = ?", { nx: 1, taille: 16, gras: true, couleur: COULEUR.hyp })
+  fig.legende("Six brins portent la moufle mobile et le seau.")
   return fig.svg()
 }
 
@@ -670,6 +847,30 @@ const FIGURES = {
   "pct-bepc-vues-exemple": vues(),
   "pct-bepc-cavaliere-exemple": cavaliere(),
   "pct-bepc-coupe-exemple": coupeTube(),
+  "pct-bepc-conservation-exemple": balance({ gauche: ["fer : 84 g", "+ soufre : ? g"], droite: ["sulfure de fer :", "132 g"] }),
+  "pct-bepc-conservation-exercice": balance({ gauche: ["dihydrogène : 4 g", "+ dioxygène : 32 g"], droite: ["eau : ? g"] }),
+  "pct-bepc-distance-exemple": trajet({ mobile: "cycliste", vitesse: "v = 45 km/h", duree: "t = 12 min" }),
+  "pct-bepc-distance-exercice": trajet({ mobile: "corps", vitesse: "v = 4 m/s", duree: "t = 5 s" }),
+  "pct-bepc-puissance-exemple": compteur({ legende: "Le compteur fixe la puissance disponible." }),
+  "pct-bepc-puissance-exercice": compteur({
+    appareils: [["fer", "1000 W"], ["téléviseur", "80 W"], ["frigo", "200 W"]], legende: "Puissance disponible : 1100 W.",
+  }),
+  "pct-bepc-court-circuit-exemple": courtCircuit(),
+  "pct-bepc-testeur-exemple": testeur(),
+  "pct-bepc-vitesses-exercice": repereGraphique({
+    x: [0, 2], y: [0, 20], kx: 140, ky: 11, pasX: 1, pasY: 5, titres: { x: "t (min)", y: "v (km/h)" },
+    elements: [{ courbe: [[0, 20], [2, 0]] }],
+  }),
+  "pct-bepc-poids-exercice": seau(),
+  "pct-bepc-cylindree-exercice": volumesCylindre(),
+  "pct-bepc-poulies-exercice": poulies({
+    r1: 45, r2: 60, entree: ["entrée", "120 tr/min"], sortie: ["sortie", "N = ?"], legende: "Rapport de transmission : k = 0,75",
+  }),
+  "pct-bepc-engrenage-exercice": paireEngrenages(),
+  "pct-bepc-palan-exercice": palan(),
+  "pct-bepc-cavaliere-exercice": cavaliere({
+    fuyante: ["fuyante = ?", "(épaisseur 40 mm)"], legende: "Rapport 0,5 ; échelle 1:1.",
+  }),
 }
 
 mkdirSync(DOSSIER, { recursive: true })

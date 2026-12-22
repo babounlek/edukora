@@ -1,7 +1,8 @@
 // Le planning de la page Facebook et de la chaîne WhatsApp, en français seulement : une ligne par message à publier,
 // avec où trouver le texte et quelles images joindre. Il est refait à partir de planning.csv (publications Facebook des
 // semaines et des parents) et des legendes-chaine-whatsapp.md (messages de la chaîne). Ce qu'on y saisit à la main
-// (Statut, Publié le, Lien, Réactions) est gardé d'une fois sur l'autre. Les semaines GCE, en anglais, n'y sont pas.
+// (Statut, Publié le, Lien, Réactions) est gardé d'une fois sur l'autre. Les semaines GCE, en anglais, n'y sont que si
+// leur semaine.json dit "page": true (la semaine du 07/12/2026, décision de l'utilisateur).
 // Pour la page Facebook, il refait d'abord le dossier a-programmer-facebook/ de chaque semaine (facebook.mjs) et y
 // renvoie : texte dans textes-facebook.md, images dans le dossier de la publication. La réponse du soir y est une
 // publication à part (Facebook ne programme pas les commentaires).
@@ -9,7 +10,7 @@
 //   node planning-facebook-chaine.mjs docs-relecture/publications
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { DOSSIER, TEXTES, lireCsv, preparerFacebook, publicationsFacebook, titreSection } from "./facebook.mjs"
+import { DOSSIER, TEXTES, lireCsv, preparerFacebook, publicationsFacebook, surLaPage, titreSection } from "./facebook.mjs"
 
 const racine = resolve(process.argv[2] ?? "docs-relecture/publications")
 const SORTIE = resolve(racine, "planning-facebook-chaine.csv")
@@ -24,9 +25,9 @@ const rang = (l) => `${l.Date.split("/").reverse().join("")}${l.Heure.padStart(5
 const general = lireCsv(resolve(racine, "planning.csv"))
 const dossiers = readdirSync(resolve(racine, "semaines")).filter((d) => {
   const f = resolve(racine, "semaines", d, "semaine.json")
-  return existsSync(f) && JSON.parse(readFileSync(f, "utf8")).langue !== "en"
+  return existsSync(f) && surLaPage(JSON.parse(readFileSync(f, "utf8")))
 })
-const francophones = new Set(dossiers)
+const dePage = new Set(dossiers)
 const lignes = []
 
 // Les publications prêtes à programmer de chaque semaine ; une semaine pas encore finie garde l'ancien renvoi.
@@ -44,7 +45,7 @@ for (const d of dossiers) {
 // Facebook : les publications du jour et, le soir, la réponse (une publication à part).
 for (const l of general) {
   const parents = l.Semaine === "parents"
-  if (!francophones.has(l.Semaine) && !parents) continue
+  if (!dePage.has(l.Semaine) && !parents) continue
   if (!["Facebook / Instagram", "Toutes", "Facebook"].includes(l.Plateforme)) continue
   const repere = l["Légende (legendes.md)"].replace(/ \([^)]*\)$/, "")
   const soir = /le soir/.test(repere)
@@ -110,4 +111,4 @@ lignes.sort((a, b) => rang(a).localeCompare(rang(b)))
 const q = (v) => `"${String(v).replace(/"/g, '""')}"`
 writeFileSync(SORTIE, "﻿" + [ENTETE, ...lignes.map((l) => ENTETE.map((c) => l[c]))].map((l) => l.map(q).join(";")).join("\r\n") + "\r\n")
 const compte = (p) => lignes.filter((l) => l.Plateforme === p).length
-console.log(`${SORTIE} : ${lignes.length} lignes (Facebook ${compte("Facebook")}, chaîne ${compte("Chaîne WhatsApp")}), ${dossiers.length} semaines francophones`)
+console.log(`${SORTIE} : ${lignes.length} lignes (Facebook ${compte("Facebook")}, chaîne ${compte("Chaîne WhatsApp")}), ${dossiers.length} semaines de la page`)

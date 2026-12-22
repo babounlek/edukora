@@ -30,6 +30,7 @@ Commandes, depuis `D:\edukora` (Python : celui de `video-facebook`, il a Playwri
 node scripts/publications/reserve.mjs docs-relecture/publications
 node scripts/publications/planning-facebook-chaine.mjs docs-relecture/publications
 node scripts/publications/facebook.mjs docs-relecture/publications/semaines/<semaine>
+node scripts/publications/textes-a-publier.mjs docs-relecture/publications/semaines/<semaine>
 node scripts/publications/construire.mjs docs-relecture/publications/semaines/<semaine>          [--actualiser | --verifier]
 video-facebook/.venv/Scripts/python.exe scripts/publications/photographier.py docs-relecture/publications/semaines/<semaine>
 video-facebook/.venv/Scripts/python.exe scripts/publications/filmer.py docs-relecture/publications/semaines/<semaine> [j1-cle …]
@@ -137,7 +138,7 @@ fiche les nomme, ni police web, ni image, ni lien (le site refuse une figure qui
 <fichier.html>`, photographié avec Playwright) : un libellé qui chevauche un trait ou un autre libellé se corrige dans
 le générateur.
 
-## La page Facebook et la chaîne WhatsApp (semaines francophones)
+## La page Facebook et la chaîne WhatsApp (semaines francophones, et GCE marquées `"page": true`)
 
 Le moteur s'en charge. Les liens de `legendes.md` portent `?src=facebook`. Quand `legendes.md` est écrit et les images
 faites, relancer `construire.mjs` écrit `legendes-chaine-whatsapp.md` (liens `?src=whatsapp-chaine`) ;
@@ -175,6 +176,14 @@ Les images y sont des copies : après `photographier.py`, relance-le (ou le plan
 gardant les statuts saisis ; ses lignes Facebook renvoient à `textes-facebook.md` et au dossier d'images de la
 publication. S'il refuse d'écrire parce qu'une ligne suivie disparaîtrait, ne force pas : dis-le.
 
+**Les textes à publier, prêts à coller** (demande de l'utilisateur, 06/12/2026 : « les textes à publier avec les
+contenus doivent être préparés »). En dernier, `textes-a-publier.mjs <semaine>` écrit `TEXTES-A-PUBLIER.md` : jour par
+jour, dans l'ordre des heures, chaque publication (Facebook, chaîne WhatsApp, statut WhatsApp, TikTok) avec son contenu
+(dossier ou fichier) et son texte dans un bloc à copier. Il ne rédige rien : il reprend `textes-facebook.md`,
+`legendes-chaine-whatsapp.md`, `legendes.md` et `legendes-tiktok.md` ; seul ajout, le lien de la fiche
+(`?src=whatsapp-statut`) sous le statut du soir. Relance-le après toute correction de ces fichiers. Format « methode »
+seulement.
+
 **Programmer une semaine sur la page** (sur demande de l'utilisateur, une fois la semaine `Relu`), dans le navigateur
 intégré où il est connecté, Meta Business Suite de la page Edukora.africa :
 1. `facebook.mjs <semaine>` pour avoir des copies d'images à jour, puis `construire.mjs … --verifier`.
@@ -203,6 +212,19 @@ de Windows est celui des stickers, qui envoie un sticker et non une photo.
 Le planning couvre aussi le GCE O Level et A Level (cursus 1414 et 1416). Une semaine GCE s'adresse à des élèves
 anglophones : images et légendes **entièrement en anglais** (le site dit « EduKora sheets » pour les fiches), hashtags
 `#GCE #OLevel` ou `#ALevel`, liens vers les pages anglaises du site.
+
+**Une semaine GCE sur la page Facebook et la chaîne** (décision de l'utilisateur, 06/12/2026 : la semaine du 07/12 de
+la page est le GCE maths O Level, à la place de la PCT du BEPC) : `"page": true` dans `semaine.json`. Le moteur la
+traite alors comme une semaine francophone (liens `?src=facebook`, `legendes-chaine-whatsapp.md`, images `chaine/`,
+`a-programmer-facebook/`, `planning-facebook-chaine.csv`), avec les textes publiés en anglais (« the answer to sheet
+no. 3 », « The method and the answer: », « Work it out first, then check with the link below the image. ») ; les
+titres et consignes pour l'utilisateur restent en français. Sans ce drapeau, une semaine GCE reste sur sa piste à part
+(rien pour la page ni la chaîne). Une semaine GCE qui prend la place d'une semaine francophone : passer celle-ci en
+« Reportée » dans `planning.csv` et `planning-facebook-chaine.csv`, et demander à l'utilisateur où la remettre.
+
+**Voix en anglais** : `voix-tiktok.json` avec `"voix": "en-GB-SoniaNeural"` (le GCE suit l'anglais britannique),
+formules écrites comme elles se disent (« l squared equals r squared plus h squared », « f of g of x », « f inverse »,
+« 5 over x minus 2 », « all over 3 »), « Your answer in the comments. You have five seconds. » pour « À toi ».
 
 Décidé le 27/11/2026 : les semaines GCE se font à partir de **fiches GCE**, comme les autres (pas à partir des quiz).
 Ne traduis jamais une fiche francophone pour le GCE (les programmes diffèrent) et n'invente pas de contenu.

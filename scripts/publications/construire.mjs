@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, dirname, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { adapter, marquer, nonMarques } from "./chaine.mjs"
+import { surLaPage } from "./facebook.mjs"
 
 const SITE = "https://edukora.africa"
 const ici = dirname(fileURLToPath(import.meta.url))
@@ -102,7 +103,7 @@ if (mode === "verifier") {
   else if (readFileSync(tiktok, "utf8").includes("⟦")) lignes.push("legendes-tiktok.md : des passages ⟦…⟧ encore à écrire")
   const manquantes = S.fiches.map((f, k) => `videos/j${k + 1}-${f.cle}.mp4`).filter((v) => !existsSync(resolve(dossier, v)))
   if (manquantes.length) lignes.push(`vidéos TikTok absentes (filmer.py) : ${manquantes.join(", ")}`)
-  if (S.langue !== "en" && existsSync(legendes)) {
+  if (surLaPage(S) && existsSync(legendes)) {
     const chaine = resolve(dossier, "legendes-chaine-whatsapp.md")
     const sansMarque = nonMarques(readFileSync(legendes, "utf8"), "facebook")
     if (sansMarque.length) lignes.push(`legendes.md : ${sansMarque.length} lien(s) sans ?src=facebook (node chaine.mjs)`)
@@ -893,10 +894,10 @@ if (!existsSync(legendes)) {
   console.log("legendes.md : brouillon écrit, passages ⟦…⟧ à compléter")
 } else console.log("legendes.md existe déjà : non touché")
 
-// Semaine francophone : liens marqués pour Facebook, puis version de la chaîne WhatsApp une fois les légendes écrites.
-// La chaîne reprend les noms des images : elle n'est tirée que s'il y en a (après photographier.py).
-if (!EN && existsSync(resolve(dossier, "images"))) console.log(`Facebook et chaîne : ${adapter(dossier)}`)
-else if (!EN) writeFileSync(legendes, marquer(readFileSync(legendes, "utf8"), "facebook"))
+// Semaine de la page (francophone, ou GCE marquée "page": true) : liens marqués pour Facebook, puis version de la chaîne
+// WhatsApp une fois les légendes écrites. La chaîne reprend les noms des images : elle n'est tirée que s'il y en a.
+if (surLaPage(S) && existsSync(resolve(dossier, "images"))) console.log(`Facebook et chaîne : ${adapter(dossier)}`)
+else if (surLaPage(S)) writeFileSync(legendes, marquer(readFileSync(legendes, "utf8"), "facebook"))
 
 // ---------------------------------------------------------------- légendes TikTok, tirées des légendes du matin
 // TikTok : une vidéo par jour, du lundi au vendredi. L'accroche et les hashtags du jour viennent de legendes.md, une fois

@@ -4,15 +4,18 @@
 //     une seule fois : ensuite il se corrige à la main, comme legendes.md. Un message par jour : l'image « À toi » (ou la
 //     question d'une définition) et le lien vers la fiche du site ; le week-end, le jeu de la semaine et le lien des fiches.
 //   - a-programmer-facebook/ (facebook.mjs) : les publications de la page, prêtes à programmer, refaites à chaque passage.
-// Les images de la chaîne sont faites par chaine.py. Les semaines GCE (en anglais) ne sont pas concernées.
+// Les images de la chaîne sont faites par chaine.py. Une semaine GCE (en anglais) n'est concernée que si son semaine.json
+// dit "page": true (voir facebook.mjs) : ses messages sont alors en anglais, les titres du fichier restent en français.
 //
 //   node chaine.mjs <dossier de la semaine> [<autre dossier> …]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import { preparerFacebook } from "./facebook.mjs"
+import { preparerFacebook, surLaPage } from "./facebook.mjs"
 
 const LIENS = /https:\/\/edukora\.africa[^\s)]*/g
+// La page des fiches d'une matière, en français ou en anglais (segment traduit).
+const LIEN_FICHES = /https:\/\/edukora\.africa\/(?:fiches-edukora|en\/edukora-sheets)\?[^\s)]*/
 
 export function marquer(texte, source) {
   return texte.replace(LIENS, (url) => {
@@ -56,6 +59,7 @@ export function texteChaine(dossier) {
   const S = JSON.parse(readFileSync(resolve(dossier, "semaine.json"), "utf8"))
   const jours = lireJours(readFileSync(resolve(dossier, "legendes.md"), "utf8"))
   const methode = S.format === "methode"
+  const EN = S.langue === "en"
   const images = (format, motif) => {
     const trouvees = readdirSync(resolve(dossier, "images", format)).filter((f) => motif.test(f)).sort()
     if (!trouvees.length) throw new Error(`${basename(dossier)} : aucune image images/${format} pour ${motif}`)
@@ -66,7 +70,7 @@ export function texteChaine(dossier) {
   // sur la méthode, l'exercice et « Voir la réponse ». Pas de message du soir ni de sondage : la chaîne ne se programme
   // pas, un seul rendez-vous par jour se tient. Le week-end, le jeu de la semaine et le lien vers les fiches de la matière.
   const lienMatiere = Object.values(jours).flatMap((J) => J.soir)
-    .map((l) => l.match(/https:\/\/edukora\.africa\/fiches-edukora\?[^\s)]*/)?.[0]).find(Boolean)
+    .map((l) => l.match(LIEN_FICHES)?.[0]).find(Boolean)
   if (!lienMatiere) throw new Error(`${basename(dossier)} : legendes.md n'a aucun lien vers les fiches de la matière`)
   const lienFiche = (id) => {
     const u = new URL(lienMatiere)
@@ -81,9 +85,11 @@ export function texteChaine(dossier) {
     "publier à l'heure indiquée, depuis le téléphone ou WhatsApp Web (dans Chrome), le texte en légende de l'image.", ""]
   const bloc = (k, heure, liste, texte) => {
     const propre = marquer(texte, "whatsapp-chaine").trim()
-    if (/statut|en commentaire|ce post|cette publication|ce soir|20 h 30/i.test(propre))
+    const tournures = EN ? /status|in the comments|comment below|this post|tonight|8:30/i
+      : /statut|en commentaire|ce post|cette publication|ce soir|20 h 30/i
+    if (tournures.test(propre))
       throw new Error(`${basename(dossier)}, ${JOURS[k]} ${heure} : tournure qui ne convient pas à une chaîne :\n${propre}`)
-    if (!/https:\/\/edukora\.africa\/fiches-edukora\?/.test(propre))
+    if (!LIEN_FICHES.test(propre))
       throw new Error(`${basename(dossier)}, ${JOURS[k]} ${heure} : pas de lien vers les fiches`)
     const titre = liste.length > 1 ? `Images (une actu par image) : ${liste.map((f) => `\`${f}\``).join(", puis ")}` : `Image : \`${liste[0]}\``
     sortie.push(`## ${dateEnClair(S.lundi, k)}, ${heure}`, titre, "", propre, "")
@@ -93,10 +99,11 @@ export function texteChaine(dossier) {
     const J = jours[k + 1]
     if (!f.id) throw new Error(`${basename(dossier)}, fiche ${k + 1} : id absent de semaine.json`)
     const p = `j${k + 1}-${f.cle}`
-    const question = J.statut.replace(/\s*Réponds à ce statut[^.]*\./g, "").trim()
-    const suite = methode ? "La méthode et la correction" : "La définition complète"
+    const question = J.statut.replace(/\s*(Réponds à ce statut|Reply to this status)[^.]*\./g, "").trim()
+    const suite = EN ? (methode ? "The method and the answer" : "The full definition")
+      : methode ? "La méthode et la correction" : "La définition complète"
     bloc(k, "17 h 45", [methode ? `chaine/${p}-1-a-toi.png` : `chaine/${p}-1-question.png`],
-      [J.publication[0], question, `${suite} : ${lienFiche(f.id)}`].join("\n"))
+      [J.publication[0], question, `${suite}${EN ? ":" : " :"} ${lienFiche(f.id)}`].join("\n"))
   })
 
   const phrase = (J, motif, ou) => {
@@ -104,10 +111,10 @@ export function texteChaine(dossier) {
     if (!m) throw new Error(`${basename(dossier)}, ${ou} : phrase attendue absente (${motif})`)
     return m[0]
   }
-  const finJeu = `Les réponses sont dans les fiches de la semaine : ${lienMatiere}`
+  const finJeu = EN ? `The answers are in this week's sheets: ${lienMatiere}` : `Les réponses sont dans les fiches de la semaine : ${lienMatiere}`
   if (methode) {
     bloc(6, "11 h", images("9x16", /^j7-defi-1-.*\.png$/),
-      [jours[7].publication[0], phrase(jours[7], /Le défi du dimanche[^.]*\./, "Jour 7"), finJeu].join("\n"))
+      [jours[7].publication[0], phrase(jours[7], EN ? /Sunday challenge[^.]*\./ : /Le défi du dimanche[^.]*\./, "Jour 7"), finJeu].join("\n"))
   } else {
     bloc(5, "11 h", images("9x16", /^j6-devine-1-.*\.png$/),
       [jours[6].publication[0], phrase(jours[6], /5 définitions de la semaine[^?]*\?/, "Jour 6"), finJeu].join("\n"))
@@ -116,8 +123,8 @@ export function texteChaine(dossier) {
 }
 
 export function adapter(dossier) {
-  if (JSON.parse(readFileSync(resolve(dossier, "semaine.json"), "utf8")).langue === "en")
-    return "semaine en anglais : pas de version pour la chaîne francophone"
+  if (!surLaPage(JSON.parse(readFileSync(resolve(dossier, "semaine.json"), "utf8"))))
+    return "semaine en anglais sans \"page\": true : ni page Facebook ni chaîne"
   const legendes = resolve(dossier, "legendes.md")
   if (!existsSync(legendes)) return "legendes.md absent"
   const avant = readFileSync(legendes, "utf8")

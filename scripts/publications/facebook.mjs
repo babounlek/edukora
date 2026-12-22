@@ -4,7 +4,9 @@
 // Facebook ne programme pas les commentaires : la réponse du soir est une publication à part, précédée d'un en-tête
 // (« la réponse de la fiche n° 2 (Thalès) ») et suivie des hashtags du jour (décision de l'utilisateur, 29/11/2026).
 // Tout est tiré de legendes.md, des images et des heures de planning.csv : le dossier est refait à chaque passage,
-// on ne le corrige pas à la main. Les semaines GCE (en anglais) n'ont pas de page Facebook : non concernées.
+// on ne le corrige pas à la main. Une semaine GCE (en anglais) n'y passe que si son semaine.json dit "page": true
+// (décision de l'utilisateur, 06/12/2026 : la semaine du 07/12 de la page est le GCE O Level) ; ses textes publiés
+// sont en anglais, les consignes de ce dossier restent en français.
 //
 //   node facebook.mjs <dossier de la semaine> [<autre dossier> …]
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
@@ -62,6 +64,9 @@ function lireJours(texte) {
 const jourDe = (lundi, k) => new Date(new Date(`${lundi}T12:00:00Z`).getTime() + k * 86400000)
 const deux = (n) => String(n).padStart(2, "0")
 const dateCsv = (d) => `${deux(d.getUTCDate())}/${deux(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`
+// Une semaine passe sur la page Facebook et la chaîne : toute semaine francophone, et une semaine GCE marquée "page": true.
+export const surLaPage = (S) => S.langue !== "en" || S.page === true
+
 const heureLisible = (h) => h.replace(/^0?(\d+):(\d\d)$/, (_, hh, mm) => (mm === "00" ? `${hh} h` : `${hh} h ${mm}`))
 
 // Les heures de la semaine dans planning.csv, par « Jour N : publication » ou « Jour N : le soir ».
@@ -81,7 +86,8 @@ function heuresDuPlanning(dossier, semaine) {
 export function publicationsFacebook(dossier) {
   dossier = resolve(dossier)
   const S = JSON.parse(readFileSync(resolve(dossier, "semaine.json"), "utf8"))
-  if (S.langue === "en") return null
+  if (!surLaPage(S)) return null
+  const EN = S.langue === "en"
   const legendes = readFileSync(resolve(dossier, "legendes.md"), "utf8")
   if (legendes.includes("⟦")) throw new Error(`${basename(dossier)} : legendes.md n'est pas fini (passages ⟦…⟧)`)
   const jours = lireJours(legendes)
@@ -95,13 +101,13 @@ export function publicationsFacebook(dossier) {
     return trouvees
   }
   const hashtags = (J) => J.publication.filter((l) => /^#\S/.test(l))
-  const prefixe = (J) => J.publication[0].replace(/ : fiche n° \d+$/, "")
+  const prefixe = (J) => J.publication[0].replace(/ : fiche n° \d+$|: sheet no\. \d+$/, "")
   const liste = []
   const ajouter = (k, moment, heureParDefaut, fichiers, lignes) => {
     const ou = `Jour ${k + 1}, ${moment}`
     const texte = lignes.join("\n").trim()
     if (!/https:\/\/edukora\.africa/.test(texte)) throw new Error(`${basename(dossier)}, ${ou} : texte sans lien vers le site`)
-    if (moment === "soir" && /commentaire|ci-dessus|plus haut/i.test(texte))
+    if (moment === "soir" && /commentaire|ci-dessus|plus haut|in the comments|comment below|above/i.test(texte))
       throw new Error(`${basename(dossier)}, ${ou} : le soir est une publication à part, pas un commentaire :\n${texte}`)
     const d = jourDe(S.lundi, k)
     const heure = planning[`${k + 1}-${moment}`] || heureParDefaut
@@ -116,8 +122,9 @@ export function publicationsFacebook(dossier) {
     const p = `j${k + 1}-${f.cle}`
     ajouter(k, "publication", HEURES.publication,
       images(methode ? new RegExp(`^${p}-[1-5]-.*\\.png$`) : new RegExp(`^${p}-1-question\\.png$`), `Jour ${k + 1}`), J.publication)
-    const entete = methode ? `${prefixe(J)} : la réponse de la fiche n° ${k + 1} (${J.titre})`
-      : `${prefixe(J)} : la fiche n° ${k + 1}, « ${J.titre} »`
+    const entete = EN
+      ? (methode ? `${prefixe(J)}: the answer to sheet no. ${k + 1} (${J.titre})` : `${prefixe(J)}: sheet no. ${k + 1}, "${J.titre}"`)
+      : (methode ? `${prefixe(J)} : la réponse de la fiche n° ${k + 1} (${J.titre})` : `${prefixe(J)} : la fiche n° ${k + 1}, « ${J.titre} »`)
     ajouter(k, "soir", HEURES.soir, images(new RegExp(`^${p}-\\d-reponse-soir\\.png$`), `Jour ${k + 1}, soir`),
       soirAvecEntete(J, entete))
   })
@@ -126,11 +133,11 @@ export function publicationsFacebook(dossier) {
     ajouter(5, "publication", HEURES.samedi, images(/^j6-pieges-\d-.*\.png$/, "Jour 6"), J6.publication)
     ajouter(6, "publication", HEURES.dimanche, images(/^j7-defi-1-.*\.png$/, "Jour 7"), J7.publication)
     ajouter(6, "soir", HEURES.dernierSoir, images(/^j7-defi-2-.*\.png$/, "Jour 7, soir"),
-      soirAvecEntete(J7, `${prefixe(J7)} : les réponses du défi du dimanche`))
+      soirAvecEntete(J7, EN ? `${prefixe(J7)}: the answers to the Sunday challenge` : `${prefixe(J7)} : les réponses du défi du dimanche`))
   } else {
     ajouter(5, "publication", HEURES.samedi, images(/^j6-devine-1-.*\.png$/, "Jour 6"), J6.publication)
     ajouter(5, "soir", HEURES.dernierSoir, images(/^j6-devine-2-.*\.png$/, "Jour 6, soir"),
-      soirAvecEntete(J6, `${prefixe(J6)} : les réponses de « ${J6.titre} »`))
+      soirAvecEntete(J6, EN ? `${prefixe(J6)}: the answers to "${J6.titre}"` : `${prefixe(J6)} : les réponses de « ${J6.titre} »`))
     ajouter(6, "publication", HEURES.dimanche, images(/^j7-recap-\d-.*\.png$/, "Jour 7"), J7.publication)
   }
   return { S, liste }
@@ -147,7 +154,7 @@ const memeContenu = (a, b) => existsSync(b) && statSync(a).size === statSync(b).
 export function preparerFacebook(dossier) {
   dossier = resolve(dossier)
   const resultat = publicationsFacebook(dossier)
-  if (!resultat) return "semaine en anglais : pas de page Facebook"
+  if (!resultat) return "semaine en anglais sans \"page\": true : pas de page Facebook"
   const { S, liste } = resultat
   const sortie = resolve(dossier, DOSSIER)
   mkdirSync(sortie, { recursive: true })

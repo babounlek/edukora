@@ -1,7 +1,8 @@
 r"""
 Images de la chaîne WhatsApp : les vues 9:16 du matin disent « Réponds à ce statut », ce qui n'a pas de sens sur une
 chaîne. Ce script les refait avec une autre consigne, dans <semaine>/chaine/ (et non dans images/, que photographier.py
-nettoie). photographier.py le lance de lui-même ; les semaines en anglais n'ont rien à refaire.
+nettoie). photographier.py le lance de lui-même ; une semaine en anglais n'a rien à refaire, sauf si son semaine.json
+dit "page": true (elle passe alors sur la page Facebook et la chaîne, voir facebook.mjs).
 
     python chaine.py <dossier de la semaine> [<autre dossier> …]
 """
@@ -23,17 +24,21 @@ AJUSTER = next(
 CONSIGNES = {
     "Réponds à ce statut. Correction ce soir.": "Cherche d'abord, puis vérifie avec le lien sous l'image.",
     "Réponds à ce statut. La fiche ce soir.": "Cherche d'abord, puis vérifie avec le lien sous l'image.",
+    # Semaine GCE passée sur la page et la chaîne ("page": true dans semaine.json, 06/12/2026).
+    "Reply to this status. Answer tonight.": "Work it out first, then check with the link below the image.",
+    "Reply to this status. The sheet tonight.": "Work it out first, then check with the link below the image.",
 }
 REMPLACER = """(el, consignes) => {
   const norme = t => t.replace(/\\s+/g, ' ').trim()
   const cibles = [...el.querySelectorAll('.appel')].filter(n => norme(n.textContent) in consignes)
   for (const c of cibles) c.textContent = consignes[norme(c.textContent)]
-  return { faites: cibles.length, reste: /ce statut/i.test(el.textContent) }
+  return { faites: cibles.length, reste: /ce statut|this status/i.test(el.textContent) }
 }"""
 
 
 def faire(onglet, semaine):
-    if json.loads((semaine / "semaine.json").read_text(encoding="utf-8")).get("langue") == "en":
+    S = json.loads((semaine / "semaine.json").read_text(encoding="utf-8"))
+    if S.get("langue") == "en" and S.get("page") is not True:
         return
     onglet.goto((semaine / "sources" / "pages.html").as_uri())
     onglet.evaluate("document.fonts.ready")
@@ -43,7 +48,8 @@ def faire(onglet, semaine):
     faites = []
     for vue in onglet.query_selector_all("section.page"):
         nom = vue.get_attribute("data-nom")
-        if not nom.startswith("9x16/") or "ce statut" not in vue.inner_text().lower().replace("\n", " "):
+        texte = vue.inner_text().lower().replace("\n", " ")
+        if not nom.startswith("9x16/") or ("ce statut" not in texte and "this status" not in texte):
             continue
         etat = vue.evaluate(REMPLACER, CONSIGNES)
         if etat["faites"] != 1 or etat["reste"]:

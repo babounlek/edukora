@@ -117,7 +117,9 @@ extérieure (`memos.models.valider_figure`).
   cercle trigonométrique (points, projections, arc des solutions), tableau de variation, tableau de valeurs, diagramme
   en bâtons, histogramme, diagramme circulaire, schéma en blocs (chaîne, chaînes comparées, catégories sans flèche),
   cycle, échiquier de croisement (tableau à cases surlignées), frise, hachures, phrase analysée (`phraseAnnotee` :
-  la partie qui applique la règle soulignée et nommée, un mot barré et corrigé), champ lexical (`etoile`) ; pour les
+  la partie qui applique la règle soulignée et nommée, un mot barré et corrigé), champ lexical (`etoile`), cône et
+  son triangle rayon / hauteur / génératrice (`cone`), urne de boules avec un groupe inconnu (`urne`), « machines »
+  d'opérations pour une composée ou une réciproque (`machines`, voir `figures-maths-gce-o-level.mjs`) ; pour les
   langues, voir `figures-francais-bepc.mjs`, pile électrochimique et bécher (`pile`, `becher`), légende reliée par un
   trait (`renvoi`). Ajoute au module commun ce qui manque
   plutôt que de le copier ; exemples les plus complets : `figures-maths-probatoire-d.mjs` (courbes, géométrie),
